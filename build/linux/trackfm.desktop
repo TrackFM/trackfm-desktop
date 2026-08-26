@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=trackfm
+Exec=trackfm
+Icon=trackfm
+Categories=Development;
+Terminal=false
+Keywords=wails
+Version=1.0
+StartupNotify=false
