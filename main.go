@@ -2,10 +2,9 @@ package main
 
 import (
 	"embed"
+	"trackfm/internal/services"
 
 	"log"
-
-	events "trackfm/internal/events"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -25,7 +24,13 @@ func init() {
 	// Register a custom event whose associated data type is string.
 	// This is not required, but the binding generator will pick up registered events
 	// and provide a strongly typed JS/TS API for them.
-	application.RegisterEvent[string]("time")
+
+	// secrets service
+	application.RegisterEvent[string]("secret:set")
+	application.RegisterEvent[string]("secret:deleted")
+
+	// settings service
+	application.RegisterEvent[services.SettingsData]("settings:updated")
 }
 
 // main function serves as the application's entry point. It initializes the application, creates a window,
@@ -40,8 +45,7 @@ func main() {
 	// 'Mac' options tailor the application when running an macOS.
 	app := application.New(application.Options{
 		Name:        "TrackFM",
-		Description: "A demo of using raw HTML & CSS",
-		Services:    []application.Service{},
+		Description: "Your Handy Music Player",
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
@@ -49,6 +53,20 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
+
+	secretService := services.NewSecretService(app)
+	settingsService := services.NewSettingsService(app)
+	filesProviderService := services.NewFilesProviderService(app, settingsService)
+
+	services := []application.Service{
+		application.NewService(secretService),
+		application.NewService(settingsService),
+		application.NewService(filesProviderService),
+	}
+
+	for _, s := range services {
+		app.RegisterService(s)
+	}
 
 	// Create a new window with the necessary options.
 	// 'Title' is the title of the window.
@@ -71,7 +89,6 @@ func main() {
 
 	// Create a goroutine that emits an event containing the current time every second.
 	// The frontend can listen to this event and update the UI accordingly.
-	go events.Timer()
 
 	// Run the application. This blocks until the application has been exited.
 	if err := app.Run(); err != nil {

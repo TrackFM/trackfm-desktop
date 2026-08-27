@@ -1,0 +1,106 @@
+package services
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
+
+type Provider string
+
+const (
+	jellyfin  Provider = "jellyfin"
+	navidrome Provider = "navidrome"
+	files     Provider = "files"
+)
+
+type MusicSource struct {
+	Provider   Provider `json:"provider"`
+	Name       string   `json:"name"`
+	Url        string   `json:"url,omitempty"`
+	Username   string   `json:"username,omitempty"`
+	KeyringKey string   `json:"keyrinKey,omitempty"`
+}
+
+type SettingsData struct {
+	PrimaryColor string        `json:"primaryColor"`
+	Sources      []MusicSource `json:"sources"`
+}
+
+var defautlSettings = &SettingsData{
+	PrimaryColor: "#9f8cdc",
+	Sources:      []MusicSource{},
+}
+
+type SettingsService struct {
+	app          *application.App
+	dir          string
+	settingsFile string
+}
+
+func NewSettingsService(app *application.App) *SettingsService {
+	configDir, _ := os.UserConfigDir()
+
+	dirPath := filepath.Join(configDir, "trackfm")
+	filePath := filepath.Join(dirPath, "settings.json")
+
+	if err := os.MkdirAll(dirPath, 0755); err != nil {
+		panic(err)
+	}
+
+	_, err := os.Stat(filePath)
+	if err != nil {
+		if os.IsNotExist(err) {
+			defaultData, err := json.Marshal(defautlSettings)
+			if err != nil {
+				panic(err)
+			}
+
+			if err := os.WriteFile(filePath, defaultData, 0644); err != nil {
+				panic(err)
+			}
+		} else {
+			panic(err)
+		}
+	}
+
+	return &SettingsService{
+		app:          app,
+		dir:          dirPath,
+		settingsFile: filePath,
+	}
+}
+
+func (s *SettingsService) GetSettings() (*SettingsData, error) {
+	data, err := os.ReadFile(s.settingsFile)
+	if err != nil {
+		return nil, err
+	}
+
+	settings := new(SettingsData)
+	if err := json.Unmarshal(data, &settings); err != nil {
+		return nil, err
+	}
+
+	return settings, nil
+}
+
+func (s *SettingsService) SetSettings(new SettingsData) error {
+	data, err := json.Marshal(new)
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(s.settingsFile, data, 0644); err != nil {
+		return err
+	}
+
+	s.app.Event.Emit("settings:updated", new)
+	return nil
+}
+
+func (s *SettingsService) ResetSettings() error {
+	return s.SetSettings(*defautlSettings)
+}

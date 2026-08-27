@@ -4,6 +4,7 @@ import react from "@vitejs/plugin-react";
 import wails from "@wailsio/runtime/plugins/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { visualizer } from "rollup-plugin-visualizer";
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -15,7 +16,11 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "."),
+      "@": path.resolve(__dirname, "./src"),
+      "@services": path.resolve(
+        __dirname,
+        "./bindings/trackfm/internal/services",
+      ),
     },
   },
 
@@ -26,6 +31,7 @@ export default defineConfig({
       target: "react",
       autoCodeSplitting: true,
     }),
+    visualizer({ open: true, gzipSize: true, filename: "dist/stats.html" }),
     react(),
   ],
 });

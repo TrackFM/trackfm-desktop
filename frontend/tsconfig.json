@@ -7,7 +7,8 @@
     "skipLibCheck": true,
 
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@services/*": ["./bindings/trackfm/internal/services/*"]
     },
 
     /* Bundler mode */

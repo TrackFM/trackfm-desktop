@@ -1,12 +1,17 @@
 import ReactDOM from "react-dom/client";
 import {
   RouterProvider,
-  createRouter,
   createHashHistory,
+  createRouter,
 } from "@tanstack/react-router";
+import { StrictMode } from "react";
 import { routeTree } from "./routeTree.gen";
 import "./styles.css";
-import { StrictMode } from "react";
+
+if (import.meta.env.DEV) {
+  const { scan } = await import("react-scan");
+  scan({ enabled: true });
+}
 
 const router = createRouter({
   routeTree,
