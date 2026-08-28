@@ -6,13 +6,13 @@
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 export function DeleteSecret(key: string): $CancellablePromise<void> {
-    return $Call.ByID(1936917058, key);
+    return $Call.ByID(3351158683, key);
 }
 
 export function GetSecret(key: string): $CancellablePromise<string> {
-    return $Call.ByID(268708023, key);
+    return $Call.ByID(56006944, key);
 }
 
 export function SetSecret(key: string, value: string): $CancellablePromise<void> {
-    return $Call.ByID(2824266475, key, value);
+    return $Call.ByID(1649672252, key, value);
 }

@@ -1,6 +1,7 @@
 import { Code } from "lucide-react";
 import { AddFolder } from "@services/filesprovider";
 import { ResetSettings } from "@services/settingsservice";
+import { InitiateAuth } from "@services/authservice";
 import { Button } from "../ui/button";
 import {
   Drawer,
@@ -36,6 +37,16 @@ export default function DevPanel() {
     );
   };
 
+  const test = () => {
+    InitiateAuth().catch((err: Error) =>
+      toast.add({
+        type: "error",
+        title: "Error",
+        description: err.message,
+      }),
+    );
+  };
+
   return (
     <Drawer swipeDirection="right">
       <DrawerTrigger
@@ -63,6 +74,7 @@ export default function DevPanel() {
               Reset
             </Button>
           </div>
+          <Button onClick={test}>test</Button>
         </div>
       </DrawerContent>
     </Drawer>

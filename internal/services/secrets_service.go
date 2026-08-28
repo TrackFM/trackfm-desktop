@@ -5,17 +5,17 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-type SecretService struct {
+type SecretsService struct {
 	app *application.App
 }
 
-func NewSecretService(app *application.App) *SecretService {
-	return &SecretService{
+func NewSecretsService(app *application.App) *SecretsService {
+	return &SecretsService{
 		app,
 	}
 }
 
-func (s *SecretService) GetSecret(key string) (string, error) {
+func (s *SecretsService) GetSecret(key string) (string, error) {
 	secrets, err := keyring.Get(s.app.Config().Name, key)
 	if err != nil {
 		return "", err
@@ -24,7 +24,7 @@ func (s *SecretService) GetSecret(key string) (string, error) {
 	return secrets, nil
 }
 
-func (s *SecretService) SetSecret(key, value string) error {
+func (s *SecretsService) SetSecret(key, value string) error {
 	if err := keyring.Set(s.app.Config().Name, key, value); err != nil {
 		return err
 	}
@@ -33,7 +33,7 @@ func (s *SecretService) SetSecret(key, value string) error {
 	return nil
 }
 
-func (s *SecretService) DeleteSecret(key string) error {
+func (s *SecretsService) DeleteSecret(key string) error {
 	if err := keyring.Delete(s.app.Config().Name, key); err != nil {
 		return err
 	}

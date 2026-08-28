@@ -3,10 +3,12 @@ package main
 import (
 	"embed"
 	"trackfm/internal/services"
+	"trackfm/internal/utils"
 
 	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
 // Wails uses Go's `embed` package to embed the frontend files into the binary.
@@ -18,7 +20,7 @@ import (
 var assets embed.FS
 
 //go:embed assets/icon.png
-var ico []byte
+var icon []byte
 
 func init() {
 	// Register a custom event whose associated data type is string.
@@ -54,19 +56,25 @@ func main() {
 		},
 	})
 
-	secretService := services.NewSecretService(app)
+	secretsService := services.NewSecretsService(app)
 	settingsService := services.NewSettingsService(app)
+	authService := services.NewAuthService(app, secretsService)
 	filesProviderService := services.NewFilesProviderService(app, settingsService)
 
 	services := []application.Service{
-		application.NewService(secretService),
+		application.NewService(secretsService),
 		application.NewService(settingsService),
+		application.NewService(authService),
 		application.NewService(filesProviderService),
 	}
 
 	for _, s := range services {
 		app.RegisterService(s)
 	}
+
+	app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(e *application.ApplicationEvent) {
+		utils.AppProtoclHandler(e)
+	})
 
 	// Create a new window with the necessary options.
 	// 'Title' is the title of the window.
@@ -87,10 +95,6 @@ func main() {
 		URL:              "/",
 	})
 
-	// Create a goroutine that emits an event containing the current time every second.
-	// The frontend can listen to this event and update the UI accordingly.
-
-	// Run the application. This blocks until the application has been exited.
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}

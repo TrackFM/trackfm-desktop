@@ -35,7 +35,7 @@ func (f *FilesProvider) AddFolder() error {
 		SetTitle("Select Local Music Folder").
 		PromptForSingleSelection()
 
-	// on cancel, path is empty, so ignore it
+	// on cancel, path is empty, so we ignore it
 	if path == "" {
 		return nil
 	}

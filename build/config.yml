@@ -74,6 +74,10 @@ fileAssociations:
 #    role: Editor
 #    mimeType: image/jpeg  # (optional)
 
+protocols:
+  - scheme: trackfm
+    description: "TrackFM Protocol"
+
 # Other data
 other:
   - name: My Other Data
