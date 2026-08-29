@@ -11,9 +11,9 @@ func PathPos(root, path string) int {
 
 	if rel == "." {
 		return 0
-	} else if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return 1
-	} else {
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return -1
 	}
+	return 1
 }
