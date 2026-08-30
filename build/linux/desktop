@@ -1,13 +1,11 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A trackFM application
-# The Exec line includes %u to pass the URL to the application
+Name=TrackFM
+Comment=Your Handy Music Player
 Exec=/usr/local/bin/trackfm %u
 Terminal=false
 Type=Application
 Icon=trackfm
-Categories=Utility;
+Categories=Utility
 StartupWMClass=trackfm
-
- 
+MimeType=x-scheme-handler/trackfm

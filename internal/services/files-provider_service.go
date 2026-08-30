@@ -40,17 +40,19 @@ func (f *FilesProvider) AddFolder() error {
 		return nil
 	}
 
-	for _, s := range settings.Sources {
-		if s.Provider == files {
-			switch utils.PathPos(s.Url, path) {
-			case 0:
-				return fmt.Errorf("local folder already configured as a music source")
-			case 1:
-				idx := slices.Index(settings.Sources, s)
-				settings.Sources = slices.Delete(settings.Sources, idx, idx+1)
-			case -1:
-				return fmt.Errorf("path is already included with source %s", s.Name)
-			}
+	for i := 0; i < len(settings.Sources); i++ {
+		s := settings.Sources[i]
+		if s.Provider != files {
+			continue
+		}
+		switch utils.PathPos(s.Url, path) {
+		case 0:
+			return fmt.Errorf("local folder already configured as a music source")
+		case 1:
+			settings.Sources = slices.Delete(settings.Sources, i, i+1)
+			i--
+		case -1:
+			return fmt.Errorf("path is already included with source %s", s.Name)
 		}
 	}
 

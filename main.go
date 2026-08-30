@@ -2,8 +2,11 @@ package main
 
 import (
 	"embed"
+	"fmt"
+	"log/slog"
+	"net/url"
+	"strings"
 	"trackfm/internal/services"
-	"trackfm/internal/utils"
 
 	"log"
 
@@ -15,6 +18,16 @@ import (
 // Any files in the frontend/dist folder will be embedded into the binary and
 // made available to the frontend.
 // See https://pkg.go.dev/embed for more information.
+
+type App struct {
+	core          *application.App
+	secrets       *services.SecretsService
+	settings      *services.SettingsService
+	auth          *services.AuthService
+	filesProvider *services.FilesProvider
+
+	env string
+}
 
 //go:embed all:frontend/dist
 var assets embed.FS
@@ -40,6 +53,10 @@ func init() {
 // logs any error that might occur.
 func main() {
 
+	trackfmApp := &App{
+		env: AppEnv,
+	}
+
 	// Create a new Wails application by providing the necessary options.
 	// Variables 'Name' and 'Description' are for application metadata.
 	// 'Assets' configures the asset server with the 'FS' variable pointing to the frontend files.
@@ -54,18 +71,23 @@ func main() {
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID:               "app.trackfm",
+			OnSecondInstanceLaunch: trackfmApp.OnSecondInstanceLaunch,
+		},
 	})
 
-	secretsService := services.NewSecretsService(app)
-	settingsService := services.NewSettingsService(app)
-	authService := services.NewAuthService(app, secretsService)
-	filesProviderService := services.NewFilesProviderService(app, settingsService)
+	trackfmApp.core = app
+	trackfmApp.secrets = services.NewSecretsService(app)
+	trackfmApp.settings = services.NewSettingsService(app)
+	trackfmApp.auth = services.NewAuthService(app, trackfmApp.secrets)
+	trackfmApp.filesProvider = services.NewFilesProviderService(app, trackfmApp.settings)
 
 	services := []application.Service{
-		application.NewService(secretsService),
-		application.NewService(settingsService),
-		application.NewService(authService),
-		application.NewService(filesProviderService),
+		application.NewService(trackfmApp.secrets),
+		application.NewService(trackfmApp.settings),
+		application.NewService(trackfmApp.auth),
+		application.NewService(trackfmApp.filesProvider),
 	}
 
 	for _, s := range services {
@@ -73,7 +95,7 @@ func main() {
 	}
 
 	app.Event.OnApplicationEvent(events.Common.ApplicationLaunchedWithUrl, func(e *application.ApplicationEvent) {
-		utils.AppProtoclHandler(e)
+		trackfmApp.appProtocolHandler(e)
 	})
 
 	// Create a new window with the necessary options.
@@ -95,7 +117,50 @@ func main() {
 		URL:              "/",
 	})
 
+	trackfmApp.test()
+
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
+	}
+}
+
+func (a *App) test() {
+	fmt.Println(a.env)
+}
+
+func (a *App) appProtocolHandler(e *application.ApplicationEvent) {
+	eventUrl := e.Context().URL()
+	app := application.Get()
+
+	parsedUrl, err := url.Parse(eventUrl)
+	if err != nil {
+		app.Logger.Error("Failed to parse URL:", slog.Any("error", err))
+		return
+	}
+
+	a.routeProtocolUrl(parsedUrl)
+}
+
+func (a *App) OnSecondInstanceLaunch(data application.SecondInstanceData) {
+	for _, arg := range data.Args {
+		if strings.HasPrefix(arg, "trackfm://") {
+			parsedUrl, err := url.Parse(arg)
+			if err != nil {
+				continue
+			}
+			a.routeProtocolUrl(parsedUrl)
+		}
+	}
+}
+
+func (a *App) routeProtocolUrl(parsedUrl *url.URL) {
+	a.core.Window.Current().Show()
+	a.core.Window.Current().Focus()
+
+	switch parsedUrl.Host {
+	case "user":
+		a.auth.HandleAuthCallback(parsedUrl)
+	default:
+		a.core.Logger.Warn("undefined action in app protocol event")
 	}
 }

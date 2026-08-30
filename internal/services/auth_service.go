@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"runtime"
+	"trackfm/internal/utils"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -29,23 +29,31 @@ func NewAuthService(app *application.App, secrets *SecretsService) *AuthService 
 
 func (a *AuthService) InitiateAuth() error {
 	hostname, _ := os.Hostname()
-	osName := runtime.GOOS
+	osName := a.app.Env.Info().OS
 
 	state := rand.Text()
+	ipData, err := utils.GetPublicIp()
 
 	redirectQuery := url.Values{}
 	redirectQuery.Set("state", state)
-	redirectQuery.Set("device_name", hostname)
-	redirectQuery.Set("device_os", osName)
+	redirectQuery.Set("device", hostname)
+	redirectQuery.Set("os", osName)
+
+	if err == nil {
+		data, err := json.Marshal(ipData)
+		if err == nil {
+			redirectQuery.Set("ip", string(data))
+		}
+	}
 
 	redirectURL := &url.URL{
-		Path:     "/authorize",
+		Path:     "/desktop/authorize",
 		RawQuery: redirectQuery.Encode(),
 	}
 
 	u := &url.URL{
-		Scheme: "https",
-		Host:   "trackfm",
+		Scheme: "http",
+		Host:   "localhost:3000",
 		Path:   "/login",
 	}
 
@@ -62,6 +70,10 @@ func (a *AuthService) InitiateAuth() error {
 	return nil
 }
 
+type exchangePayload struct {
+	Code string `json:"code"`
+}
+
 type authTokenResponse struct {
 	Token string `json:"token"`
 }
@@ -74,9 +86,15 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 		return fmt.Errorf("state missmatch, retry please")
 	}
 
-	data := fmt.Appendf(nil, "{\"code\": %s}", codeQuery)
+	payload := &exchangePayload{
+		codeQuery,
+	}
+	data, err := json.Marshal(payload)
+	if err != nil {
+		return fmt.Errorf("failed to create body")
+	}
 
-	resp, err := http.Post("https://trackfm.app/dekstop/auth", "application/json", bytes.NewBuffer(data))
+	resp, err := http.Post("http://localhost:3000/api/auth/desktop/exchange-code", "application/json", bytes.NewBuffer(data))
 	if err != nil {
 		return fmt.Errorf("failed to contact trackfm api")
 	}
@@ -86,7 +104,7 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 		return fmt.Errorf("failed to retrieve session token")
 	}
 
-	if err := a.secrets.SetSecret("auth", body.Token); err != nil {
+	if err := a.secrets.SetSecret("auth:token", body.Token); err != nil {
 		return fmt.Errorf("failed to save auth token")
 	}
 

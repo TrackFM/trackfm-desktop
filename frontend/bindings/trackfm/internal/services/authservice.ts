@@ -9,8 +9,8 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as url$0 from "../../../net/url/models.js";
 
-export function HandleAuthCallback(url: url$0.URL | null, baseState: string): $CancellablePromise<void> {
-    return $Call.ByID(10648828, url, baseState);
+export function HandleAuthCallback(url: url$0.URL | null): $CancellablePromise<void> {
+    return $Call.ByID(10648828, url);
 }
 
 export function InitiateAuth(): $CancellablePromise<void> {
