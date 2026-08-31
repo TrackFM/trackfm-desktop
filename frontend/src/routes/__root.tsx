@@ -8,11 +8,11 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <AppWrapper>
-      <main className="bg-background h-dvh">
+    <main className="bg-background h-dvh">
+      <AppWrapper>
         <Outlet />
-      </main>
-      <Toaster />
-    </AppWrapper>
+        <Toaster />
+      </AppWrapper>
+    </main>
   );
 }

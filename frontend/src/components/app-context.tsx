@@ -1,5 +1,5 @@
 import { Events } from "@wailsio/runtime";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import type { PropsWithChildren } from "react";
 import type { SettingsData } from "@services/models";
 import { useSettings } from "@/stores/settings";
@@ -9,11 +9,17 @@ const DevPanel = import.meta.env.DEV
   : () => null;
 
 export default function AppContext({ children }: PropsWithChildren) {
+  const [loading, setLoading] = useState(true);
   const loadSettings = useSettings((s) => s.load);
   const color = useSettings((s) => s.settings?.primaryColor);
 
   useEffect(() => {
-    loadSettings();
+    const setup = async () => {
+      await loadSettings();
+      setLoading(false);
+    };
+
+    setup();
 
     const handler = ({ data }: { data: SettingsData }) => {
       useSettings.setState({ settings: data });
@@ -31,10 +37,14 @@ export default function AppContext({ children }: PropsWithChildren) {
 
   return (
     <>
-      {children}
+      {loading ? <AppLoading /> : children}
       <Suspense fallback={null}>
         <DevPanel />
       </Suspense>
     </>
   );
+}
+
+function AppLoading() {
+  return <div className="flex items-center justify-center">LOADING</div>;
 }
