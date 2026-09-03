@@ -31,7 +31,7 @@ export default defineConfig({
       target: "react",
       autoCodeSplitting: true,
     }),
-    visualizer({ open: true, gzipSize: true, filename: "dist/stats.html" }),
+    // visualizer({ open: true, gzipSize: true, filename: "dist/stats.html" }),
     react(),
   ],
 });

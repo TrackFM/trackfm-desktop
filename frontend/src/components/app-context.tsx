@@ -1,5 +1,7 @@
 import { Events } from "@wailsio/runtime";
 import { Suspense, lazy, useEffect, useState } from "react";
+import { LogoFull } from "./brand/logo";
+import Loader from "./ui/loader";
 import type { PropsWithChildren } from "react";
 import type { SettingsData } from "@services/models";
 import { useSettings } from "@/stores/settings";
@@ -14,17 +16,18 @@ export default function AppContext({ children }: PropsWithChildren) {
   const color = useSettings((s) => s.settings?.primaryColor);
 
   useEffect(() => {
-    const setup = async () => {
-      await loadSettings();
-      setLoading(false);
-    };
-
-    setup();
-
     const handler = ({ data }: { data: SettingsData }) => {
       useSettings.setState({ settings: data });
     };
     const unsub = Events.On("settings:updated", handler);
+
+    const setup = async () => {
+      await loadSettings();
+      // check auth ?
+      setLoading(false);
+    };
+
+    setup();
 
     return () => unsub();
   }, []);
@@ -45,6 +48,19 @@ export default function AppContext({ children }: PropsWithChildren) {
   );
 }
 
-function AppLoading() {
-  return <div className="flex items-center justify-center">LOADING</div>;
+interface AppLoadingProps {
+  label?: string;
+}
+
+function AppLoading({ label = "Loading" }: AppLoadingProps) {
+  return (
+    <div className="flex flex-col h-screen w-full p-4 items-center">
+      <div className="my-auto flex items-center gap-2">
+        <Loader className="size-5" />
+        <span>{label}</span>
+      </div>
+
+      <LogoFull classNameText="text-lg" />
+    </div>
+  );
 }
