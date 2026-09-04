@@ -6,19 +6,23 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"trackfm/db/generated"
 	"trackfm/internal/utils"
 
+	"github.com/dhowden/tag"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type FilesProvider struct {
 	app      *application.App
+	db       *generated.Queries
 	settings *SettingsService
 }
 
-func NewFilesProviderService(app *application.App, settingsService *SettingsService) *FilesProvider {
+func NewFilesProviderService(app *application.App, db *generated.Queries, settingsService *SettingsService) *FilesProvider {
 	return &FilesProvider{
 		app,
+		db,
 		settingsService,
 	}
 }
@@ -92,15 +96,36 @@ func (f *FilesProvider) ScanFolder(folderPath string) error {
 		}
 
 		if d.IsDir() {
-
-			// fmt.Printf("- %s | %s\n ", path, d.Name())
 			return nil
 		}
 
-		// fmt.Printf("  - %s | %s\n", path, d.Name())
+		f, _ := os.Open(path)
+		defer f.Close()
+		t, err := tag.ReadFrom(f)
+		if err != nil {
+			return nil
+		}
+
+		// musicbrainzid := ""
+
+		raw := t.Raw()
+		MBZtags, err := utils.ParseMBZTags(raw)
+		if err == nil {
+			if MBZtags.AlbumId != "" {
+			}
+			if MBZtags.ReleaseGroupId != "" {
+				fmt.Println(MBZtags.ReleaseGroupId)
+			}
+		}
+
+		// if musicbrainzid != "" {
+		// 	utils.GetDataFromMbzId("recording", musicbrainzid)
+		// }
+
+		// first if musicbrainzid tag use it else use tags for artis title etc
+
 		return nil
 	})
 
 	return nil
-
 }

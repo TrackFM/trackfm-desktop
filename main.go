@@ -1,17 +1,23 @@
 package main
 
 import (
+	"context"
+	"database/sql"
 	"embed"
 	"fmt"
 	"log/slog"
 	"net/url"
+	"os"
 	"strings"
+	"trackfm/db/generated"
 	"trackfm/internal/services"
 
 	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
+
+	_ "modernc.org/sqlite"
 )
 
 // Wails uses Go's `embed` package to embed the frontend files into the binary.
@@ -26,7 +32,10 @@ type App struct {
 	auth          *services.AuthService
 	filesProvider *services.FilesProvider
 
+	db *generated.Queries
+
 	env string
+	ctx context.Context
 }
 
 //go:embed all:frontend/dist
@@ -34,6 +43,9 @@ var assets embed.FS
 
 //go:embed assets/icon.png
 var icon []byte
+
+//go:embed db/schema.sql
+var dbSchema []byte
 
 func init() {
 	// Register a custom event whose associated data type is string.
@@ -52,10 +64,32 @@ func init() {
 // and starts a goroutine that emits a time-based event every second. It subsequently runs the application and
 // logs any error that might occur.
 func main() {
-
 	trackfmApp := &App{
 		env: AppEnv,
+		ctx: context.Background(),
 	}
+
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		panic(err)
+	}
+
+	dbString := fmt.Sprintf("file:%s/trackfm.db", configDir)
+	if trackfmApp.env == "dev" {
+		dbString = "file:trackfm.db"
+	}
+
+	db, err := sql.Open("sqlite", dbString)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	if _, err := db.Exec(string(dbSchema)); err != nil {
+		log.Fatal(err)
+	}
+
+	trackfmApp.db = generated.New(db)
 
 	// Create a new Wails application by providing the necessary options.
 	// Variables 'Name' and 'Description' are for application metadata.
@@ -78,10 +112,10 @@ func main() {
 	})
 
 	trackfmApp.core = app
-	trackfmApp.secrets = services.NewSecretsService(app)
-	trackfmApp.settings = services.NewSettingsService(app)
-	trackfmApp.auth = services.NewAuthService(app, trackfmApp.secrets)
-	trackfmApp.filesProvider = services.NewFilesProviderService(app, trackfmApp.settings)
+	trackfmApp.secrets = services.NewSecretsService(trackfmApp.core)
+	trackfmApp.settings = services.NewSettingsService(trackfmApp.core)
+	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
+	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.settings)
 
 	services := []application.Service{
 		application.NewService(trackfmApp.secrets),

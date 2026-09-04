@@ -7,7 +7,6 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Square,
   Volume,
 } from "lucide-react";
 import { Button } from "./ui/button";
