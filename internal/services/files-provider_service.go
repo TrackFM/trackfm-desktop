@@ -118,9 +118,25 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 		}
 
 		if d.IsDir() {
+			entries, err := os.ReadDir(path)
+			if err != nil {
+				return err
+			}
+
+			audioFiles := make([]fs.DirEntry, 0, len(entries))
+			for _, e := range entries {
+				if !e.IsDir() && utils.IsAudioFile(e.Name()) {
+					audioFiles = append(audioFiles, e)
+				}
+			}
+
+			if len(audioFiles) == 0 {
+				return nil
+			}
+
 			wg.Go(func() {
 				f.app.Event.Emit("scan:folder:start", id)
-				err := f.identifyAlbumFolder(path)
+				err := f.identifyAlbumFolder(path, audioFiles)
 				if err != nil {
 					f.app.Event.Emit("scan:folder:error", FolderScanErrorEventData{Id: id, Error: err.Error()})
 				} else {
@@ -143,19 +159,7 @@ type trackKey struct {
 	TrackNo int
 }
 
-func (f *FilesProvider) identifyAlbumFolder(path string) error {
-	entries, err := os.ReadDir(path)
-	if err != nil {
-		return err
-	}
-
-	audioFiles := make([]fs.DirEntry, 0, len(entries))
-	for _, e := range entries {
-		if !e.IsDir() && utils.IsAudioFile(e.Name()) {
-			audioFiles = append(audioFiles, e)
-		}
-	}
-
+func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntry) error {
 	sort.Slice(audioFiles, func(i, j int) bool {
 		return audioFiles[i].Name() < audioFiles[j].Name()
 	})
@@ -206,7 +210,11 @@ func (f *FilesProvider) identifyAlbumFolder(path string) error {
 		}
 	}
 
-	return f.saveAlbumToDb(album, tracksTable)
+	if len(audioFiles) > 0 {
+		return f.saveAlbumToDb(album, tracksTable)
+	}
+
+	return nil
 }
 
 func (f *FilesProvider) saveAlbumToDb(data *utils.AlbumData, tracksTable map[trackKey]string) error {
