@@ -3,14 +3,16 @@ package db
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"trackfm/db/generated"
 	"trackfm/internal/utils"
 )
 
 func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, data []*utils.AlbumTrack) error {
 	for _, t := range data {
-		artists, _ := upsertArtists(db, ctx, t.Artists)
+		artists, err := upsertArtists(db, ctx, t.Artists)
+		if err != nil {
+			return err
+		}
 
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
 			Mbzid:      sql.NullString{String: t.Id, Valid: true},
@@ -23,17 +25,14 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 		})
 
 		if err != nil {
-			fmt.Println(err)
 			return err
 		}
 
 		for _, a := range artists {
-			err := db.AddTrackArtist(ctx, generated.AddTrackArtistParams{
+			if err := db.AddTrackArtist(ctx, generated.AddTrackArtistParams{
 				TrackID:  sql.NullInt64{Int64: id, Valid: true},
 				ArtistID: sql.NullInt64{Int64: a, Valid: true},
-			})
-			if err != nil {
-				fmt.Println(err)
+			}); err != nil {
 				return err
 			}
 		}

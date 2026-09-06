@@ -38,10 +38,10 @@ INSERT INTO
         duration_ms
     )
 VALUES (?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (mbzid) DO
+ON CONFLICT (path) DO
 UPDATE
 SET
-    path = excluded.path,
+    mbzid = excluded.mbzid,
     title = excluded.title,
     album_id = excluded.album_id,
     disc_no = excluded.disc_no,

@@ -3,7 +3,6 @@ package db
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"trackfm/db/generated"
 	"trackfm/internal/utils"
 )
@@ -17,7 +16,6 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*utils.Art
 			Name:  a.Name,
 		})
 		if err != nil {
-			fmt.Println(err)
 			return artists, err
 		}
 

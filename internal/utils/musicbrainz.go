@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand"
 	"net/http"
 	"net/url"
 	"slices"
@@ -64,7 +65,7 @@ func getDataFromMbz[T any](method string, url *url.URL) (*T, error) {
 			break
 		}
 		fmt.Printf("got status %d, retrying\n", status)
-		time.Sleep(1 * time.Second)
+		time.Sleep(time.Duration(rand.Intn(6)+1) * time.Second)
 	}
 
 	body := new(T)
@@ -243,6 +244,7 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 	}
 
 	url := buildUrl(pathElt, queries)
+	fmt.Println(url)
 	data, err := getDataFromMbz[MBZQueryResponse]("GET", url)
 	if err != nil {
 		return "", "", err
