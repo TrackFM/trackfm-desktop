@@ -2,39 +2,69 @@ package utils
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
 	"slices"
-	"strings"
+	"time"
 )
-
-const baseUrl = "https://musicbrainz.org/ws/2"
 
 var client = &http.Client{
 	Transport: &http.Transport{},
 }
 
-func getDataFromMbzId[T any](entity, id string, inc []string) (*T, error) {
-	url := fmt.Sprintf("%s/%s/%s?fmt=json", baseUrl, entity, id)
+var MBZurl = &url.URL{
+	Scheme: "https",
+	Host:   "musicbrainz.org",
+	Path:   "/ws/2",
+}
 
-	if len(inc) > 0 {
-		url = fmt.Sprintf("%s&inc=%s", url, strings.Join(inc, "+"))
+func buildUrl(pathElt []string, queries map[string]string) *url.URL {
+	url := MBZurl.JoinPath(pathElt...)
+	query := url.Query()
+
+	for k, v := range queries {
+		query.Add(k, v)
 	}
 
-	req, err := http.NewRequest("GET", url, nil)
+	url.RawQuery = query.Encode()
+
+	return url
+}
+
+func buildRequest(method string, url *url.URL, body io.Reader) (*http.Request, error) {
+	req, err := http.NewRequest(method, url.String(), body)
 	if err != nil {
 		return nil, err
 	}
-
 	req.Header.Set("User-Agent", "TrackFM/0.0.1 ( https://trackfm.app/contact )")
 	req.Header.Set("Accept", "application/json")
-	response, err := client.Do(req)
+	return req, nil
+}
+
+func getDataFromMbz[T any](method string, url *url.URL) (*T, error) {
+	req, err := buildRequest(method, url, nil)
 	if err != nil {
 		return nil, err
 	}
 
-	if response.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("musicbrainz: unexpected status %s", response.Status)
+	var status int
+	var response *http.Response
+
+	for {
+		response, err = client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+
+		status = response.StatusCode
+		if status == http.StatusOK {
+			break
+		}
+		fmt.Printf("got status %d, retrying\n", status)
+		time.Sleep(1 * time.Second)
 	}
 
 	body := new(T)
@@ -70,7 +100,7 @@ func ParseMBZTags(tags map[string]any) (*MusicBrainzTags, error) {
 		if slices.Contains(desiredTags, MBZTags(k)) {
 			value, ok := v.(string)
 			if !ok {
-				return nil, fmt.Errorf("tag value is not a string")
+				return nil, errors.New("tag value is not a string")
 			}
 
 			switch k {
@@ -89,9 +119,14 @@ func ParseMBZTags(tags map[string]any) (*MusicBrainzTags, error) {
 	return data, nil
 }
 
+// TODO: separate like realease media etc in its own struct
 type MBZReleaseResponse struct {
-	Id           string `json:"id"`
-	Title        string `json:"title"`
+	Id        string `json:"id"`
+	Title     string `json:"title"`
+	Date      string `json:"date"`
+	CoversArt struct {
+		Count int `json:"count"`
+	} `json:"cover-art-archive"`
 	ArtistCredit []struct {
 		Name   string `json:"name"`
 		Artist struct {
@@ -99,29 +134,130 @@ type MBZReleaseResponse struct {
 		} `json:"artist"`
 	} `json:"artist-credit"`
 	Media []struct {
-		Tracks []struct {
-			Number    string `json:"number"`
+		TrackCount int `json:"track-count"`
+		Tracks     []struct {
+			Number    int `json:"position"`
 			Recording struct {
-				Id    string `json:"id"`
-				Title string `json:"title"`
+				Id           string `json:"id"`
+				Title        string `json:"title"`
+				ArtistCredit []struct {
+					Artist struct {
+						Id   string `json:"id"`
+						Name string `json:"name"`
+					} `json:"artist"`
+				} `json:"artist-credit"`
 			} `json:"recording"`
-			Length string `json:"length"`
+			Length int `json:"length"`
 		} `json:"tracks"`
+		Position int `json:"position"`
 	} `json:"media"`
 }
 
 type AlbumData struct {
+	Id          string
+	Date        string
+	Name        string
+	Image       string
+	Artists     []*Artist
+	TracksCount int
+	Tracks      []*AlbumTrack
+	// add genre maybe later if usefull
+}
+
+type Artist struct {
+	Id   string
 	Name string
 }
 
-func GetAlbumData(albumId, realeseGroupId string) (*AlbumData, error) {
-	data, err := getDataFromMbzId[MBZReleaseResponse]("release", albumId, []string{"artist-credits", "recordings"})
+type AlbumTrack struct {
+	Id       string
+	Disc     int
+	Number   int
+	Title    string
+	Duration int
+	Path     string
+	Artists  []*Artist
+}
+
+func GetAlbumData(albumId, releaseGroupId string) (*AlbumData, error) {
+	pathElt := []string{"release", albumId}
+	queries := map[string]string{
+		"fmt": "json",
+		"inc": "artist-credits+recordings",
+	}
+
+	url := buildUrl(pathElt, queries)
+
+	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url)
 	if err != nil {
 		return nil, err
 	}
 
+	// chek if any cover art else take from releasegroupid
 	albumData := new(AlbumData)
-	fmt.Println(data)
+
+	albumData.Id = data.Id
+	albumData.Date = data.Date
+	albumData.Name = data.Title
+	albumData.Image = ""
+
+	for _, m := range data.Media {
+		albumData.TracksCount += m.TrackCount
+
+		for _, t := range m.Tracks {
+			track := AlbumTrack{
+				Id: t.Recording.Id, Disc: m.Position, Number: t.Number, Title: t.Recording.Title, Duration: t.Length,
+			}
+
+			for _, a := range t.Recording.ArtistCredit {
+				track.Artists = append(track.Artists, &Artist{Id: a.Artist.Id, Name: a.Artist.Name})
+			}
+
+			albumData.Tracks = append(albumData.Tracks, &track)
+		}
+	}
+
+	for _, a := range data.ArtistCredit {
+		albumData.Artists = append(albumData.Artists, &Artist{Id: a.Artist.Id, Name: a.Name})
+	}
 
 	return albumData, nil
+}
+
+type MBZQueryResponse struct {
+	Releases []struct {
+		Id           string `json:"id"`
+		Score        int    `json:"score"`
+		ReleaseGroup struct {
+			Id string `json:"id"`
+		} `json:"release-group"`
+		TrackCount int `json:"track-count"`
+	} `json:"releases"`
+}
+
+func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
+	pathElt := []string{"release"}
+	queries := map[string]string{
+		"fmt":   "json",
+		"query": fmt.Sprintf("release:\"%s\" AND artist:\"%s\"", normalizeAlbumName(album), artist),
+	}
+
+	url := buildUrl(pathElt, queries)
+	data, err := getDataFromMbz[MBZQueryResponse]("GET", url)
+	if err != nil {
+		return "", "", err
+	}
+
+	if len(data.Releases) > 0 {
+		for _, r := range data.Releases {
+			if r.TrackCount == trackCount {
+				return r.Id, r.ReleaseGroup.Id, nil
+			}
+		}
+		// return the first one if tracks length doesnt match
+		fallback := data.Releases[0]
+		return fallback.Id, fallback.ReleaseGroup.Id, nil
+	}
+
+	return "", "", errors.New("no album matched")
 }

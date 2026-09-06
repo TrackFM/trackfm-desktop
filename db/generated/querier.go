@@ -9,9 +9,12 @@ import (
 )
 
 type Querier interface {
-	AddAlbum(ctx context.Context, arg AddAlbumParams) (Album, error)
-	AddTrack(ctx context.Context, arg AddTrackParams) (Track, error)
+	AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error
+	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
 	GetArtists(ctx context.Context) ([]Artist, error)
+	UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error)
+	UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int64, error)
+	UpsertTrack(ctx context.Context, arg UpsertTrackParams) (int64, error)
 }
 
 var _ Querier = (*Queries)(nil)

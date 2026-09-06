@@ -2,7 +2,7 @@ package utils
 
 import (
 	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
 )
 
@@ -21,7 +21,7 @@ func GetPublicIp() (*ipApiResponse, error) {
 
 	body := new(ipApiResponse)
 	if err := json.NewDecoder(resp.Body).Decode(body); err != nil {
-		return nil, fmt.Errorf("failed to decode body")
+		return nil, errors.New("failed to decode body")
 	}
 
 	return body, nil

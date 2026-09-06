@@ -9,13 +9,16 @@ import (
 )
 
 type Album struct {
-	ID       int64          `json:"id"`
-	Mbzid    sql.NullString `json:"mbzid"`
-	Title    string         `json:"title"`
-	ImageUrl interface{}    `json:"image_url"`
-	Length   sql.NullInt64  `json:"length"`
-	ArtistID int64          `json:"artist_id"`
-	Year     sql.NullInt64  `json:"year"`
+	ID           int64          `json:"id"`
+	Mbzid        sql.NullString `json:"mbzid"`
+	Title        string         `json:"title"`
+	ImageUrl     interface{}    `json:"image_url"`
+	ReleasedDate sql.NullString `json:"released_date"`
+}
+
+type AlbumArtist struct {
+	AlbumID  sql.NullInt64 `json:"album_id"`
+	ArtistID sql.NullInt64 `json:"artist_id"`
 }
 
 type Artist struct {
@@ -31,8 +34,14 @@ type Track struct {
 	Path         string         `json:"path"`
 	Title        string         `json:"title"`
 	AlbumID      sql.NullInt64  `json:"album_id"`
+	DiscNo       sql.NullInt64  `json:"disc_no"`
 	TrackNo      sql.NullInt64  `json:"track_no"`
 	DurationMs   sql.NullInt64  `json:"duration_ms"`
 	PlayCount    int64          `json:"play_count"`
 	LastPlayedAt sql.NullTime   `json:"last_played_at"`
+}
+
+type TrackArtist struct {
+	TrackID  sql.NullInt64 `json:"track_id"`
+	ArtistID sql.NullInt64 `json:"artist_id"`
 }

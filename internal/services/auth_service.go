@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
 	"net/url"
 	"os"
@@ -62,7 +62,7 @@ func (a *AuthService) InitiateAuth() error {
 	u.RawQuery = q.Encode()
 
 	if err := a.app.Browser.OpenURL(u.String()); err != nil {
-		return fmt.Errorf("failed to open login page")
+		return errors.New("failed to open login page")
 	}
 
 	a.state = state
@@ -83,7 +83,7 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 	stateQuery := url.Query().Get("state")
 
 	if stateQuery != a.state {
-		return fmt.Errorf("state missmatch, retry please")
+		return errors.New("state missmatch, retry please")
 	}
 
 	payload := &exchangePayload{
@@ -91,21 +91,21 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 	}
 	data, err := json.Marshal(payload)
 	if err != nil {
-		return fmt.Errorf("failed to create body")
+		return errors.New("failed to create body")
 	}
 
 	resp, err := http.Post("http://localhost:3000/api/auth/desktop/exchange-code", "application/json", bytes.NewBuffer(data))
 	if err != nil {
-		return fmt.Errorf("failed to contact trackfm api")
+		return errors.New("failed to contact trackfm api")
 	}
 
 	body := new(authTokenResponse)
 	if err := json.NewDecoder(resp.Body).Decode(body); err != nil {
-		return fmt.Errorf("failed to retrieve session token")
+		return errors.New("failed to retrieve session token")
 	}
 
 	if err := a.secrets.SetSecret("auth:token", body.Token); err != nil {
-		return fmt.Errorf("failed to save auth token")
+		return errors.New("failed to save auth token")
 	}
 
 	return nil

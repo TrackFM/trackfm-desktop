@@ -5,6 +5,11 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
+func RegisterSecretsEvents() {
+	application.RegisterEvent[string]("secret:set")
+	application.RegisterEvent[string]("secret:deleted")
+}
+
 type SecretsService struct {
 	app *application.App
 }

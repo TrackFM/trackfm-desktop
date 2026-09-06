@@ -1,12 +1,61 @@
 -- name: GetArtists :many
 SELECT * FROM artists ORDER BY name;
 
--- name: AddAlbum :one
-INSERT INTO albums (mbzid, title, image_url, length, artist_id, year)
-VALUES (:mbzid, :title, :image_url, :length, :artist_id, :year)
-RETURNING *;
+-- name: UpsertArtist :one
+INSERT INTO
+    artists (mbzid, name)
+VALUES (?, ?)
+ON CONFLICT (mbzid) DO
+UPDATE
+SET
+    name = excluded.name RETURNING id;
 
--- name: AddTrack :one
-INSERT INTO tracks (mbzid, path, title, album_id, track_no, duration_ms, play_count)
-VALUES (:mbzid, :path, :title, :album_id, :track_no, :duration_ms, :play_count)
-RETURNING *;
+-- name: UpsertAlbum :one
+INSERT INTO
+    albums (
+        mbzid,
+        title,
+        image_url,
+        released_date
+    )
+VALUES (?, ?, ?, ?)
+ON CONFLICT (mbzid) DO
+UPDATE
+SET
+    title = excluded.title,
+    image_url = excluded.image_url,
+    released_date = excluded.released_date RETURNING id;
+
+-- name: UpsertTrack :one
+INSERT INTO
+    tracks (
+        mbzid,
+        path,
+        title,
+        album_id,
+        disc_no,
+        track_no,
+        duration_ms
+    )
+VALUES (?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (mbzid) DO
+UPDATE
+SET
+    path = excluded.path,
+    title = excluded.title,
+    album_id = excluded.album_id,
+    disc_no = excluded.disc_no,
+    track_no = excluded.track_no,
+    duration_ms = excluded.duration_ms RETURNING id;
+
+-- name: AddTrackArtist :exec
+INSERT INTO
+    track_artists (track_id, artist_id)
+VALUES (?, ?)
+ON CONFLICT (track_id, artist_id) DO NOTHING;
+
+-- name: AddAlbumArtist :exec
+INSERT INTO
+    album_artists (album_id, artist_id)
+VALUES (?, ?)
+ON CONFLICT (album_id, artist_id) DO NOTHING;

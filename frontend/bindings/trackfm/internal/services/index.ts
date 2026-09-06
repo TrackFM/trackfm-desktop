@@ -17,6 +17,7 @@ export {
 } from "./models.js";
 
 export type {
+    FolderScanErrorEventData,
     MusicSource,
     SettingsData
 } from "./models.js";

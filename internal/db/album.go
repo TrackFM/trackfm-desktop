@@ -1,0 +1,39 @@
+package db
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"trackfm/db/generated"
+	"trackfm/internal/utils"
+)
+
+func UpsertAlbum(db *generated.Queries, ctx context.Context, data *utils.AlbumData) (int64, error) {
+	artists, _ := upsertArtists(db, ctx, data.Artists)
+
+	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
+		Mbzid:        sql.NullString{String: data.Id, Valid: true},
+		Title:        data.Name,
+		ImageUrl:     data.Image,
+		ReleasedDate: sql.NullString{String: data.Date, Valid: true},
+	})
+
+	if err != nil {
+		fmt.Println(err)
+		return 0, err
+	}
+
+	for _, a := range artists {
+		err := db.AddAlbumArtist(ctx, generated.AddAlbumArtistParams{
+			AlbumID:  sql.NullInt64{Int64: id, Valid: true},
+			ArtistID: sql.NullInt64{Int64: a, Valid: true},
+		})
+
+		if err != nil {
+			fmt.Println(err)
+			return 0, err
+		}
+	}
+
+	return id, nil
+}

@@ -8,6 +8,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+func RegisterSettingsEvents() {
+	application.RegisterEvent[SettingsData]("settings:updated")
+}
+
 type Provider string
 
 const (

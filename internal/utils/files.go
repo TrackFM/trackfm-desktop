@@ -23,3 +23,21 @@ func PathPos(root, path string) int {
 
 	return 2
 }
+
+var aufioFilesExt = map[string]bool{
+	".mp3":  true,
+	".flac": true,
+	".m4a":  true,
+	".ogg":  true,
+	".opus": true,
+	".wav":  true,
+	".aac":  true,
+	".wma":  true,
+	".alac": true,
+	".aiff": true,
+}
+
+func IsAudioFile(fileName string) bool {
+	normalizedExt := strings.ToLower(filepath.Ext(fileName))
+	return aufioFilesExt[normalizedExt]
+}
