@@ -3,7 +3,12 @@
 
 export interface FolderScanErrorEventData {
     "id": string;
-    "string"?: string;
+    "err": string;
+}
+
+export interface GroupEventData {
+    "id": string;
+    "label": string;
 }
 
 export interface MusicSource {
@@ -27,5 +32,13 @@ export enum Provider {
 
 export interface SettingsData {
     "primaryColor": string;
+    "metadataSeparator": string;
     "sources": MusicSource[] | null;
+}
+
+export interface TaskEventData {
+    "group": GroupEventData;
+    "id": string;
+    "label": string;
+    "err"?: string;
 }

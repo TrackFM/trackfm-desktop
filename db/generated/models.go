@@ -11,6 +11,7 @@ import (
 type Album struct {
 	ID           int64          `json:"id"`
 	Mbzid        sql.NullString `json:"mbzid"`
+	Path         string         `json:"path"`
 	Title        string         `json:"title"`
 	ImageUrl     interface{}    `json:"image_url"`
 	ReleasedDate sql.NullString `json:"released_date"`

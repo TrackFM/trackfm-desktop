@@ -2,22 +2,19 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"embed"
 	"fmt"
 	"log/slog"
 	"net/url"
-	"os"
 	"strings"
 	"trackfm/db/generated"
+	"trackfm/internal/lib/db"
 	"trackfm/internal/services"
 
 	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	wailsEvents "github.com/wailsapp/wails/v3/pkg/events"
-
-	_ "modernc.org/sqlite"
 )
 
 // Wails uses Go's `embed` package to embed the frontend files into the binary.
@@ -29,6 +26,7 @@ type App struct {
 	core          *application.App
 	secrets       *services.SecretsService
 	settings      *services.SettingsService
+	task          *services.TaskService
 	auth          *services.AuthService
 	filesProvider *services.FilesProvider
 
@@ -59,25 +57,6 @@ func main() {
 		ctx: context.Background(),
 	}
 
-	configDir, err := os.UserConfigDir()
-	if err != nil {
-		panic(err)
-	}
-
-	dbString := fmt.Sprintf("file:%s/trackfm/trackfm.db", configDir)
-	db, err := sql.Open("sqlite", dbString)
-	if err != nil {
-		log.Fatal(err)
-	}
-	db.Exec("PRAGMA foreign_keys = ON;")
-	defer db.Close()
-
-	if _, err := db.Exec(string(dbSchema)); err != nil {
-		log.Fatal(err)
-	}
-
-	trackfmApp.db = generated.New(db)
-
 	app := application.New(application.Options{
 		Name:        "TrackFM",
 		Description: "Your Handy Music Player",
@@ -93,11 +72,16 @@ func main() {
 		},
 	})
 
+	db := db.Init(dbSchema)
+	defer db.Close()
+
+	trackfmApp.db = generated.New(db)
 	trackfmApp.core = app
 	trackfmApp.secrets = services.NewSecretsService(trackfmApp.core)
 	trackfmApp.settings = services.NewSettingsService(trackfmApp.core)
+	trackfmApp.task = services.NewTaskService(trackfmApp.core, trackfmApp.ctx)
 	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
-	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.settings, trackfmApp.ctx)
+	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.ctx)
 
 	services := []application.Service{
 		application.NewService(trackfmApp.secrets),

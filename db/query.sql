@@ -5,7 +5,7 @@ SELECT * FROM artists ORDER BY name;
 INSERT INTO
     artists (mbzid, name)
 VALUES (?, ?)
-ON CONFLICT (mbzid) DO
+ON CONFLICT (name) DO
 UPDATE
 SET
     name = excluded.name RETURNING id;
@@ -14,14 +14,16 @@ SET
 INSERT INTO
     albums (
         mbzid,
+        path,
         title,
         image_url,
         released_date
     )
-VALUES (?, ?, ?, ?)
-ON CONFLICT (mbzid) DO
+VALUES (?, ?, ?, ?, ?)
+on CONFLICT (path) DO
 UPDATE
 SET
+    mbzid = excluded.mbzid,
     title = excluded.title,
     image_url = excluded.image_url,
     released_date = excluded.released_date RETURNING id;

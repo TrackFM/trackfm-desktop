@@ -6,21 +6,23 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
 	"sync"
 	"trackfm/db/generated"
-	"trackfm/internal/db"
+	"trackfm/internal/lib/db"
 	"trackfm/internal/utils"
 
 	"github.com/dhowden/tag"
+	"github.com/google/uuid"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type FolderScanErrorEventData struct {
-	Id    string `json:"id"`
-	Error string `json:"string,omitempty"`
+	Id  string `json:"id"`
+	Err string `json:"err"`
 }
 
 func RegisterFilesProviderEvents() {
@@ -32,17 +34,20 @@ func RegisterFilesProviderEvents() {
 type FilesProvider struct {
 	app      *application.App
 	db       *generated.Queries
+	task     *TaskService
 	settings *SettingsService
 
 	mu  sync.Mutex
 	ctx context.Context
 }
 
-func NewFilesProviderService(app *application.App, db *generated.Queries, settingsService *SettingsService, ctx context.Context) *FilesProvider {
+func NewFilesProviderService(app *application.App, db *generated.Queries, taskService *TaskService, settingsService *SettingsService, ctx context.Context) *FilesProvider {
 	return &FilesProvider{
 		app,
 		db,
+		taskService,
 		settingsService,
+
 		sync.Mutex{},
 		ctx,
 	}
@@ -110,12 +115,17 @@ func (f *FilesProvider) AddFolder(id string) error {
 }
 
 func (f *FilesProvider) ScanFolder(id, folderPath string) error {
-	err := filepath.WalkDir(folderPath, func(path string, d fs.DirEntry, err error) error {
+	f.app.Event.Emit("scan:folder:start", id)
+
+	tasks := f.task.NewTaskGroup(id, fmt.Sprintf("Scanning folder %s", folderPath), 1)
+	f.task.Start(tasks)
+
+	err := filepath.WalkDir(folderPath, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
 
-		if path == folderPath {
+		if p == folderPath {
 			return nil
 		}
 
@@ -123,9 +133,13 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 			return nil
 		}
 
-		entries, err := os.ReadDir(path)
+		entries, err := os.ReadDir(p)
 		if err != nil {
-			return err
+			f.app.Event.Emit("scan:folder:error", FolderScanErrorEventData{
+				Id:  id,
+				Err: err.Error(),
+			})
+			return nil
 		}
 
 		audioFiles := make([]fs.DirEntry, 0, len(entries))
@@ -136,20 +150,32 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 		}
 
 		if len(audioFiles) == 0 {
-			return filepath.SkipDir
+			return nil
 		}
 
-		f.app.Event.Emit("scan:folder:start", id)
-		err = f.identifyAlbumFolder(path, audioFiles)
-		if err != nil {
-			fmt.Println(path, err)
-			f.app.Event.Emit("scan:folder:error", FolderScanErrorEventData{Id: id, Error: err.Error()})
-		} else {
-			f.app.Event.Emit("scan:folder:end", id)
+		task := &Task{
+			Id:    uuid.NewString(),
+			Label: path.Base(p),
+			Fn: func() error {
+				return f.identifyAlbumFolder(p, audioFiles)
+			},
 		}
+		f.task.QueueTask(tasks, task)
 
-		return filepath.SkipDir
+		return nil
 	})
+
+	go func() {
+		tasks.wg.Wait()
+		f.app.Event.Emit("scan:folder:end", id)
+	}()
+
+	if err != nil {
+		f.app.Event.Emit("scan:folder:error", FolderScanErrorEventData{
+			Id:  id,
+			Err: err.Error(),
+		})
+	}
 
 	return err
 }
@@ -167,14 +193,18 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	tracksTable := map[trackKey]string{}
 	var album *utils.AlbumData
 
-	for i, f := range audioFiles {
-		trackPath := filepath.Join(path, f.Name())
-		file, _ := os.Open(trackPath)
-		tags, err := tag.ReadFrom(file)
+	for i, a := range audioFiles {
+		trackPath := filepath.Join(path, a.Name())
+		file, err := os.Open(trackPath)
 		if err != nil {
-			return err
+			continue
 		}
+
+		tags, err := tag.ReadFrom(file)
 		file.Close()
+		if err != nil {
+			continue
+		}
 
 		if album == nil {
 			rawTags := tags.Raw()
@@ -183,7 +213,13 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			albumId, releaseGroupId := MBZtags.AlbumId, MBZtags.ReleaseGroupId
 
 			if MBZtags.AlbumId == "" || MBZtags.ReleaseGroupId == "" {
-				albumId, releaseGroupId, err = utils.GetAlbumIds(tags.Album(), tags.AlbumArtist(), len(audioFiles))
+				separator := ";"
+				settings, err := f.settings.GetSettings()
+				if err == nil {
+					separator = settings.MetadataSeparator
+				}
+
+				albumId, releaseGroupId, err = utils.GetAlbumIds(tags.Album(), utils.ParseAlbumArtists(tags.AlbumArtist(), separator), len(audioFiles))
 				if err != nil {
 					fmt.Println(path, albumId, releaseGroupId)
 					return err
@@ -210,12 +246,16 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 		}
 	}
 
+	fmt.Println("path", path)
+	album.Path = path
+
 	return f.saveAlbumToDb(album, tracksTable)
 }
 
 func (f *FilesProvider) saveAlbumToDb(data *utils.AlbumData, tracksTable map[trackKey]string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	fmt.Println("saving", data.Name, data.Id)
 
 	for _, t := range data.Tracks {
 		disc := t.Disc

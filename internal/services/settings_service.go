@@ -29,13 +29,15 @@ type MusicSource struct {
 }
 
 type SettingsData struct {
-	PrimaryColor string        `json:"primaryColor"`
-	Sources      []MusicSource `json:"sources"`
+	PrimaryColor      string        `json:"primaryColor"`
+	MetadataSeparator string        `json:"metadataSeparator"`
+	Sources           []MusicSource `json:"sources"`
 }
 
 var defautlSettings = &SettingsData{
-	PrimaryColor: "#9f8cdc",
-	Sources:      []MusicSource{},
+	PrimaryColor:      "#9f8cdc",
+	MetadataSeparator: ";",
+	Sources:           []MusicSource{},
 }
 
 type SettingsService struct {

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math/rand"
 	"net/http"
 	"net/url"
 	"slices"
@@ -45,7 +44,10 @@ func buildRequest(method string, url *url.URL, body io.Reader) (*http.Request, e
 	return req, nil
 }
 
-func getDataFromMbz[T any](method string, url *url.URL) (*T, error) {
+var fetchTicker = time.Tick(time.Second)
+
+// rate limiter got 1/req sec but multiple go routines call it
+func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 	req, err := buildRequest(method, url, nil)
 	if err != nil {
 		return nil, err
@@ -54,20 +56,31 @@ func getDataFromMbz[T any](method string, url *url.URL) (*T, error) {
 	var status int
 	var response *http.Response
 
-	for {
+	attempt := 0
+
+	for attempt <= retry {
+		<-fetchTicker
 		response, err = client.Do(req)
 		if err != nil {
-			return nil, err
+			attempt++
+			continue
 		}
 
 		status = response.StatusCode
 		if status == http.StatusOK {
 			break
 		}
-		fmt.Printf("got status %d, retrying\n", status)
-		time.Sleep(time.Duration(rand.Intn(6)+1) * time.Second)
+
+		response.Body.Close()
+		attempt++
+		fmt.Printf("retrying, attempt %d/%d\n", attempt, retry)
 	}
 
+	if attempt > retry {
+		return nil, fmt.Errorf("exceed max retry (%d)", retry)
+	}
+
+	defer response.Body.Close()
 	body := new(T)
 	if err := json.NewDecoder(response.Body).Decode(body); err != nil {
 		return nil, err
@@ -156,6 +169,7 @@ type MBZReleaseResponse struct {
 
 type AlbumData struct {
 	Id          string
+	Path        string
 	Date        string
 	Name        string
 	Image       string
@@ -189,7 +203,7 @@ func GetAlbumData(albumId, releaseGroupId string) (*AlbumData, error) {
 
 	url := buildUrl(pathElt, queries)
 
-	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url)
+	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url, 8)
 	if err != nil {
 		return nil, err
 	}
@@ -245,7 +259,7 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 
 	url := buildUrl(pathElt, queries)
 	fmt.Println(url)
-	data, err := getDataFromMbz[MBZQueryResponse]("GET", url)
+	data, err := getDataFromMbz[MBZQueryResponse]("GET", url, 8)
 	if err != nil {
 		return "", "", err
 	}

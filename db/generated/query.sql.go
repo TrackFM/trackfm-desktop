@@ -80,14 +80,16 @@ const upsertAlbum = `-- name: UpsertAlbum :one
 INSERT INTO
     albums (
         mbzid,
+        path,
         title,
         image_url,
         released_date
     )
-VALUES (?, ?, ?, ?)
-ON CONFLICT (mbzid) DO
+VALUES (?, ?, ?, ?, ?)
+on CONFLICT (path) DO
 UPDATE
 SET
+    mbzid = excluded.mbzid,
     title = excluded.title,
     image_url = excluded.image_url,
     released_date = excluded.released_date RETURNING id
@@ -95,6 +97,7 @@ SET
 
 type UpsertAlbumParams struct {
 	Mbzid        sql.NullString `json:"mbzid"`
+	Path         string         `json:"path"`
 	Title        string         `json:"title"`
 	ImageUrl     interface{}    `json:"image_url"`
 	ReleasedDate sql.NullString `json:"released_date"`
@@ -103,6 +106,7 @@ type UpsertAlbumParams struct {
 func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, upsertAlbum,
 		arg.Mbzid,
+		arg.Path,
 		arg.Title,
 		arg.ImageUrl,
 		arg.ReleasedDate,
@@ -116,7 +120,7 @@ const upsertArtist = `-- name: UpsertArtist :one
 INSERT INTO
     artists (mbzid, name)
 VALUES (?, ?)
-ON CONFLICT (mbzid) DO
+ON CONFLICT (name) DO
 UPDATE
 SET
     name = excluded.name RETURNING id

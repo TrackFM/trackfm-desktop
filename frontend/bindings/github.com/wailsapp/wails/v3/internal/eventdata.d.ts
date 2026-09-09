@@ -18,6 +18,11 @@ declare module "@wailsio/runtime" {
             "secret:deleted": string;
             "secret:set": string;
             "settings:updated": services$0.SettingsData;
+            "task:end": services$0.TaskEventData;
+            "task:error": services$0.TaskEventData;
+            "task:group:create": services$0.GroupEventData;
+            "task:queued": services$0.TaskEventData;
+            "task:start": services$0.TaskEventData;
         }
     }
 }

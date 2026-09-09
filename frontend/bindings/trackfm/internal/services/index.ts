@@ -18,6 +18,8 @@ export {
 
 export type {
     FolderScanErrorEventData,
+    GroupEventData,
     MusicSource,
-    SettingsData
+    SettingsData,
+    TaskEventData
 } from "./models.js";

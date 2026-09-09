@@ -1,21 +1,23 @@
 CREATE TABLE IF NOT EXISTS artists (
     id INTEGER PRIMARY KEY,
-    mbzid TEXT UNIQUE,
-    name TEXT NOT NULL,
+    mbzid TEXT DEFAULT NULL,
+    name TEXT NOT NULL UNIQUE,
     image_url TEXT DEFAULT "/artist/default.png"
 );
 
 CREATE TABLE IF NOT EXISTS albums (
     id INTEGER PRIMARY KEY,
-    mbzid TEXT UNIQUE,
+    mbzid TEXT DEFAULT NULL,
+    path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     image_url TEXT DEFAULT "/album/default.png",
     released_date TEXT
 );
 
+-- TODO make mbzid null by default for track not matched
 CREATE TABLE IF NOT EXISTS tracks (
     id INTEGER PRIMARY KEY,
-    mbzid TEXT UNIQUE,
+    mbzid TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     album_id INTEGER REFERENCES albums (id) ON DELETE CASCADE,

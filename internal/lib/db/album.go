@@ -15,6 +15,7 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *utils.AlbumDa
 
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
 		Mbzid:        sql.NullString{String: data.Id, Valid: true},
+		Path:         data.Path,
 		Title:        data.Name,
 		ImageUrl:     data.Image,
 		ReleasedDate: sql.NullString{String: data.Date, Valid: true},

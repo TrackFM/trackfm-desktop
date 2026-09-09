@@ -1,10 +1,9 @@
-import { Events } from "@wailsio/runtime";
 import { Suspense, lazy, useEffect, useState } from "react";
 import { LogoFull } from "./brand/logo";
 import Loader from "./ui/loader";
 import type { PropsWithChildren } from "react";
-import type { SettingsData } from "@services/models";
 import { useSettings } from "@/stores/settings";
+import { useTasks } from "@/stores/tasks";
 
 const DevPanel = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/dev-panel"))
@@ -13,23 +12,21 @@ const DevPanel = import.meta.env.DEV
 export default function AppContext({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
   const loadSettings = useSettings((s) => s.load);
+  const loadTasks = useTasks((t) => t.load);
   const color = useSettings((s) => s.settings?.primaryColor);
 
   useEffect(() => {
-    const handler = ({ data }: { data: SettingsData }) => {
-      useSettings.setState({ settings: data });
-    };
-    const unsub = Events.On("settings:updated", handler);
+    const unsubs: Array<() => void> = [];
 
     const setup = async () => {
-      await loadSettings();
-      // check auth ?
+      unsubs.push(loadTasks());
+      unsubs.push(await loadSettings());
       setLoading(false);
     };
 
     setup();
 
-    return () => unsub();
+    return () => unsubs.forEach((fn) => fn());
   }, []);
 
   useEffect(() => {
