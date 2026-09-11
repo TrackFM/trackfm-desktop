@@ -2,10 +2,10 @@ import {
   ArrowLeft,
   ChevronRight,
   CircleAlert,
+  Hourglass,
   ListClock,
-  RotateCcwClock,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import {
   Popover,
@@ -26,7 +26,13 @@ export default function TaskPopover() {
   const groups = Object.values(tasks);
   const groupSelected = selected ? tasks[selected] : null;
 
-  const isRunning = Object.keys(tasks).some((k) => tasks[k].running.length > 0);
+  const isRunning = Object.keys(tasks).some(
+    (k) => (tasks[k]?.running.length ?? 0) > 0,
+  );
+
+  useEffect(() => {
+    if (selected && !tasks[selected]) setSelected(null);
+  }, [selected, tasks]);
 
   return (
     <Popover>
@@ -35,7 +41,7 @@ export default function TaskPopover() {
         className="relative"
       >
         {isRunning && (
-          <span className="size-3 rounded-full bg-primary absolute -top-1 -right-1 border border-input" />
+          <span className="size-3 z-10 rounded-full bg-primary absolute -top-1 -right-1 border border-input" />
         )}
         <ListClock />
       </PopoverTrigger>
@@ -51,19 +57,26 @@ export default function TaskPopover() {
                 <ArrowLeft />
               </Button>
             )}
-            {groupSelected ? groupSelected.label : "Tasks"}
+            {groupSelected ? (
+              <span className="truncate">{groupSelected.label}</span>
+            ) : (
+              "Tasks"
+            )}
           </PopoverTitle>
         </PopoverHeader>
         {groupSelected ? (
           <TaskContent group={groupSelected} />
         ) : groups.length > 0 ? (
-          groups.map((g) => (
-            <TaskTrigger
-              key={g.id}
-              group={g}
-              onClick={() => setSelected(g.id)}
-            />
-          ))
+          groups.map(
+            (g) =>
+              g && (
+                <TaskTrigger
+                  key={g.id}
+                  group={g}
+                  onClick={() => setSelected(g.id)}
+                />
+              ),
+          )
         ) : (
           "No Tasks"
         )}
@@ -127,7 +140,7 @@ function TaskContent({ group }: TaskContentProps) {
         ))}
         {queued.map((q) => (
           <div key={q.id} className="flex items-center gap-1.5">
-            <RotateCcwClock className="size-4 shrink-0 opacity-70" />
+            <Hourglass className="size-4 shrink-0 opacity-70" />
             <span className="truncate">{q.label}</span>
           </div>
         ))}

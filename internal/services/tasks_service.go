@@ -21,6 +21,7 @@ type TaskEventData struct {
 
 func RegisterTaskEvents() {
 	application.RegisterEvent[GroupEventData]("task:group:create")
+	application.RegisterEvent[GroupEventData]("task:group:ended")
 
 	application.RegisterEvent[TaskEventData]("task:queued")
 	application.RegisterEvent[TaskEventData]("task:start")
@@ -149,7 +150,15 @@ func (t *TaskService) Start(group *TaskGroup) {
 				delete(group.running, endedTask.Id)
 				group.mu.Unlock()
 
-				t.NextTask(group)
+				if len(group.queued) == 0 && len(group.running) == 0 {
+					t.app.Event.Emit("task:group:ended", GroupEventData{
+						Id:    group.Id,
+						Label: group.Label,
+					})
+				} else {
+					t.NextTask(group)
+				}
+
 			case <-group.taskQueued:
 				t.NextTask(group)
 

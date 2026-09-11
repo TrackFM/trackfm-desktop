@@ -30,17 +30,15 @@ export default function Player() {
   const [slider, setSlider] = useState(0);
 
   return (
-    <div className="w-full border-t border-muted p-3 h-22 flex justify-between">
+    <div className="w-full sticky border-border bg-input/30 bottom-3 z-10 backdrop-blur-2xl border rounded-2xl p-3 h-22 flex justify-between mx-auto max-w-[90%]">
       {/* image */}
-
       <div className="flex-1">
         <Image
-          className="h-full aspect-square shrink-0 rounded-md"
+          className="h-full aspect-square shrink-0 rounded-2xl"
           src="https://jellyfin.douru.fr/Items/376fc44d833ab875640616adbd934c67/Images/Primary?fillHeight=615&fillWidth=615&quality=96&tag=a821a1d76d8800e0a75ddb0315c016cb"
           alt="a"
         />
       </div>
-
       <div className="flex flex-col items-center gap-2.5 flex-1">
         <div className="flex items-center gap-3">
           <Button size="icon-sm" variant="ghost">
@@ -80,9 +78,8 @@ export default function Player() {
           onValueChange={(value) => setSlider(value as number)}
         />
       </div>
-
       <div className="flex-1 flex flex-col justify-center items-end">
-        <div className="inline-flex gap-1 items-center">
+        <div className="inline-flex gap-1 items-center w-24">
           <Volume />
           <Slider
             min={0}
@@ -94,7 +91,6 @@ export default function Player() {
           />
         </div>
       </div>
-
       <audio hidden ref={playerRef} />
     </div>
   );

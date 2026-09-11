@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"sort"
+	"strconv"
 	"sync"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/db"
@@ -157,6 +158,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 			Id:    uuid.NewString(),
 			Label: path.Base(p),
 			Fn: func() error {
+				fmt.Println("processing", p)
 				return f.identifyAlbumFolder(p, audioFiles)
 			},
 		}
@@ -206,31 +208,6 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			continue
 		}
 
-		if album == nil {
-			rawTags := tags.Raw()
-
-			MBZtags, err := utils.ParseMBZTags(rawTags)
-			albumId, releaseGroupId := MBZtags.AlbumId, MBZtags.ReleaseGroupId
-
-			if MBZtags.AlbumId == "" || MBZtags.ReleaseGroupId == "" {
-				separator := ";"
-				settings, err := f.settings.GetSettings()
-				if err == nil {
-					separator = settings.MetadataSeparator
-				}
-
-				albumId, releaseGroupId, err = utils.GetAlbumIds(tags.Album(), utils.ParseAlbumArtists(tags.AlbumArtist(), separator), len(audioFiles))
-				if err != nil {
-					fmt.Println(path, albumId, releaseGroupId)
-					return err
-				}
-			}
-			album, err = utils.GetAlbumData(albumId, releaseGroupId)
-			if err != nil {
-				return err
-			}
-		}
-
 		trackNum, _ := tags.Track()
 		if trackNum == 0 {
 			trackNum = i + 1
@@ -240,13 +217,66 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			discNum = 1
 		}
 
+		if album == nil {
+			separator := ";"
+			settings, err := f.settings.GetSettings()
+			if err == nil {
+				separator = settings.MetadataSeparator
+			}
+
+			rawTags := tags.Raw()
+
+			MBZtags, err := utils.ParseMBZTags(rawTags)
+			albumId, releaseGroupId := MBZtags.AlbumId, MBZtags.ReleaseGroupId
+
+			if MBZtags.AlbumId == "" || MBZtags.ReleaseGroupId == "" {
+				albumId, releaseGroupId, _ = utils.GetAlbumIds(tags.Album(), utils.ParseAlbumArtists(tags.AlbumArtist(), separator)[0], len(audioFiles))
+			}
+
+			var albumErr error
+			if albumId != "" {
+				album, albumErr = utils.GetAlbumData(albumId, releaseGroupId)
+			}
+
+			// if no data / error fallback on tags data
+			if album == nil || albumErr != nil {
+				artists := []*utils.Artist{}
+
+				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtist(), separator) {
+					artists = append(artists, &utils.Artist{Name: a})
+				}
+
+				album = &utils.AlbumData{
+					Date:    strconv.Itoa(tags.Year()),
+					Name:    tags.Album(),
+					Artists: artists,
+				}
+
+				tracks := make([]*utils.AlbumTrack, 0, len(audioFiles))
+
+				trackArtists := []*utils.Artist{}
+
+				for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
+					trackArtists = append(trackArtists, &utils.Artist{Name: a})
+				}
+
+				tracks = append(tracks, &utils.AlbumTrack{
+					Disc:    discNum,
+					Number:  trackNum,
+					Title:   tags.Album(),
+					Artists: trackArtists,
+				})
+
+				album.Tracks = tracks
+			}
+		}
+
 		key := trackKey{DiscNo: discNum, TrackNo: trackNum}
 		if _, ok := tracksTable[key]; !ok {
 			tracksTable[key] = trackPath
 		}
 	}
 
-	fmt.Println("path", path)
 	album.Path = path
 
 	return f.saveAlbumToDb(album, tracksTable)

@@ -12,7 +12,11 @@ import (
 )
 
 var client = &http.Client{
-	Transport: &http.Transport{},
+	Timeout: 60 * time.Second,
+	Transport: &http.Transport{
+		ResponseHeaderTimeout: 45 * time.Second,
+		IdleConnTimeout:       90 * time.Second,
+	},
 }
 
 var MBZurl = &url.URL{
@@ -48,21 +52,21 @@ var fetchTicker = time.Tick(time.Second)
 
 // rate limiter got 1/req sec but multiple go routines call it
 func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
-	req, err := buildRequest(method, url, nil)
-	if err != nil {
-		return nil, err
-	}
-
 	var status int
 	var response *http.Response
+	var err error
 
-	attempt := 0
-
-	for attempt <= retry {
+	for attempt := 1; attempt <= retry; attempt++ {
 		<-fetchTicker
+
+		req, reqErr := buildRequest(method, url, nil)
+		if reqErr != nil {
+			return nil, reqErr
+		}
+
 		response, err = client.Do(req)
 		if err != nil {
-			attempt++
+			fmt.Printf("Request Error:  %d/%d: %v\n", attempt, retry, err)
 			continue
 		}
 
@@ -72,12 +76,15 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 		}
 
 		response.Body.Close()
-		attempt++
-		fmt.Printf("retrying, attempt %d/%d\n", attempt, retry)
+		response = nil
+		fmt.Printf("retrying, attempt %d/%d (status %d)\n", attempt, retry, status)
 	}
 
-	if attempt > retry {
-		return nil, fmt.Errorf("exceed max retry (%d)", retry)
+	if response == nil {
+		if err != nil {
+			return nil, fmt.Errorf("request failed after %d retries: %w", retry, err)
+		}
+		return nil, fmt.Errorf("request failed after %d retries: last status %d", retry, status)
 	}
 
 	defer response.Body.Close()

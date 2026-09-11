@@ -10,11 +10,12 @@ func normalizeAlbumName(name string) string {
 	return removeParentheses.ReplaceAllString(name, "")
 }
 
-func ParseAlbumArtists(artists, separator string) string {
+func ParseAlbumArtists(artists, separator string) []string {
 	parts := strings.Split(artists, separator)
 
-	if len(parts) > 0 {
-		return strings.TrimSpace(parts[0])
+	for _, p := range parts {
+		p = strings.TrimSpace(p)
 	}
-	return artists
+
+	return parts
 }

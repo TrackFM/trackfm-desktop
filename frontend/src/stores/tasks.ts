@@ -11,7 +11,7 @@ export type TaskGroup = {
 };
 
 interface TasksState {
-  tasks: Record<string, TaskGroup>;
+  tasks: Partial<Record<string, TaskGroup>>;
   load: () => () => void;
 }
 
@@ -21,10 +21,24 @@ const defaultPool: Omit<TaskGroup, "id" | "label"> = {
   errored: [],
 };
 
+const defaultGroup: TaskGroup = {
+  id: "Unknown",
+  label: "Unknown",
+  ...defaultPool,
+};
+
 export const useTasks = create<TasksState>((set) => ({
   tasks: {},
 
   load: () => {
+    const handleGroupEnd = ({ data }: { data: GroupEventData }) => {
+      set((prev) => {
+        const { [data.id]: _, ...updated } = prev.tasks;
+
+        return { tasks: updated };
+      });
+    };
+
     const handleGroupCreate = ({ data }: { data: GroupEventData }) => {
       set((prev) => {
         return {
@@ -43,7 +57,7 @@ export const useTasks = create<TasksState>((set) => ({
     const handleQueued = ({ data }: { data: TaskEventData }) => {
       set((prev) => {
         const groupId = data.group.id;
-        const group = prev.tasks[groupId] ?? defaultPool;
+        const group = prev.tasks[groupId] ?? defaultGroup;
 
         return {
           tasks: {
@@ -60,7 +74,7 @@ export const useTasks = create<TasksState>((set) => ({
     const handleStart = ({ data }: { data: TaskEventData }) => {
       set((prev) => {
         const groupId = data.group.id;
-        const group = prev.tasks[groupId] ?? defaultPool;
+        const group = prev.tasks[groupId] ?? defaultGroup;
 
         return {
           tasks: {
@@ -78,7 +92,7 @@ export const useTasks = create<TasksState>((set) => ({
     const handleErr = ({ data }: { data: TaskEventData }) => {
       set((prev) => {
         const groupId = data.group.id;
-        const group = prev.tasks[groupId] ?? defaultPool;
+        const group = prev.tasks[groupId] ?? defaultGroup;
 
         return {
           tasks: {
@@ -96,7 +110,7 @@ export const useTasks = create<TasksState>((set) => ({
     const handleEnd = ({ data }: { data: TaskEventData }) => {
       set((prev) => {
         const groupId = data.group.id;
-        const group = prev.tasks[groupId] ?? defaultPool;
+        const group = prev.tasks[groupId] ?? defaultGroup;
 
         return {
           tasks: {
@@ -112,6 +126,7 @@ export const useTasks = create<TasksState>((set) => ({
 
     const unsubs = [
       Events.On("task:group:create", handleGroupCreate),
+      Events.On("task:group:ended", handleGroupEnd),
       Events.On("task:queued", handleQueued),
       Events.On("task:start", handleStart),
       Events.On("task:error", handleErr),
