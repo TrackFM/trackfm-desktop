@@ -11,6 +11,7 @@ import (
 type Querier interface {
 	AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error
 	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
+	GetAlbums(ctx context.Context) ([]Album, error)
 	GetArtists(ctx context.Context) ([]Artist, error)
 	UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error)
 	UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int64, error)

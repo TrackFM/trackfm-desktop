@@ -4,10 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"trackfm/db/generated"
-	"trackfm/internal/utils"
+	"trackfm/internal/lib/musicbrainz"
 )
 
-func upsertArtists(db *generated.Queries, ctx context.Context, data []*utils.Artist) ([]int64, error) {
+func upsertArtists(db *generated.Queries, ctx context.Context, data []*musicbrainz.Artist) ([]int64, error) {
 	artists := make([]int64, 0, len(data))
 
 	for _, a := range data {

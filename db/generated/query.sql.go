@@ -44,6 +44,40 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 	return err
 }
 
+const getAlbums = `-- name: GetAlbums :many
+SELECT id, mbzid, path, title, image_url, released_date FROM albums ORDER BY released_date DESC
+`
+
+func (q *Queries) GetAlbums(ctx context.Context) ([]Album, error) {
+	rows, err := q.db.QueryContext(ctx, getAlbums)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Album
+	for rows.Next() {
+		var i Album
+		if err := rows.Scan(
+			&i.ID,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.ImageUrl,
+			&i.ReleasedDate,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getArtists = `-- name: GetArtists :many
 SELECT id, mbzid, name, image_url FROM artists ORDER BY name
 `

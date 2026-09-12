@@ -1,4 +1,4 @@
-package utils
+package musicbrainz
 
 import (
 	"encoding/json"
@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"slices"
 	"time"
+	"trackfm/internal/utils"
 )
 
 var client = &http.Client{
@@ -112,7 +113,7 @@ type MusicBrainzTags struct {
 	ArtistId       string
 }
 
-func ParseMBZTags(tags map[string]any) (*MusicBrainzTags, error) {
+func ParseTags(tags map[string]any) (*MusicBrainzTags, error) {
 	data := new(MusicBrainzTags)
 
 	desiredTags := []MBZTags{trackId, releaseGroupId, albumId, artistId}
@@ -261,7 +262,7 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 	pathElt := []string{"release"}
 	queries := map[string]string{
 		"fmt":   "json",
-		"query": fmt.Sprintf("release:\"%s\" AND artist:\"%s\"", normalizeAlbumName(album), artist),
+		"query": fmt.Sprintf("release:\"%s\" AND artist:\"%s\"", utils.NormalizeAlbumName(album), artist),
 	}
 
 	url := buildUrl(pathElt, queries)

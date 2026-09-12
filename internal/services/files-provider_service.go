@@ -13,7 +13,9 @@ import (
 	"strconv"
 	"sync"
 	"trackfm/db/generated"
+	"trackfm/internal/lib/coverartarchive"
 	"trackfm/internal/lib/db"
+	"trackfm/internal/lib/musicbrainz"
 	"trackfm/internal/utils"
 
 	"github.com/dhowden/tag"
@@ -193,7 +195,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	})
 
 	tracksTable := map[trackKey]string{}
-	var album *utils.AlbumData
+	var album *musicbrainz.AlbumData
 
 	for i, a := range audioFiles {
 		trackPath := filepath.Join(path, a.Name())
@@ -226,41 +228,54 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 			rawTags := tags.Raw()
 
-			MBZtags, err := utils.ParseMBZTags(rawTags)
+			MBZtags, err := musicbrainz.ParseTags(rawTags)
 			albumId, releaseGroupId := MBZtags.AlbumId, MBZtags.ReleaseGroupId
 
 			if MBZtags.AlbumId == "" || MBZtags.ReleaseGroupId == "" {
-				albumId, releaseGroupId, _ = utils.GetAlbumIds(tags.Album(), utils.ParseAlbumArtists(tags.AlbumArtist(), separator)[0], len(audioFiles))
+				supposedArtist := ""
+				artists := utils.ParseAlbumArtists(tags.AlbumArtist(), separator)
+				if len(artists) == 0 {
+					supposedArtist = utils.ParseAlbumArtists(tags.Artist(), separator)[0]
+				} else {
+					supposedArtist = artists[0]
+				}
+
+				albumId, releaseGroupId, _ = musicbrainz.GetAlbumIds(tags.Album(), supposedArtist, len(audioFiles))
 			}
 
+			var albumImage string
 			var albumErr error
 			if albumId != "" {
-				album, albumErr = utils.GetAlbumData(albumId, releaseGroupId)
+				album, albumErr = musicbrainz.GetAlbumData(albumId, releaseGroupId)
+				albumImage, err = coverartarchive.GetCoverArtUrl(albumId)
+				if albumImage != "" {
+					album.Image = albumImage
+				}
 			}
 
 			// if no data / error fallback on tags data
 			if album == nil || albumErr != nil {
-				artists := []*utils.Artist{}
+				artists := []*musicbrainz.Artist{}
 
 				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtist(), separator) {
-					artists = append(artists, &utils.Artist{Name: a})
+					artists = append(artists, &musicbrainz.Artist{Name: a})
 				}
 
-				album = &utils.AlbumData{
+				album = &musicbrainz.AlbumData{
 					Date:    strconv.Itoa(tags.Year()),
 					Name:    tags.Album(),
 					Artists: artists,
 				}
 
-				tracks := make([]*utils.AlbumTrack, 0, len(audioFiles))
+				tracks := make([]*musicbrainz.AlbumTrack, 0, len(audioFiles))
 
-				trackArtists := []*utils.Artist{}
+				trackArtists := []*musicbrainz.Artist{}
 
 				for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
-					trackArtists = append(trackArtists, &utils.Artist{Name: a})
+					trackArtists = append(trackArtists, &musicbrainz.Artist{Name: a})
 				}
 
-				tracks = append(tracks, &utils.AlbumTrack{
+				tracks = append(tracks, &musicbrainz.AlbumTrack{
 					Disc:    discNum,
 					Number:  trackNum,
 					Title:   tags.Album(),
@@ -268,6 +283,10 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				})
 
 				album.Tracks = tracks
+			}
+
+			if albumImage == "" {
+				album.Image = utils.BuildDataURL(tags.Picture())
 			}
 		}
 
@@ -282,7 +301,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	return f.saveAlbumToDb(album, tracksTable)
 }
 
-func (f *FilesProvider) saveAlbumToDb(data *utils.AlbumData, tracksTable map[trackKey]string) error {
+func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData, tracksTable map[trackKey]string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	fmt.Println("saving", data.Name, data.Id)
@@ -310,4 +329,8 @@ func (f *FilesProvider) saveAlbumToDb(data *utils.AlbumData, tracksTable map[tra
 	}
 
 	return nil
+}
+
+func (f *FilesProvider) GetAlbums() ([]generated.Album, error) {
+	return f.db.GetAlbums(f.ctx)
 }

@@ -35,7 +35,6 @@ export function Panel({ name, side, group, children }: PanelProps) {
       return;
     }
 
-    // pas d'animation en cours pendant un switch -> retire le style tout de suite
     const duration = switching ? 0 : TRANSITION_DURATION;
     const timeout = setTimeout(() => setRemoveStyle(true), duration);
     return () => clearTimeout(timeout);

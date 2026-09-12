@@ -61,3 +61,9 @@ INSERT INTO
     album_artists (album_id, artist_id)
 VALUES (?, ?)
 ON CONFLICT (album_id, artist_id) DO NOTHING;
+
+-- name: GetAlbums :many
+SELECT * FROM albums ORDER BY released_date DESC;
+
+-- name: GetTracksFromAlbum :many
+SELECT * FROM tracks WHERE album_id = ? ORDER BY disc_no, track_no;
