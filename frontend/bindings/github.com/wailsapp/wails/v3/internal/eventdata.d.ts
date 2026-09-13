@@ -12,6 +12,7 @@ import type * as services$0 from "../../../../../trackfm/internal/services/model
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "auth:success": boolean;
             "scan:folder:end": string;
             "scan:folder:error": services$0.FolderScanErrorEventData;
             "scan:folder:start": string;

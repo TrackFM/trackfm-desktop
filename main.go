@@ -151,7 +151,6 @@ func (a *App) OnSecondInstanceLaunch(data application.SecondInstanceData) {
 func (a *App) routeProtocolUrl(parsedUrl *url.URL) {
 	a.core.Window.Current().Show()
 	a.core.Window.Current().Focus()
-
 	switch parsedUrl.Host {
 	case "user":
 		a.auth.HandleAuthCallback(parsedUrl)

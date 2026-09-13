@@ -13,6 +13,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
+func REgisterAuthServiceEvents() {
+	application.RegisterEvent[bool]("auth:success")
+}
+
 type AuthService struct {
 	app     *application.App
 	secrets *SecretsService
@@ -27,18 +31,18 @@ func NewAuthService(app *application.App, secrets *SecretsService) *AuthService 
 	}
 }
 
-func (a *AuthService) InitiateAuth() error {
+func (a *AuthService) GenerateAuthUrl() (string, error) {
 	hostname, _ := os.Hostname()
 	osName := a.app.Env.Info().OS
 
 	state := rand.Text()
-	ipData, err := utils.GetPublicIp()
 
 	redirectQuery := url.Values{}
 	redirectQuery.Set("state", state)
 	redirectQuery.Set("device", hostname)
 	redirectQuery.Set("os", osName)
 
+	ipData, err := utils.GetPublicIp()
 	if err == nil {
 		data, err := json.Marshal(ipData)
 		if err == nil {
@@ -61,11 +65,20 @@ func (a *AuthService) InitiateAuth() error {
 	q.Set("redirect", redirectURL.String())
 	u.RawQuery = q.Encode()
 
-	if err := a.app.Browser.OpenURL(u.String()); err != nil {
-		return errors.New("failed to open login page")
+	a.state = state
+
+	return u.String(), nil
+}
+
+func (a *AuthService) InitiateAuth() error {
+	url, err := a.GenerateAuthUrl()
+	if err != nil {
+		return err
 	}
 
-	a.state = state
+	if err := a.app.Browser.OpenURL(url); err != nil {
+		return errors.New("failed to open login page")
+	}
 
 	return nil
 }
@@ -108,5 +121,13 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 		return errors.New("failed to save auth token")
 	}
 
+	a.app.Event.Emit("auth:succes", true)
+
 	return nil
+}
+
+func (a *AuthService) GetAuthToken() string {
+	token, _ := a.secrets.GetSecret("auth:token")
+
+	return token
 }

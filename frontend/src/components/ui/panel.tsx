@@ -47,8 +47,8 @@ export function Panel({ name, side, group, children }: PanelProps) {
         "group-data-[switching=true]/panels:transition-none",
         panel?.open ? "w-(--panel-width)" : "w-0",
         (panel?.open || !removeStyle) && [
-          "m-1 py-2",
-          side === "left" ? "pl-2" : "pr-2",
+          "py-1",
+          side === "left" ? "pr-2" : "pl-2",
         ],
       )}
     >
@@ -57,11 +57,11 @@ export function Panel({ name, side, group, children }: PanelProps) {
   );
 }
 
-interface PanelGroup extends PropsWithChildren {
+interface PanelGroupProps extends PropsWithChildren {
   group: string;
 }
 
-export function PanelGroup({ group, children }: PanelGroup) {
+export function PanelGroup({ group, children }: PanelGroupProps) {
   const panels = usePanels((state) => state.panels);
 
   const openPanelName = Object.keys(panels).find(
@@ -80,7 +80,7 @@ export function PanelGroup({ group, children }: PanelGroup) {
 
   return (
     <PanelSwitchingContext.Provider value={switching}>
-      <div className="group/panels flex" data-switching={switching}>
+      <div className="group/panels flex h-full" data-switching={switching}>
         {children}
       </div>
     </PanelSwitchingContext.Provider>

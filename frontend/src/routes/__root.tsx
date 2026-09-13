@@ -16,17 +16,17 @@ export const Route = createRootRoute({
 
 function RootComponent() {
   return (
-    <main className="h-dvh w-full overflow-hidden flex flex-col">
-      <AppWrapper>
-        <HotkeysProvider
-          defaultOptions={{
-            hotkey: { preventDefault: true },
-            hotkeySequence: { timeout: 1500 },
-          }}
-        >
-          <div className="flex-1 flex min-h-0">
+    <AppWrapper>
+      <HotkeysProvider
+        defaultOptions={{
+          hotkey: { preventDefault: true },
+          hotkeySequence: { timeout: 1500 },
+        }}
+      >
+        <main className="h-dvh w-full overflow-auto flex flex-col">
+          <div className="flex-1 flex m-2">
             <AppNav />
-            <div className="rounded-2xl bg-secondary/25 border flex-1 min-h-0 m-2 relative overflow-hidden">
+            <div className="rounded-2xl bg-secondary/25 border flex-1 min-h-0 relative overflow-hidden">
               <ScrollArea className="h-full">
                 <div className="flex flex-col min-h-full">
                   <Header />
@@ -43,8 +43,8 @@ function RootComponent() {
             </PanelGroup>
           </div>
           <Toaster />
-        </HotkeysProvider>
-      </AppWrapper>
-    </main>
+        </main>
+      </HotkeysProvider>
+    </AppWrapper>
   );
 }
