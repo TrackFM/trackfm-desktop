@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"embed"
-	"fmt"
 	"log/slog"
 	"net/url"
 	"strings"
@@ -29,6 +28,7 @@ type App struct {
 	task          *services.TaskService
 	auth          *services.AuthService
 	filesProvider *services.FilesProvider
+	Player        *services.Player
 
 	db *generated.Queries
 
@@ -76,18 +76,21 @@ func main() {
 	defer db.Close()
 
 	trackfmApp.db = generated.New(db)
+
 	trackfmApp.core = app
 	trackfmApp.secrets = services.NewSecretsService(trackfmApp.core)
 	trackfmApp.settings = services.NewSettingsService(trackfmApp.core)
 	trackfmApp.task = services.NewTaskService(trackfmApp.core, trackfmApp.ctx)
 	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
 	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.ctx)
+	trackfmApp.Player = services.NewPlayerService(trackfmApp.core, trackfmApp.db, trackfmApp.settings, trackfmApp.ctx)
 
 	services := []application.Service{
 		application.NewService(trackfmApp.secrets),
 		application.NewService(trackfmApp.settings),
 		application.NewService(trackfmApp.auth),
 		application.NewService(trackfmApp.filesProvider),
+		application.NewService(trackfmApp.Player),
 	}
 
 	for _, s := range services {
@@ -112,15 +115,11 @@ func main() {
 		URL:              "/",
 	})
 
-	trackfmApp.test()
+	go trackfmApp.Player.Serve()
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
-}
-
-func (a *App) test() {
-	fmt.Println(a.env)
 }
 
 func (a *App) appProtocolHandler(e *application.ApplicationEvent) {

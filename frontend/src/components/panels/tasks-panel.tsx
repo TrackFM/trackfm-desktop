@@ -1,17 +1,17 @@
 import { CircleAlert, Hourglass } from "lucide-react";
-import { Panel } from "./ui/panel";
-import Loader from "./ui/loader";
-import { ScrollArea } from "./ui/scroll-area";
+import { Panel } from "../ui/panel";
+import Loader from "../ui/loader";
+import { ScrollArea } from "../ui/scroll-area";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "./ui/accordion";
+} from "../ui/accordion";
 import type { TaskGroup } from "@/stores/tasks";
 import { useTasks } from "@/stores/tasks";
 
-export default function AppTasks() {
+export default function TasksPanel() {
   const tasks = useTasks((state) => state.tasks);
   const groups = Object.values(tasks);
 

@@ -1,6 +1,6 @@
-import { Panel } from "./ui/panel";
+import { Panel } from "../ui/panel";
 
-export default function AppQueue() {
+export default function QueuePanel() {
   return (
     <Panel side="right" group="right" name="queue">
       <div className="space-y-8">

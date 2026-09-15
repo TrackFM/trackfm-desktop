@@ -1,3 +1,4 @@
+import { GetPort } from "@services/player";
 import { create } from "zustand";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
@@ -14,8 +15,10 @@ type Song = {
 
 interface Player {
   playerElement: HTMLAudioElement | null;
+  playerServerUrl?: string;
   state?: PlaybackState;
   volume: number;
+  load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
   play: () => void;
   pause: () => void;
@@ -26,12 +29,18 @@ interface Player {
   addToQueue: (songs: Array<Song>, pos: "next" | "last") => void;
   clearQueue: () => void;
   setVolume: (target: number) => void;
+
+  devPlay: (url: string) => void;
 }
 
 export const usePlayer = create<Player>((set, get) => ({
   playerElement: null,
   volume: 50,
   queue: [],
+  load: async () => {
+    const port = await GetPort();
+    set({ playerServerUrl: `http://127.0.0.1:${port}` });
+  },
   // add event listeners like on pause on play etc to mutate state ?
   setPlayerElement: (element) => {
     if (!element) return;
@@ -40,6 +49,10 @@ export const usePlayer = create<Player>((set, get) => ({
     element.onpause = () => set({ state: "paused" });
     element.oncanplay = () => set({ state: "ready" });
     element.onvolumechange = () => set({ volume: element.volume });
+    element.onerror = () => {
+      const err = element.error;
+      console.log("MediaError code:", err?.code, "message:", err?.message);
+    };
   },
   play: () => {
     const { playerElement } = get();
@@ -76,5 +89,24 @@ export const usePlayer = create<Player>((set, get) => ({
     const { playerElement } = get();
     if (!playerElement || vol > 100 || vol < 0) return;
     playerElement.volume = vol;
+  },
+  devPlay: async (url) => {
+    const { playerElement } = get();
+
+    if (!playerElement) return;
+
+    playerElement.src = url;
+
+    navigator.mediaSession.metadata = new MediaMetadata({
+      album: "testalbum",
+      artist: "test artist",
+      title: "testtilte",
+    });
+
+    try {
+      await playerElement.play();
+    } catch (error) {
+      console.error("Playback failed:", error);
+    }
   },
 }));

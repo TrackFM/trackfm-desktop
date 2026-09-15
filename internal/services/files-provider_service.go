@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -333,4 +334,8 @@ func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData, tracksTable m
 
 func (f *FilesProvider) GetAlbums() ([]generated.Album, error) {
 	return f.db.GetAlbums(f.ctx)
+}
+
+func (f *FilesProvider) GetAlbumTracks(albumId int64) ([]generated.Track, error) {
+	return f.db.GetTracksFromAlbum(f.ctx, sql.NullInt64{Int64: albumId, Valid: true})
 }

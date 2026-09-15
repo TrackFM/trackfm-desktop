@@ -30,7 +30,7 @@ export default function Player() {
   const [slider, setSlider] = useState(0);
 
   return (
-    <div className="w-full sticky border-border bg-input/30 bottom-3 z-10 backdrop-blur-2xl border rounded-2xl p-3 h-22 flex justify-between mx-auto max-w-[90%]">
+    <div className="sticky border-border bg-input/30 bottom-3 z-10 backdrop-blur-2xl border rounded-2xl p-3 h-22 flex justify-between mx-3">
       {/* image */}
       <div className="flex-1">
         <Image

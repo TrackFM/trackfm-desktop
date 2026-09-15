@@ -46,10 +46,7 @@ export function Panel({ name, side, group, children }: PanelProps) {
         "h-full overflow-hidden transition-[width] duration-200",
         "group-data-[switching=true]/panels:transition-none",
         panel?.open ? "w-(--panel-width)" : "w-0",
-        (panel?.open || !removeStyle) && [
-          "py-1",
-          side === "left" ? "pr-2" : "pl-2",
-        ],
+        (panel?.open || !removeStyle) && [side === "left" ? "pr-2" : "pl-2"],
       )}
     >
       {children}

@@ -2,7 +2,7 @@ import { createAuthClient } from "better-auth/react";
 import { GetAuthToken } from "@services/authservice";
 
 export const authClient = createAuthClient({
-  baseURL: "http://localhost:3000",
+  baseURL: "https://dev.douru.fr",
   fetchOptions: {
     credentials: "omit",
     auth: {

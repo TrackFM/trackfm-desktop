@@ -67,3 +67,6 @@ SELECT * FROM albums ORDER BY released_date DESC;
 
 -- name: GetTracksFromAlbum :many
 SELECT * FROM tracks WHERE album_id = ? ORDER BY disc_no, track_no;
+
+-- name: GetTrackById :one
+SELECT * FROM tracks WHERE id = ?;

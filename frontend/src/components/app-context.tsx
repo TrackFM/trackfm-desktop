@@ -4,6 +4,7 @@ import Loader from "./ui/loader";
 import type { PropsWithChildren } from "react";
 import { useSettings } from "@/stores/settings";
 import { useTasks } from "@/stores/tasks";
+import { usePlayer } from "@/stores/player";
 
 const DevPanel = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/dev-panel"))
@@ -14,6 +15,7 @@ export default function AppContext({ children }: PropsWithChildren) {
   const loadSettings = useSettings((s) => s.load);
   const loadTasks = useTasks((t) => t.load);
   const color = useSettings((s) => s.settings?.primaryColor);
+  const loadPlayer = usePlayer((s) => s.load);
 
   useEffect(() => {
     const unsubs: Array<() => void> = [];
@@ -21,6 +23,7 @@ export default function AppContext({ children }: PropsWithChildren) {
     const setup = async () => {
       unsubs.push(loadTasks());
       unsubs.push(await loadSettings());
+      await loadPlayer();
       setLoading(false);
     };
 

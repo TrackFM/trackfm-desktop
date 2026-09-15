@@ -8,8 +8,8 @@ import {
   Sidebar,
 } from "lucide-react";
 import { useRouter } from "@tanstack/react-router";
-import { Button } from "./ui/button";
-import { ButtonGroup } from "./ui/button-group";
+import { Button } from "../ui/button";
+import { ButtonGroup } from "../ui/button-group";
 import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
 

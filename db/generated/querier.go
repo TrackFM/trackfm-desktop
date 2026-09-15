@@ -6,6 +6,7 @@ package generated
 
 import (
 	"context"
+	"database/sql"
 )
 
 type Querier interface {
@@ -13,6 +14,8 @@ type Querier interface {
 	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
 	GetAlbums(ctx context.Context) ([]Album, error)
 	GetArtists(ctx context.Context) ([]Artist, error)
+	GetTrackById(ctx context.Context, id int64) (Track, error)
+	GetTracksFromAlbum(ctx context.Context, albumID sql.NullInt64) ([]Track, error)
 	UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error)
 	UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int64, error)
 	UpsertTrack(ctx context.Context, arg UpsertTrackParams) (int64, error)

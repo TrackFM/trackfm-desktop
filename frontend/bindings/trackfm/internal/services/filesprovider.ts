@@ -13,6 +13,10 @@ export function AddFolder(id: string): $CancellablePromise<void> {
     return $Call.ByID(2624940725, id);
 }
 
+export function GetAlbumTracks(albumId: number): $CancellablePromise<generated$0.Track[] | null> {
+    return $Call.ByID(182919305, albumId);
+}
+
 export function GetAlbums(): $CancellablePromise<generated$0.Album[] | null> {
     return $Call.ByID(1718744334);
 }

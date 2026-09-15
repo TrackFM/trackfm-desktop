@@ -110,6 +110,66 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 	return items, nil
 }
 
+const getTrackById = `-- name: GetTrackById :one
+SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, play_count, last_played_at FROM tracks WHERE id = ?
+`
+
+func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
+	row := q.db.QueryRowContext(ctx, getTrackById, id)
+	var i Track
+	err := row.Scan(
+		&i.ID,
+		&i.Mbzid,
+		&i.Path,
+		&i.Title,
+		&i.AlbumID,
+		&i.DiscNo,
+		&i.TrackNo,
+		&i.DurationMs,
+		&i.PlayCount,
+		&i.LastPlayedAt,
+	)
+	return i, err
+}
+
+const getTracksFromAlbum = `-- name: GetTracksFromAlbum :many
+SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, play_count, last_played_at FROM tracks WHERE album_id = ? ORDER BY disc_no, track_no
+`
+
+func (q *Queries) GetTracksFromAlbum(ctx context.Context, albumID sql.NullInt64) ([]Track, error) {
+	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, albumID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Track
+	for rows.Next() {
+		var i Track
+		if err := rows.Scan(
+			&i.ID,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.AlbumID,
+			&i.DiscNo,
+			&i.TrackNo,
+			&i.DurationMs,
+			&i.PlayCount,
+			&i.LastPlayedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertAlbum = `-- name: UpsertAlbum :one
 INSERT INTO
     albums (

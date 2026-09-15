@@ -13,3 +13,16 @@ export interface Album {
     "image_url": any;
     "released_date": sql$0.NullString;
 }
+
+export interface Track {
+    "id": number;
+    "mbzid": sql$0.NullString;
+    "path": string;
+    "title": string;
+    "album_id": sql$0.NullInt64;
+    "disc_no": sql$0.NullInt64;
+    "track_no": sql$0.NullInt64;
+    "duration_ms": sql$0.NullInt64;
+    "play_count": number;
+    "last_played_at": sql$0.NullTime;
+}
