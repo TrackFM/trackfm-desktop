@@ -5,8 +5,8 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
-export function GetPort(): $CancellablePromise<number> {
-    return $Call.ByID(2083136034);
+export function GetUrl(): $CancellablePromise<string> {
+    return $Call.ByID(1898399474);
 }
 
 export function Serve(): $CancellablePromise<void> {

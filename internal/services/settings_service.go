@@ -28,16 +28,26 @@ type MusicSource struct {
 	KeyringKey string   `json:"keyrinKey,omitempty"`
 }
 
+type PlayerSettings struct {
+	Bind string `json:"bind"`
+	Port int    `json:"port"`
+}
+
 type SettingsData struct {
-	PrimaryColor      string        `json:"primaryColor"`
-	MetadataSeparator string        `json:"metadataSeparator"`
-	Sources           []MusicSource `json:"sources"`
+	PrimaryColor      string         `json:"primaryColor"`
+	MetadataSeparator string         `json:"metadataSeparator"`
+	Sources           []MusicSource  `json:"sources"`
+	Player            PlayerSettings `json:"player"`
 }
 
 var defautlSettings = &SettingsData{
 	PrimaryColor:      "#9f8cdc",
 	MetadataSeparator: ";",
 	Sources:           []MusicSource{},
+	Player: PlayerSettings{
+		Bind: "127.0.0.1",
+		Port: 0, // 0 = os choosen port
+	},
 }
 
 type SettingsService struct {

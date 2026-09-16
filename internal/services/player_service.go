@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"mime"
 	"net"
 	"net/http"
@@ -18,6 +19,7 @@ type Player struct {
 	db       *generated.Queries
 	settings *SettingsService
 
+	bind string
 	port int
 
 	ctx context.Context
@@ -31,17 +33,24 @@ func NewPlayerService(app *application.App, db *generated.Queries, settingsServi
 		db,
 		settingsService,
 
+		"127.0.0.1",
 		0,
 
 		ctx,
 	}
 }
 
-func (p *Player) GetPort() int {
-	return p.port
+func (p *Player) GetUrl() string {
+	return fmt.Sprintf("http://%s:%d", p.bind, p.port)
 }
 
 func (p *Player) Serve() {
+	settings, err := p.settings.GetSettings()
+	if err != nil {
+		p.app.Logger.Error("failed to load settings")
+		return
+	}
+
 	http.HandleFunc("/media/", func(w http.ResponseWriter, r *http.Request) {
 		trackIdStr, ok := strings.CutPrefix(r.URL.Path, "/media/")
 		if !ok {
@@ -68,12 +77,17 @@ func (p *Player) Serve() {
 		http.ServeFile(w, r, track.Path)
 	})
 
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	listenerHost := fmt.Sprintf("%s:%d", settings.Player.Bind, settings.Player.Port)
+
+	listener, err := net.Listen("tcp", listenerHost)
 	if err != nil {
 		panic(err)
 	}
 
+	p.bind = settings.Player.Bind
 	p.port = listener.Addr().(*net.TCPAddr).Port
+
+	fmt.Printf(p.bind, p.port)
 
 	if err := http.Serve(listener, nil); err != nil {
 		panic(err)

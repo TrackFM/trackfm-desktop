@@ -22,6 +22,7 @@ export type {
     FolderScanErrorEventData,
     GroupEventData,
     MusicSource,
+    PlayerSettings,
     SettingsData,
     TaskEventData
 } from "./models.js";

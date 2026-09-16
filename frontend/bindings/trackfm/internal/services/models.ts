@@ -19,6 +19,11 @@ export interface MusicSource {
     "keyrinKey"?: string;
 }
 
+export interface PlayerSettings {
+    "bind": string;
+    "port": number;
+}
+
 export enum Provider {
     /**
      * The Go zero value for the underlying type of the enum.
@@ -34,6 +39,7 @@ export interface SettingsData {
     "primaryColor": string;
     "metadataSeparator": string;
     "sources": MusicSource[] | null;
+    "player": PlayerSettings;
 }
 
 export interface TaskEventData {

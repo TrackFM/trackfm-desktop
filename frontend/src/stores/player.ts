@@ -1,4 +1,4 @@
-import { GetPort } from "@services/player";
+import { GetUrl } from "@services/player";
 import { create } from "zustand";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
@@ -38,8 +38,8 @@ export const usePlayer = create<Player>((set, get) => ({
   volume: 50,
   queue: [],
   load: async () => {
-    const port = await GetPort();
-    set({ playerServerUrl: `http://127.0.0.1:${port}` });
+    const url = await GetUrl();
+    set({ playerServerUrl: url });
   },
   // add event listeners like on pause on play etc to mutate state ?
   setPlayerElement: (element) => {
