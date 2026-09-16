@@ -1,13 +1,17 @@
-import { GetAlbums } from "@services/filesprovider";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import type { Album } from "../../bindings/trackfm/db/generated";
-import Image from "@/components/ui/image";
+import { greeter } from "@/lib/utils";
+import { useSession } from "@/stores/session";
 
 export const Route = createFileRoute("/")({
   component: PageComponent,
 });
 
 function PageComponent() {
-  return <div className="flex flex-wrap"></div>;
+  const session = useSession((state) => state.data);
+
+  return (
+    <div className="flex flex-col">
+      <h3 className="text-3xl font-bold">{greeter(session?.user.name)}</h3>
+    </div>
+  );
 }

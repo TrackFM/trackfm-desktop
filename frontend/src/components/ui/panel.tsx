@@ -15,7 +15,7 @@ interface PanelProps extends PropsWithChildren {
 const PanelSwitchingContext = createContext(false);
 
 export function Panel({ name, side, group, children }: PanelProps) {
-  const [removeStyle, setRemoveStyle] = useState(false);
+  const [removeStyle, setRemoveStyle] = useState(true);
   const switching = useContext(PanelSwitchingContext);
 
   const { panels, registerPanel } = usePanels(
@@ -43,7 +43,7 @@ export function Panel({ name, side, group, children }: PanelProps) {
   return (
     <aside
       className={cn(
-        "h-full overflow-hidden transition-[width] duration-200",
+        "h-full overflow-hidden transition-[width] duration-200 pt-3.25",
         "group-data-[switching=true]/panels:transition-none",
         panel?.open ? "w-(--panel-width)" : "w-0",
         (panel?.open || !removeStyle) && [side === "left" ? "pr-2" : "pl-2"],

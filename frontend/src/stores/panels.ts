@@ -13,17 +13,22 @@ interface Panels {
 
 export const usePanels = create<Panels>((set) => ({
   panels: {},
-  registerPanel: (key, group) =>
+  registerPanel: (key, group) => {
+    const open = window.localStorage.getItem(
+      `panel:${key}:${group ?? "ungrouped"}`,
+    );
+    const isOpen = open === "true";
+
     set((prev) => ({
       panels: {
         ...prev.panels,
         [key]: prev.panels[key] ?? {
           group,
-          open: false,
-          toggleFromSameGroup: false,
+          open: isOpen,
         },
       },
-    })),
+    }));
+  },
   togglePanel: (key) =>
     set((prev) => {
       const currentPanel = prev.panels[key];
@@ -34,11 +39,28 @@ export const usePanels = create<Panels>((set) => ({
 
       const updatedPanels = Object.fromEntries(
         Object.entries(prev.panels).map(([k, val]) => {
-          if (k === key) return [k, { ...val, open: nextState }];
+          if (!val) return [k, val];
 
-          if (group && val?.group === group && nextState) {
+          if (k === key) {
+            window.localStorage.setItem(
+              `panel:${k}:${val.group ?? "ungrouped"}`,
+              nextState.toString(),
+            );
+            return [k, { ...val, open: nextState }];
+          }
+
+          if (group && val.group === group && nextState) {
+            window.localStorage.setItem(
+              `panel:${k}:${group}`,
+              false.toString(),
+            );
             return [k, { ...val, open: false }];
           }
+
+          window.localStorage.setItem(
+            `panel:${k}:${val.group ?? "ungrouped"}`,
+            val.open.toString(),
+          );
 
           return [k, val];
         }),

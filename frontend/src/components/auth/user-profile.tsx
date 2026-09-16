@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
 import { Browser, Events } from "@wailsio/runtime";
 import { GenerateAuthUrl } from "@services/authservice";
-import { useScan } from "react-scan";
 import { ArrowUpRight } from "lucide-react";
+import { useShallow } from "zustand/shallow";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Skeleton } from "../ui/skeleton";
 import { Button } from "../ui/button";
-import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/stores/session";
 
 export default function UserProfile() {
-  const { data: session, isPending, refetch } = authClient.useSession();
+  const { session, isPending, refetch } = useSession(
+    useShallow((state) => ({
+      session: state.data,
+      isPending: state.isPending,
+      refetch: state.refetch,
+    })),
+  );
+
   const [authUrl, setAuthUrl] = useState<string | null>(null);
 
   useEffect(() => {

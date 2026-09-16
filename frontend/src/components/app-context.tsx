@@ -1,36 +1,56 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useEffect } from "react";
+import { useShallow } from "zustand/shallow";
 import { LogoFull } from "./brand/logo";
 import Loader from "./ui/loader";
 import type { PropsWithChildren } from "react";
 import { useSettings } from "@/stores/settings";
 import { useTasks } from "@/stores/tasks";
 import { usePlayer } from "@/stores/player";
+import { authClient } from "@/lib/auth-client";
+import { useSession } from "@/stores/session";
 
 const DevPanel = import.meta.env.DEV
   ? lazy(() => import("@/components/dev/dev-panel"))
   : () => null;
 
 export default function AppContext({ children }: PropsWithChildren) {
-  const [loading, setLoading] = useState(true);
-  const loadSettings = useSettings((s) => s.load);
-  const loadTasks = useTasks((t) => t.load);
-  const color = useSettings((s) => s.settings?.primaryColor);
-  const loadPlayer = usePlayer((s) => s.load);
+  const isSessionPending = useSession((state) => state.isPending);
+
+  return (
+    <AppSettings>
+      <AppSession>
+        <AppTasks>
+          <AppPlayer>
+            {isSessionPending ? <AppLoading /> : children}
+            <Suspense fallback={null}>
+              <DevPanel />
+            </Suspense>
+          </AppPlayer>
+        </AppTasks>
+      </AppSession>
+    </AppSettings>
+  );
+}
+
+function AppSettings({ children }: PropsWithChildren) {
+  const { load, color } = useSettings(
+    useShallow((state) => ({
+      load: state.load,
+      color: state.settings?.primaryColor,
+    })),
+  );
 
   useEffect(() => {
-    const unsubs: Array<() => void> = [];
+    let unsub: (() => void) | null = null;
 
-    const setup = async () => {
-      unsubs.push(loadTasks());
-      unsubs.push(await loadSettings());
-      await loadPlayer();
-      setLoading(false);
+    const loadSettings = async () => {
+      unsub = await load();
     };
 
-    setup();
+    loadSettings();
 
-    return () => unsubs.forEach((fn) => fn());
-  }, []);
+    return () => unsub?.();
+  }, [load]);
 
   useEffect(() => {
     if (!color) return;
@@ -38,14 +58,40 @@ export default function AppContext({ children }: PropsWithChildren) {
     document.documentElement.style.setProperty("--primary", color);
   }, [color]);
 
-  return (
-    <>
-      {loading ? <AppLoading /> : children}
-      <Suspense fallback={null}>
-        <DevPanel />
-      </Suspense>
-    </>
-  );
+  return children;
+}
+
+function AppSession({ children }: PropsWithChildren) {
+  const setSession = useSession((state) => state.setSession);
+  const session = authClient.useSession();
+
+  useEffect(() => setSession(session), [session]);
+
+  return children;
+}
+
+function AppTasks({ children }: PropsWithChildren) {
+  const load = useTasks((state) => state.load);
+
+  useEffect(() => {
+    const unsub = load();
+
+    return () => unsub();
+  }, []);
+
+  return children;
+}
+
+function AppPlayer({ children }: PropsWithChildren) {
+  const load = usePlayer((state) => state.load);
+
+  useEffect(() => {
+    const loadPlayer = async () => await load();
+
+    loadPlayer();
+  }, []);
+
+  return children;
 }
 
 interface AppLoadingProps {

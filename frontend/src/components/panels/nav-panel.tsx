@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { GalleryVerticalEnd, Home, UsersRound } from "lucide-react";
+import { GalleryVerticalEnd, Home, Settings2, UsersRound } from "lucide-react";
 import AppSearch from "../app-search";
 import { Button } from "../ui/button";
 import { Panel } from "../ui/panel";
