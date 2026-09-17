@@ -13,7 +13,7 @@ export default function NavPanel() {
         <div className="min-h-0 flex-1 overflow-y-scroll space-y-4">
           <div className="space-y-2">
             <Button
-              nativeButton
+              nativeButton={false}
               variant="ghost"
               size="lg"
               className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
@@ -27,7 +27,7 @@ export default function NavPanel() {
           <div className="space-y-1">
             <p className="text-sm opacity-70">Library</p>
             <Button
-              nativeButton
+              nativeButton={false}
               variant="ghost"
               size="lg"
               className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
@@ -37,7 +37,7 @@ export default function NavPanel() {
               Albums
             </Button>
             <Button
-              nativeButton
+              nativeButton={false}
               variant="ghost"
               size="lg"
               className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
@@ -47,7 +47,7 @@ export default function NavPanel() {
               Artists
             </Button>
             <Button
-              nativeButton
+              nativeButton={false}
               variant="ghost"
               size="lg"
               className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"

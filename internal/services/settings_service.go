@@ -15,9 +15,9 @@ func RegisterSettingsEvents() {
 type Provider string
 
 const (
-	jellyfin  Provider = "jellyfin"
-	navidrome Provider = "navidrome"
-	files     Provider = "files"
+	jellyfin Provider = "jellyfin"
+	// navidrome Provider = "navidrome"
+	files Provider = "files"
 )
 
 type MusicSource struct {
@@ -30,7 +30,7 @@ type MusicSource struct {
 
 type PlayerSettings struct {
 	Bind string `json:"bind"`
-	Port int    `json:"port"`
+	Port string `json:"port"`
 }
 
 type SettingsData struct {
@@ -46,7 +46,7 @@ var defautlSettings = &SettingsData{
 	Sources:           []MusicSource{},
 	Player: PlayerSettings{
 		Bind: "127.0.0.1",
-		Port: 0, // 0 = os choosen port
+		Port: "", // "" = os choosen port
 	},
 }
 

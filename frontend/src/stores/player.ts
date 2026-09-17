@@ -15,6 +15,7 @@ type Song = {
 
 interface Player {
   playerElement: HTMLAudioElement | null;
+  loaded: boolean;
   playerServerUrl?: string;
   state?: PlaybackState;
   volume: number;
@@ -35,11 +36,12 @@ interface Player {
 
 export const usePlayer = create<Player>((set, get) => ({
   playerElement: null,
+  loaded: false,
   volume: 50,
   queue: [],
   load: async () => {
     const url = await GetUrl();
-    set({ playerServerUrl: url });
+    set({ playerServerUrl: url, loaded: true });
   },
   // add event listeners like on pause on play etc to mutate state ?
   setPlayerElement: (element) => {

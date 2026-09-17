@@ -12,6 +12,7 @@ export type TaskGroup = {
 
 interface TasksState {
   tasks: Partial<Record<string, TaskGroup>>;
+  loaded: boolean;
   load: () => () => void;
 }
 
@@ -29,6 +30,7 @@ const defaultGroup: TaskGroup = {
 
 export const useTasks = create<TasksState>((set) => ({
   tasks: {},
+  loaded: false,
 
   load: () => {
     const handleGroupEnd = ({ data }: { data: GroupEventData }) => {
@@ -132,6 +134,8 @@ export const useTasks = create<TasksState>((set) => ({
       Events.On("task:error", handleErr),
       Events.On("task:end", handleEnd),
     ];
+
+    set({ loaded: true });
 
     return () => {
       unsubs.forEach((unsub) => unsub());

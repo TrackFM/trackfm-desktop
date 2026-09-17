@@ -21,7 +21,7 @@ export interface MusicSource {
 
 export interface PlayerSettings {
     "bind": string;
-    "port": number;
+    "port": string;
 }
 
 export enum Provider {
@@ -31,7 +31,10 @@ export enum Provider {
     $zero = "",
 
     jellyfin = "jellyfin",
-    navidrome = "navidrome",
+
+    /**
+     * navidrome Provider = "navidrome"
+     */
     files = "files",
 };
 

@@ -14,14 +14,18 @@ const DevPanel = import.meta.env.DEV
   : () => null;
 
 export default function AppContext({ children }: PropsWithChildren) {
-  const isSessionPending = useSession((state) => state.isPending);
+  const isSettingsLoaded = useSettings((state) => state.loaded);
+  const isTasksLoaded = useTasks((state) => state.loaded);
+  const isPlayerLoaded = usePlayer((state) => state.loaded);
+
+  const isLoaded = isSettingsLoaded && isTasksLoaded && isPlayerLoaded;
 
   return (
     <AppSettings>
       <AppSession>
         <AppTasks>
           <AppPlayer>
-            {isSessionPending ? <AppLoading /> : children}
+            {isLoaded ? children : <AppLoading />}
             <Suspense fallback={null}>
               <DevPanel />
             </Suspense>
@@ -36,7 +40,7 @@ function AppSettings({ children }: PropsWithChildren) {
   const { load, color } = useSettings(
     useShallow((state) => ({
       load: state.load,
-      color: state.settings?.primaryColor,
+      color: state.settings.primaryColor,
     })),
   );
 

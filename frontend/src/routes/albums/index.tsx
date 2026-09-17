@@ -26,7 +26,7 @@ function RouteComponent() {
   return (
     <div className="flex flex-wrap gap-2">
       {albums?.map((a) => (
-        <Link to="/albums/$albumId" params={{ albumId: a.id }}>
+        <Link to="/albums/$albumId" key={a.id} params={{ albumId: a.id }}>
           {a.title}
         </Link>
       ))}

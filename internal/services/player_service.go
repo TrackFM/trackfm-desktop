@@ -20,7 +20,7 @@ type Player struct {
 	settings *SettingsService
 
 	bind string
-	port int
+	port string
 
 	ctx context.Context
 }
@@ -34,14 +34,14 @@ func NewPlayerService(app *application.App, db *generated.Queries, settingsServi
 		settingsService,
 
 		"127.0.0.1",
-		0,
+		"",
 
 		ctx,
 	}
 }
 
 func (p *Player) GetUrl() string {
-	return fmt.Sprintf("http://%s:%d", p.bind, p.port)
+	return fmt.Sprintf("http://%s:%s", p.bind, p.port)
 }
 
 func (p *Player) Serve() {
@@ -77,7 +77,7 @@ func (p *Player) Serve() {
 		http.ServeFile(w, r, track.Path)
 	})
 
-	listenerHost := fmt.Sprintf("%s:%d", settings.Player.Bind, settings.Player.Port)
+	listenerHost := fmt.Sprintf("%s:%s", settings.Player.Bind, settings.Player.Port)
 
 	listener, err := net.Listen("tcp", listenerHost)
 	if err != nil {
@@ -85,7 +85,7 @@ func (p *Player) Serve() {
 	}
 
 	p.bind = settings.Player.Bind
-	p.port = listener.Addr().(*net.TCPAddr).Port
+	p.port = strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
 
 	fmt.Printf(p.bind, p.port)
 

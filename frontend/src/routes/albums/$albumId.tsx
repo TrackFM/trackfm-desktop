@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useShallow } from "zustand/shallow";
 import type { Track } from "../../../bindings/trackfm/db/generated";
 import { usePlayer } from "@/stores/player";
+import Image from "@/components/ui/image";
 
 export const Route = createFileRoute("/albums/$albumId")({
   params: {
@@ -46,8 +47,11 @@ function RouteComponent() {
           className="flex justify-between"
           onClick={() => devPlay(`${playerServerUrl}/media/${t.id}`)}
         >
+          <div className="flex gap-1">
+            {t.disc_no.Int64.toString()} - {t.track_no.Int64.toString()}
+          </div>
           <h3>{t.title}</h3>
-          <span className="font-mono">{t.duration_ms.Int64 / 1000 / 60}</span>
+          <span className="font-mono">{t.duration_ms.Int64 / 60000}</span>
         </div>
       ))}
     </div>

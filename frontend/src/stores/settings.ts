@@ -3,19 +3,31 @@ import { GetSettings, SetSettings } from "@services/settingsservice";
 import { Events } from "@wailsio/runtime";
 import type { SettingsData } from "@services/models";
 
+const defaultSettings = {
+  primaryColor: "#9f8cdc",
+  metadataSeparator: "; ",
+  player: {
+    bind: "127.0.0.1",
+    port: 0,
+  },
+  sources: [],
+} satisfies SettingsData;
+
 interface Settings {
-  settings: SettingsData | null;
-  loading: boolean;
+  settings: SettingsData;
+  loaded: boolean;
   load: () => Promise<() => void>;
-  set: (settings: SettingsData) => Promise<void>;
+  setSettings: (settings: SettingsData) => Promise<void>;
 }
 
 export const useSettings = create<Settings>((set) => ({
-  settings: null,
-  loading: true,
+  settings: defaultSettings,
+  loaded: false,
   load: async () => {
     const settings = await GetSettings();
-    set({ settings, loading: false });
+    if (!settings) return () => {};
+
+    set({ settings, loaded: true });
 
     const handler = ({ data }: { data: SettingsData }) => {
       set({ settings: data });
@@ -23,8 +35,7 @@ export const useSettings = create<Settings>((set) => ({
 
     return Events.On("settings:updated", handler);
   },
-  set: async (settings) => {
+  setSettings: async (settings) => {
     await SetSettings(settings);
-    set({ settings });
   },
 }));
