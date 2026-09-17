@@ -37,17 +37,3 @@ export interface NullString {
      */
     "Valid": boolean;
 }
-
-/**
- * NullTime represents a [time.Time] that may be null.
- * NullTime implements the [Scanner] interface so
- * it can be used as a scan destination, similar to [NullString].
- */
-export interface NullTime {
-    "Time": string;
-
-    /**
-     * Valid is true if Time is not NULL
-     */
-    "Valid": boolean;
-}

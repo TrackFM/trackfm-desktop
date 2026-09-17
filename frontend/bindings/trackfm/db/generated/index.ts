@@ -3,5 +3,5 @@
 
 export type {
     Album,
-    Track
+    GetTracksFromAlbumRow
 } from "./models.js";

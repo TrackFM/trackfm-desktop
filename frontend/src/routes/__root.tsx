@@ -23,14 +23,14 @@ function RootComponent() {
           hotkeySequence: { timeout: 1500 },
         }}
       >
-        <main className="h-dvh w-full overflow-auto flex flex-col">
+        <main className="h-dvh flex flex-col">
           <div className="flex-1 flex m-2 min-h-0">
             <NavPanel />
             <div className="rounded-2xl bg-secondary/25 border flex-1 min-h-0 relative overflow-hidden">
               <ScrollArea className="h-full">
                 <div className="flex flex-col min-h-full">
                   <Header />
-                  <div className="px-3 flex-1">
+                  <div className="flex-1">
                     <Outlet />
                   </div>
                   <Player />

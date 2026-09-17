@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -224,7 +223,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			separator := ";"
 			settings, err := f.settings.GetSettings()
 			if err == nil {
-				separator = settings.MetadataSeparator
+				separator = settings.Metadata.Separator
 			}
 
 			rawTags := tags.Raw()
@@ -336,6 +335,6 @@ func (f *FilesProvider) GetAlbums() ([]generated.Album, error) {
 	return f.db.GetAlbums(f.ctx)
 }
 
-func (f *FilesProvider) GetAlbumTracks(albumId int64) ([]generated.Track, error) {
-	return f.db.GetTracksFromAlbum(f.ctx, sql.NullInt64{Int64: albumId, Valid: true})
+func (f *FilesProvider) GetAlbumTracks(albumId int64) ([]generated.GetTracksFromAlbumRow, error) {
+	return f.db.GetTracksFromAlbum(f.ctx, albumId)
 }

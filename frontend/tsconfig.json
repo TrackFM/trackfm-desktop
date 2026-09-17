@@ -6,9 +6,11 @@
     "module": "ESNext",
     "skipLibCheck": true,
 
+    "allowJs": true,
+
     "paths": {
       "@/*": ["./src/*"],
-      "@services/*": ["./bindings/trackfm/internal/services/*"]
+      "@services/*": ["./bindings/trackfm/*"]
     },
 
     /* Bundler mode */

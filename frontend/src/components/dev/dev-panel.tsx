@@ -1,7 +1,7 @@
 import { Code } from "lucide-react";
-import { AddFolder } from "@services/filesprovider";
-import { ResetSettings } from "@services/settingsservice";
-import { InitiateAuth } from "@services/authservice";
+import { AddFolder } from "@services/internal/services/filesprovider";
+import { ResetSettings } from "@services/internal/services/settingsservice";
+import { InitiateAuth } from "@services/internal/services/authservice";
 import { useRef } from "react";
 import { Button } from "../ui/button";
 import {

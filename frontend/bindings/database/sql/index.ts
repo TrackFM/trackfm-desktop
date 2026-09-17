@@ -3,6 +3,5 @@
 
 export type {
     NullInt64,
-    NullString,
-    NullTime
+    NullString
 } from "./models.js";

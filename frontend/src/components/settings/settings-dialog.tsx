@@ -1,5 +1,5 @@
 import { Settings2 } from "lucide-react";
-import { ResetSettings } from "@services/settingsservice";
+import { ResetSettings } from "@services/internal/services/settingsservice";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -12,7 +12,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { toast } from "../ui/toast";
 import { ScrollArea } from "../ui/scroll-area";
 import { Separator } from "../ui/separator";
-import { MetadataSeparatorField, PrimaryColorField } from "./fields/general";
+import {
+  MetadataCacheImageField,
+  MetadataSeparatorField,
+  PrimaryColorField,
+} from "./fields/general";
 import {
   PlayerServerBindField,
   PlayerServerPortField,
@@ -27,7 +31,11 @@ export default function SettingsDialog() {
 
   return (
     <Dialog>
-      <DialogTrigger render={<Button variant="outline" size="icon" />}>
+      <DialogTrigger
+        render={
+          <Button variant="outline" size="icon" className="backdrop-blur-lg" />
+        }
+      >
         <Settings2 />
       </DialogTrigger>
       <DialogContent className="w-full sm:max-w-2xl h-[80vh] max-h-[calc(100%-3rem)] flex flex-col">
@@ -72,10 +80,17 @@ export default function SettingsDialog() {
 function GeneralSettings() {
   return (
     <ScrollArea className="h-full">
-      <h3 className="text-xl font-semibold mb-4">General</h3>
-      <div className="space-y-2">
-        <PrimaryColorField />
-        <MetadataSeparatorField />
+      <div className="pr-3 space-y-5">
+        <h3 className="text-xl font-semibold mb-2.5">General</h3>
+        <div className="space-y-2">
+          <PrimaryColorField />
+        </div>
+
+        <h3 className="text-xl font-semibold mb-2.5">Metadata</h3>
+        <div className="space-y-2">
+          <MetadataSeparatorField />
+          <MetadataCacheImageField />
+        </div>
       </div>
     </ScrollArea>
   );
@@ -84,10 +99,12 @@ function GeneralSettings() {
 function AdvancedSettings() {
   return (
     <ScrollArea className="h-full">
-      <h3 className="text-xl font-semibold mb-4">Player Server</h3>
-      <div className="space-y-2">
-        <PlayerServerBindField />
-        <PlayerServerPortField />
+      <div className="pr-3">
+        <h3 className="text-xl font-semibold mb-4">Player Server</h3>
+        <div className="space-y-2">
+          <PlayerServerBindField />
+          <PlayerServerPortField />
+        </div>
       </div>
     </ScrollArea>
   );

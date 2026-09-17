@@ -16,6 +16,7 @@ if (import.meta.env.DEV) {
 const router = createRouter({
   routeTree,
   history: createHashHistory(),
+  defaultPreload: "intent",
 });
 
 declare module "@tanstack/react-router" {

@@ -17,10 +17,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
-      "@services": path.resolve(
-        import.meta.dirname,
-        "./bindings/trackfm/internal/services",
-      ),
+      "@services": path.resolve(import.meta.dirname, "./bindings/trackfm/"),
     },
   },
 

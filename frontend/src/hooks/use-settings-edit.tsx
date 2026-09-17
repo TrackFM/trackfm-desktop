@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { SettingsData } from "@services/index";
+import type { SettingsData } from "@services/internal/services/index";
 import { useSettings } from "@/stores/settings";
 
 export default function useSettingsEdit<T>(

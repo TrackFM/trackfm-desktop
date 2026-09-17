@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS albums (
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     image_url TEXT DEFAULT "/album/default.png",
+    image_cache_path TEXT DEFAULT NULL,
     released_date TEXT
 );
 

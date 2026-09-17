@@ -1,7 +1,9 @@
-import { GetAlbums } from "@services/filesprovider";
+import { GetAlbums } from "@services/internal/services/filesprovider";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import type { Album } from "../../../bindings/trackfm/db/generated";
+import AppContent from "@/components/app-content";
+import Image from "@/components/ui/image";
 
 export const Route = createFileRoute("/albums/")({
   component: RouteComponent,
@@ -24,12 +26,13 @@ function RouteComponent() {
   }, []);
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <AppContent className="flex flex-wrap gap-2">
       {albums?.map((a) => (
         <Link to="/albums/$albumId" key={a.id} params={{ albumId: a.id }}>
+          <Image className="size-32" src={a.image_url} alt="" />
           {a.title}
         </Link>
       ))}
-    </div>
+    </AppContent>
   );
 }

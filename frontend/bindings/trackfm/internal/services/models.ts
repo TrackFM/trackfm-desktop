@@ -11,6 +11,11 @@ export interface GroupEventData {
     "label": string;
 }
 
+export interface MetadataSettings {
+    "separator": string;
+    "cacheImages": boolean;
+}
+
 export interface MusicSource {
     "provider": Provider;
     "name": string;
@@ -40,7 +45,7 @@ export enum Provider {
 
 export interface SettingsData {
     "primaryColor": string;
-    "metadataSeparator": string;
+    "metadata": MetadataSettings;
     "sources": MusicSource[] | null;
     "player": PlayerSettings;
 }

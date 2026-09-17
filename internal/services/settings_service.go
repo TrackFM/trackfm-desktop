@@ -33,17 +33,25 @@ type PlayerSettings struct {
 	Port string `json:"port"`
 }
 
+type MetadataSettings struct {
+	Separator   string `json:"separator"`
+	CacheImages bool   `json:"cacheImages"`
+}
+
 type SettingsData struct {
-	PrimaryColor      string         `json:"primaryColor"`
-	MetadataSeparator string         `json:"metadataSeparator"`
-	Sources           []MusicSource  `json:"sources"`
-	Player            PlayerSettings `json:"player"`
+	PrimaryColor string           `json:"primaryColor"`
+	Metadata     MetadataSettings `json:"metadata"`
+	Sources      []MusicSource    `json:"sources"`
+	Player       PlayerSettings   `json:"player"`
 }
 
 var defautlSettings = &SettingsData{
-	PrimaryColor:      "#9f8cdc",
-	MetadataSeparator: ";",
-	Sources:           []MusicSource{},
+	PrimaryColor: "#9f8cdc",
+	Metadata: MetadataSettings{
+		Separator:   ";",
+		CacheImages: true,
+	},
+	Sources: []MusicSource{},
 	Player: PlayerSettings{
 		Bind: "127.0.0.1",
 		Port: "", // "" = os choosen port

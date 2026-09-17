@@ -14,15 +14,22 @@ export interface Album {
     "released_date": sql$0.NullString;
 }
 
-export interface Track {
-    "id": number;
-    "mbzid": sql$0.NullString;
-    "path": string;
-    "title": string;
-    "album_id": sql$0.NullInt64;
-    "disc_no": sql$0.NullInt64;
-    "track_no": sql$0.NullInt64;
-    "duration_ms": sql$0.NullInt64;
-    "play_count": number;
-    "last_played_at": sql$0.NullTime;
+export interface GetTracksFromAlbumRow {
+    "track_id": number;
+    "track_mbzid": sql$0.NullString;
+    "track_path": string;
+    "track_title": string;
+    "track_album_id": sql$0.NullInt64;
+    "track_disc_no": sql$0.NullInt64;
+    "track_track_no": sql$0.NullInt64;
+    "track_duration_ms": sql$0.NullInt64;
+    "album_id": number;
+    "album_mbzid": sql$0.NullString;
+    "album_path": string;
+    "album_title": string;
+    "album_image_url": any;
+    "album_released_date": sql$0.NullString;
+    "artist_id": number;
+    "artist_mbzid": sql$0.NullString;
+    "artist_name": string;
 }

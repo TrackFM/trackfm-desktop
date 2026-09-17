@@ -133,29 +133,81 @@ func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
 }
 
 const getTracksFromAlbum = `-- name: GetTracksFromAlbum :many
-SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, play_count, last_played_at FROM tracks WHERE album_id = ? ORDER BY disc_no, track_no
+SELECT
+    t.id AS track_id,
+    t.mbzid AS track_mbzid,
+    t.path AS track_path,
+    t.title AS track_title,
+    t.album_id AS track_album_id,
+    t.disc_no AS track_disc_no,
+    t.track_no AS track_track_no,
+    t.duration_ms AS track_duration_ms,
+    a.id AS album_id,
+    a.mbzid AS album_mbzid,
+    a.path AS album_path,
+    a.title AS album_title,
+    a.image_url AS album_image_url,
+    a.released_date AS album_released_date,
+    ar.id AS artist_id,
+    ar.mbzid AS artist_mbzid,
+    ar.name AS artist_name
+FROM
+    tracks t
+    JOIN albums a ON t.album_id = a.id
+    JOIN track_artists ta ON t.id = ta.track_id
+    JOIN artists ar ON ta.artist_id = ar.id
+WHERE
+    a.id = ?
 `
 
-func (q *Queries) GetTracksFromAlbum(ctx context.Context, albumID sql.NullInt64) ([]Track, error) {
-	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, albumID)
+type GetTracksFromAlbumRow struct {
+	TrackID           int64          `json:"track_id"`
+	TrackMbzid        sql.NullString `json:"track_mbzid"`
+	TrackPath         string         `json:"track_path"`
+	TrackTitle        string         `json:"track_title"`
+	TrackAlbumID      sql.NullInt64  `json:"track_album_id"`
+	TrackDiscNo       sql.NullInt64  `json:"track_disc_no"`
+	TrackTrackNo      sql.NullInt64  `json:"track_track_no"`
+	TrackDurationMs   sql.NullInt64  `json:"track_duration_ms"`
+	AlbumID           int64          `json:"album_id"`
+	AlbumMbzid        sql.NullString `json:"album_mbzid"`
+	AlbumPath         string         `json:"album_path"`
+	AlbumTitle        string         `json:"album_title"`
+	AlbumImageUrl     interface{}    `json:"album_image_url"`
+	AlbumReleasedDate sql.NullString `json:"album_released_date"`
+	ArtistID          int64          `json:"artist_id"`
+	ArtistMbzid       sql.NullString `json:"artist_mbzid"`
+	ArtistName        string         `json:"artist_name"`
+}
+
+// fecth data from album, artist album, track artist and return everything
+func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracksFromAlbumRow, error) {
+	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, id)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Track
+	var items []GetTracksFromAlbumRow
 	for rows.Next() {
-		var i Track
+		var i GetTracksFromAlbumRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Mbzid,
-			&i.Path,
-			&i.Title,
+			&i.TrackID,
+			&i.TrackMbzid,
+			&i.TrackPath,
+			&i.TrackTitle,
+			&i.TrackAlbumID,
+			&i.TrackDiscNo,
+			&i.TrackTrackNo,
+			&i.TrackDurationMs,
 			&i.AlbumID,
-			&i.DiscNo,
-			&i.TrackNo,
-			&i.DurationMs,
-			&i.PlayCount,
-			&i.LastPlayedAt,
+			&i.AlbumMbzid,
+			&i.AlbumPath,
+			&i.AlbumTitle,
+			&i.AlbumImageUrl,
+			&i.AlbumReleasedDate,
+			&i.ArtistID,
+			&i.ArtistMbzid,
+			&i.ArtistName,
 		); err != nil {
 			return nil, err
 		}

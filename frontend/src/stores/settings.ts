@@ -1,14 +1,17 @@
 import { create } from "zustand";
-import { GetSettings, SetSettings } from "@services/settingsservice";
+import {
+  GetSettings,
+  SetSettings,
+} from "@services/internal/services/settingsservice";
 import { Events } from "@wailsio/runtime";
-import type { SettingsData } from "@services/models";
+import type { SettingsData } from "@services/internal/services/models";
 
 const defaultSettings = {
   primaryColor: "#9f8cdc",
   metadataSeparator: "; ",
   player: {
     bind: "127.0.0.1",
-    port: 0,
+    port: "",
   },
   sources: [],
 } satisfies SettingsData;

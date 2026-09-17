@@ -21,6 +21,7 @@ export {
 export type {
     FolderScanErrorEventData,
     GroupEventData,
+    MetadataSettings,
     MusicSource,
     PlayerSettings,
     SettingsData,

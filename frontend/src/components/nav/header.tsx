@@ -5,13 +5,11 @@ import {
   List,
   ListClock,
   MessageSquareQuote,
-  Settings2,
   Sidebar,
 } from "lucide-react";
 import { useRouter } from "@tanstack/react-router";
 import { Button } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
-import DialogSettings from "../settings/settings-dialog";
 import SettingsDialog from "../settings/settings-dialog";
 import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
@@ -56,7 +54,11 @@ export default function Header() {
         <SettingsDialog />
       </div>
       <div className="inline-flex gap-2">
-        <Button variant="outline" size="icon" className="rounded-full">
+        <Button
+          variant="outline"
+          size="icon"
+          className="rounded-full backdrop-blur-lg"
+        >
           <Bell />
         </Button>
 

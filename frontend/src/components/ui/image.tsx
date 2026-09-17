@@ -18,6 +18,8 @@ export default function Image({ src, alt, className }: ImageProps) {
         ref={imgRef}
         src={src}
         alt={alt}
+        loading="lazy"
+        decoding="async"
         onLoad={() => setImgLoaded(true)}
         className={cn(
           "h-full w-full object-cover rounded",

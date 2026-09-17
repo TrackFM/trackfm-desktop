@@ -1,4 +1,4 @@
-import { GetUrl } from "@services/player";
+import { GetUrl } from "@services/internal/services/player";
 import { create } from "zustand";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
@@ -18,6 +18,7 @@ interface Player {
   loaded: boolean;
   playerServerUrl?: string;
   state?: PlaybackState;
+  progress: number;
   volume: number;
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
@@ -30,18 +31,22 @@ interface Player {
   addToQueue: (songs: Array<Song>, pos: "next" | "last") => void;
   clearQueue: () => void;
   setVolume: (target: number) => void;
+  mute: () => void;
 
-  devPlay: (url: string) => void;
+  devPlay: (song: Song) => void;
 }
 
 export const usePlayer = create<Player>((set, get) => ({
   playerElement: null,
   loaded: false,
   volume: 50,
+  progress: 0,
   queue: [],
   load: async () => {
     const url = await GetUrl();
-    set({ playerServerUrl: url, loaded: true });
+    const vol = window.localStorage.getItem("player:volume");
+
+    set({ playerServerUrl: url, loaded: true, volume: Number(vol) });
   },
   // add event listeners like on pause on play etc to mutate state ?
   setPlayerElement: (element) => {
@@ -49,12 +54,9 @@ export const usePlayer = create<Player>((set, get) => ({
     set({ playerElement: element });
     element.onplay = () => set({ state: "playing" });
     element.onpause = () => set({ state: "paused" });
-    element.oncanplay = () => set({ state: "ready" });
+    // element.oncanplay = () => set({ state: "ready" });
     element.onvolumechange = () => set({ volume: element.volume });
-    element.onerror = () => {
-      const err = element.error;
-      console.log("MediaError code:", err?.code, "message:", err?.message);
-    };
+    element.ontimeupdate = () => set({ progress: element.currentTime });
   },
   play: () => {
     const { playerElement } = get();
@@ -67,8 +69,8 @@ export const usePlayer = create<Player>((set, get) => ({
     playerElement.pause();
   },
   toggle: () => {
-    const { playerElement, state, play, pause } = get();
-    if (!playerElement) return;
+    const { playerElement, state, play, pause, current } = get();
+    if (!playerElement || !current) return;
 
     if (state !== "playing") play();
     else pause();
@@ -90,20 +92,30 @@ export const usePlayer = create<Player>((set, get) => ({
   setVolume: (vol) => {
     const { playerElement } = get();
     if (!playerElement || vol > 100 || vol < 0) return;
+    console.log(vol);
     playerElement.volume = vol;
+    window.localStorage.setItem("player:volume", vol.toString());
   },
-  devPlay: async (url) => {
+  mute: () => {
+    const { playerElement } = get();
+    if (!playerElement) return;
+
+    playerElement.muted = !playerElement.muted;
+  },
+  devPlay: async (song) => {
     const { playerElement } = get();
 
     if (!playerElement) return;
 
-    playerElement.src = url;
+    playerElement.src = song.url;
 
     navigator.mediaSession.metadata = new MediaMetadata({
-      album: "testalbum",
-      artist: "test artist",
-      title: "testtilte",
+      album: song.album,
+      artist: song.artist,
+      title: song.name,
     });
+
+    set({ current: song });
 
     try {
       await playerElement.play();

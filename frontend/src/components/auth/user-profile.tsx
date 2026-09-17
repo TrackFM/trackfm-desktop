@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Browser, Events } from "@wailsio/runtime";
-import { GenerateAuthUrl } from "@services/authservice";
+import { GenerateAuthUrl } from "@services/internal/services/authservice";
 import { ArrowUpRight } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";

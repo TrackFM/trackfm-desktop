@@ -1,6 +1,9 @@
 import { Events } from "@wailsio/runtime";
 import { create } from "zustand";
-import type { GroupEventData, TaskEventData } from "@services/models";
+import type {
+  GroupEventData,
+  TaskEventData,
+} from "@services/internal/services/models";
 
 export type TaskGroup = {
   id: string;

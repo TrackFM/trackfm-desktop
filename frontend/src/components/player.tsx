@@ -9,6 +9,7 @@ import {
   SkipForward,
   Volume,
 } from "lucide-react";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { Button } from "./ui/button";
 import { Slider } from "./ui/slider";
 import Image from "./ui/image";
@@ -17,27 +18,41 @@ import { cn } from "@/lib/utils";
 
 export default function Player() {
   const playerRef = useRef<HTMLAudioElement>(null);
-  const { state, setPlayer, toggle } = usePlayer(
-    useShallow((s) => ({
-      state: s.state,
-      setPlayer: s.setPlayerElement,
-      toggle: s.toggle,
-    })),
-  );
+  const { state, mute, song, progress, setPlayer, toggle, volume, setVolume } =
+    usePlayer(
+      useShallow((s) => ({
+        song: s.current,
+        state: s.state,
+        progress: s.progress,
+        setPlayer: s.setPlayerElement,
+        toggle: s.toggle,
+        mute: s.mute,
+        volume: s.volume,
+        setVolume: s.setVolume,
+      })),
+    );
 
   useEffect(() => setPlayer(playerRef.current), [playerRef]);
 
-  const [slider, setSlider] = useState(0);
+  useHotkey("Space", toggle);
 
   return (
-    <div className="sticky border-border bg-input/30 bottom-3 z-10 backdrop-blur-2xl border rounded-2xl p-3 h-22 flex justify-between mx-3">
+    <div className="sticky border-border bottom-3 z-10 bg-secondary border rounded-2xl grid grid-cols-3 gap-2 p-3 h-22 mx-3 overflow-hidden">
       {/* image */}
-      <div className="flex-1">
+      <div className="flex gap-2.5 items-center h-full">
         <Image
           className="h-full aspect-square shrink-0 rounded-2xl"
-          src="https://jellyfin.douru.fr/Items/376fc44d833ab875640616adbd934c67/Images/Primary?fillHeight=615&fillWidth=615&quality=96&tag=a821a1d76d8800e0a75ddb0315c016cb"
-          alt="a"
+          src={
+            song?.img ??
+            "https://img.icons8.com/ios_filled/1200/music-album.jpg"
+          }
+          alt={song?.name ?? "Album cover"}
         />
+        <div className="flex flex-col min-w-0">
+          <h3 className="truncate font-medium">{song?.name}</h3>
+          <p className="opacity-70 text-sm truncate">{song?.artist}</p>
+          <p className="opacity-70 text-sm truncate">{song?.album}</p>
+        </div>
       </div>
       <div className="flex flex-col items-center gap-2.5 flex-1">
         <div className="flex items-center gap-3">
@@ -51,7 +66,7 @@ export default function Player() {
             size="icon-lg"
             className={cn(
               "size-10 transition-[border-radius] duration-200",
-              state === "playing" ? "rounded-md" : "rounded-4xl",
+              state === "playing" ? "rounded-md" : "rounded-6xl",
             )}
             onClick={toggle}
             disabled={!state}
@@ -71,23 +86,23 @@ export default function Player() {
         </div>
         <Slider
           min={0}
-          max={100}
+          max={playerRef.current?.duration}
           step={1}
-          value={[slider]}
+          value={[progress]}
           className="w-full"
-          onValueChange={(value) => setSlider(value as number)}
         />
       </div>
       <div className="flex-1 flex flex-col justify-center items-end">
         <div className="inline-flex gap-1 items-center w-24">
-          <Volume />
+          <Button variant="ghost" size="icon" onClick={mute}>
+            <Volume />
+          </Button>
           <Slider
             min={0}
-            max={100}
-            step={1}
-            value={[slider]}
-            className="w-22"
-            onValueChange={(value) => setSlider(value as number)}
+            max={1}
+            step={0.1}
+            value={[volume]}
+            onValueChange={(value) => setVolume(value as number)}
           />
         </div>
       </div>
