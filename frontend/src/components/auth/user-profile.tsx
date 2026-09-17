@@ -71,9 +71,9 @@ function UserProfileSkeleton() {
   return (
     <>
       <Skeleton className="rounded-full size-10 shrink-0" />
-      <div className="w-full space-y-2">
-        <Skeleton className="h-5.5 w-20" />
-        <Skeleton className="h-4.5 w-full" />
+      <div className="w-full space-y-1">
+        <Skeleton className="h-4.5 w-20" />
+        <Skeleton className="h-3 w-full" />
       </div>
     </>
   );

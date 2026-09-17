@@ -29,7 +29,6 @@ function RouteComponent() {
     <AppContent className="flex flex-wrap gap-2">
       {albums?.map((a) => (
         <Link to="/albums/$albumId" key={a.id} params={{ albumId: a.id }}>
-          <Image className="size-32" src={a.image_url} alt="" />
           {a.title}
         </Link>
       ))}

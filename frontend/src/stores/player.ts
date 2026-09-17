@@ -9,8 +9,8 @@ type Song = {
   url: string;
   name: string;
   artist: string;
-  album: string;
   duration: number;
+  album: string;
 };
 
 interface Player {
@@ -18,7 +18,7 @@ interface Player {
   loaded: boolean;
   playerServerUrl?: string;
   state?: PlaybackState;
-  progress: number;
+  progress?: number;
   volume: number;
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
@@ -32,6 +32,7 @@ interface Player {
   clearQueue: () => void;
   setVolume: (target: number) => void;
   mute: () => void;
+  seek: (time: number) => void;
 
   devPlay: (song: Song) => void;
 }
@@ -39,8 +40,7 @@ interface Player {
 export const usePlayer = create<Player>((set, get) => ({
   playerElement: null,
   loaded: false,
-  volume: 50,
-  progress: 0,
+  volume: 0.5,
   queue: [],
   load: async () => {
     const url = await GetUrl();
@@ -91,8 +91,7 @@ export const usePlayer = create<Player>((set, get) => ({
   clearQueue: () => set({ queue: [] }),
   setVolume: (vol) => {
     const { playerElement } = get();
-    if (!playerElement || vol > 100 || vol < 0) return;
-    console.log(vol);
+    if (!playerElement || vol > 1 || vol < 0) return;
     playerElement.volume = vol;
     window.localStorage.setItem("player:volume", vol.toString());
   },
@@ -102,12 +101,19 @@ export const usePlayer = create<Player>((set, get) => ({
 
     playerElement.muted = !playerElement.muted;
   },
+  seek: (time) => {
+    const { playerElement, current } = get();
+    if (!playerElement || !current || time > current.duration) return;
+    playerElement.currentTime = time;
+    set({ progress: time });
+  },
   devPlay: async (song) => {
     const { playerElement } = get();
 
     if (!playerElement) return;
 
     playerElement.src = song.url;
+    playerElement.load();
 
     navigator.mediaSession.metadata = new MediaMetadata({
       album: song.album,
@@ -115,7 +121,8 @@ export const usePlayer = create<Player>((set, get) => ({
       title: song.name,
     });
 
-    set({ current: song });
+    // convert to s, cause progress is in s
+    set({ current: { ...song, duration: song.duration / 1000 }, progress: 0 });
 
     try {
       await playerElement.play();

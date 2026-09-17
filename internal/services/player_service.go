@@ -3,10 +3,9 @@ package services
 import (
 	"context"
 	"fmt"
-	"mime"
 	"net"
 	"net/http"
-	"path/filepath"
+	"os"
 	"strconv"
 	"strings"
 	"trackfm/db/generated"
@@ -70,11 +69,20 @@ func (p *Player) Serve() {
 			return
 		}
 
-		mimeType := mime.TypeByExtension(filepath.Ext(track.Path))
+		f, err := os.Open(track.Path)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
 
-		w.Header().Set("Content-Type", mimeType)
+		stat, err := f.Stat()
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
 
-		http.ServeFile(w, r, track.Path)
+		http.ServeContent(w, r, track.Path, stat.ModTime(), f)
 	})
 
 	listenerHost := fmt.Sprintf("%s:%s", settings.Player.Bind, settings.Player.Port)

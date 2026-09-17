@@ -2,7 +2,7 @@ import { Outlet, createRootRoute } from "@tanstack/react-router";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import AppWrapper from "@/components/app-context";
 import { Toaster } from "@/components/ui/toast";
-import Player from "@/components/player";
+import Player from "@/components/player/player";
 import Header from "@/components/nav/header";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { PanelGroup } from "@/components/ui/panel";
