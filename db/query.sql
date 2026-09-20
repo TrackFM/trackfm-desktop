@@ -16,16 +16,18 @@ INSERT INTO
         mbzid,
         path,
         title,
-        image_url,
+        image,
+        cache_image,
         released_date
     )
-VALUES (?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?)
 on CONFLICT (path) DO
 UPDATE
 SET
     mbzid = excluded.mbzid,
     title = excluded.title,
-    image_url = excluded.image_url,
+    image = excluded.image,
+    cache_image = excluded.cache_image,
     released_date = excluded.released_date RETURNING id;
 
 -- name: UpsertTrack :one
@@ -66,7 +68,8 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 SELECT * FROM albums ORDER BY released_date DESC;
 
 -- name: GetTracksFromAlbum :many
--- fecth data from album, artist album, track artist and return everything
+-- name: GetTracksFromAlbum :many
+
 SELECT
     t.id AS track_id,
     t.mbzid AS track_mbzid,
@@ -80,17 +83,22 @@ SELECT
     a.mbzid AS album_mbzid,
     a.path AS album_path,
     a.title AS album_title,
-    a.image_url AS album_image_url,
+    a.image AS album_image,
+    a.cache_image AS album_cache_image,
     a.released_date AS album_released_date,
-    ar.id AS artist_id,
-    ar.mbzid AS artist_mbzid,
-    ar.name AS artist_name
+    GROUP_CONCAT(ar.id) AS artist_ids,
+    GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
+    GROUP_CONCAT(ar.name) AS artist_names
 FROM
     tracks t
     JOIN albums a ON t.album_id = a.id
-    JOIN track_artists ta ON t.id = ta.track_id
-    JOIN artists ar ON ta.artist_id = ar.id
+    LEFT JOIN track_artists ta ON t.id = ta.track_id
+    LEFT JOIN artists ar ON ta.artist_id = ar.id
 WHERE
-    a.id = ?;
+    a.id = ?
+GROUP BY
+    t.id
+ORDER BY t.disc_no, t.track_no;
+
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;

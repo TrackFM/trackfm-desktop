@@ -5,11 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"sync"
 	"trackfm/db/generated"
@@ -160,7 +160,6 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 			Id:    uuid.NewString(),
 			Label: path.Base(p),
 			Fn: func() error {
-				fmt.Println("processing", p)
 				return f.identifyAlbumFolder(p, audioFiles)
 			},
 		}
@@ -184,139 +183,231 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 	return err
 }
 
-type trackKey struct {
-	DiscNo  int
-	TrackNo int
-}
-
 func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntry) error {
-	sort.Slice(audioFiles, func(i, j int) bool {
-		return audioFiles[i].Name() < audioFiles[j].Name()
-	})
+	var tags tag.Metadata
+	albumIdTable := map[string]int{}
 
-	tracksTable := map[trackKey]string{}
+	separator := f.settings.settingsData.Metadata.Separator
+
 	var album *musicbrainz.AlbumData
+	rawTracks := make([]*musicbrainz.AlbumTrack, 0, len(audioFiles))
 
-	for i, a := range audioFiles {
-		trackPath := filepath.Join(path, a.Name())
+	for i, t := range audioFiles {
+		trackPath := filepath.Join(path, t.Name())
+
+		track := &musicbrainz.AlbumTrack{
+			Disc:   1,
+			Number: i + 1,
+			Title:  t.Name(),
+			Path:   trackPath,
+		}
+
 		file, err := os.Open(trackPath)
 		if err != nil {
+			rawTracks = append(rawTracks, track)
 			continue
 		}
 
-		tags, err := tag.ReadFrom(file)
+		tags, err = tag.ReadFrom(file)
 		file.Close()
 		if err != nil {
+			rawTracks = append(rawTracks, track)
 			continue
-		}
-
-		trackNum, _ := tags.Track()
-		if trackNum == 0 {
-			trackNum = i + 1
-		}
-		discNum, _ := tags.Disc()
-		if discNum == 0 {
-			discNum = 1
 		}
 
 		if album == nil {
-			separator := ";"
-			settings, err := f.settings.GetSettings()
-			if err == nil {
-				separator = settings.Metadata.Separator
+			album = &musicbrainz.AlbumData{
+				Path:        path,
+				TracksCount: len(audioFiles),
+				Name:        tags.Album(),
+				Image:       utils.BuildDataURL(tags.Picture()),
 			}
 
-			rawTags := tags.Raw()
-
-			MBZtags, err := musicbrainz.ParseTags(rawTags)
-			albumId, releaseGroupId := MBZtags.AlbumId, MBZtags.ReleaseGroupId
-
-			if MBZtags.AlbumId == "" || MBZtags.ReleaseGroupId == "" {
-				supposedArtist := ""
-				artists := utils.ParseAlbumArtists(tags.AlbumArtist(), separator)
-				if len(artists) == 0 {
-					supposedArtist = utils.ParseAlbumArtists(tags.Artist(), separator)[0]
-				} else {
-					supposedArtist = artists[0]
-				}
-
-				albumId, releaseGroupId, _ = musicbrainz.GetAlbumIds(tags.Album(), supposedArtist, len(audioFiles))
+			for _, a := range utils.ParseAlbumArtists(tags.AlbumArtist(), separator) {
+				album.Artists = append(album.Artists, &musicbrainz.Artist{Name: a})
 			}
 
-			var albumImage string
-			var albumErr error
-			if albumId != "" {
-				album, albumErr = musicbrainz.GetAlbumData(albumId, releaseGroupId)
-				albumImage, err = coverartarchive.GetCoverArtUrl(albumId)
-				if albumImage != "" {
-					album.Image = albumImage
-				}
-			}
-
-			// if no data / error fallback on tags data
-			if album == nil || albumErr != nil {
-				artists := []*musicbrainz.Artist{}
-
-				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtist(), separator) {
-					artists = append(artists, &musicbrainz.Artist{Name: a})
-				}
-
-				album = &musicbrainz.AlbumData{
-					Date:    strconv.Itoa(tags.Year()),
-					Name:    tags.Album(),
-					Artists: artists,
-				}
-
-				tracks := make([]*musicbrainz.AlbumTrack, 0, len(audioFiles))
-
-				trackArtists := []*musicbrainz.Artist{}
-
-				for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
-					trackArtists = append(trackArtists, &musicbrainz.Artist{Name: a})
-				}
-
-				tracks = append(tracks, &musicbrainz.AlbumTrack{
-					Disc:    discNum,
-					Number:  trackNum,
-					Title:   tags.Album(),
-					Artists: trackArtists,
-				})
-
-				album.Tracks = tracks
-			}
-
-			if albumImage == "" {
-				album.Image = utils.BuildDataURL(tags.Picture())
-			}
+			album.Date = strconv.Itoa(tags.Year())
 		}
 
-		key := trackKey{DiscNo: discNum, TrackNo: trackNum}
-		if _, ok := tracksTable[key]; !ok {
-			tracksTable[key] = trackPath
+		track.Disc, _ = tags.Disc()
+		track.Number, _ = tags.Track()
+		track.Title = tags.Title()
+
+		for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
+			track.Artists = append(track.Artists, &musicbrainz.Artist{Name: a})
 		}
-	}
 
-	album.Path = path
+		rawTracks = append(rawTracks, track)
 
-	return f.saveAlbumToDb(album, tracksTable)
-}
-
-func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData, tracksTable map[trackKey]string) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	fmt.Println("saving", data.Name, data.Id)
-
-	for _, t := range data.Tracks {
-		disc := t.Disc
-		if disc == 0 {
-			disc = 1
-		}
-		trackPath, ok := tracksTable[trackKey{DiscNo: disc, TrackNo: t.Number}]
-		if !ok {
+		MBZtags, err := musicbrainz.ParseTags(tags.Raw())
+		if err != nil {
 			continue
 		}
-		t.Path = trackPath
+
+		if MBZtags.AlbumId != "" {
+			albumIdTable[MBZtags.AlbumId] += 1
+		}
 	}
+
+	// TODO: if val on album tracks fe!tch from these
+	// else if not & val on release group fetch from these
+	// else text search from tags
+	// if no result add raw
+
+	albumIdsInc := slices.Collect(maps.Values(albumIdTable))
+	albumId := ""
+
+	if len(albumIdsInc) > 0 {
+		albumCandidate := slices.Max(albumIdsInc)
+
+		for k, v := range albumIdTable {
+			if v == albumCandidate {
+				albumId = k
+			}
+		}
+	}
+
+	if albumId != "" {
+		albumData, err := musicbrainz.GetAlbumData(albumId)
+		fmt.Println(err)
+		if err == nil {
+			// TODO: solution to add path in track struct
+			// with disc & track number else inb order ?
+			for _, t := range albumData.Tracks {
+				track := &musicbrainz.AlbumTrack{
+					Id:       t.Id,
+					Disc:     t.Disc,
+					Number:   t.Number,
+					Title:    t.Title,
+					Duration: t.Duration,
+				}
+
+				for _, artist := range t.Artists {
+					track.Artists = append(track.Artists, &musicbrainz.Artist{Id: artist.Id, Name: artist.Name})
+				}
+
+				for _, rt := range rawTracks {
+					if rt.Disc == t.Disc && rt.Number == t.Number {
+						track.Path = rt.Path
+						break
+					}
+				}
+
+				if track.Path == "" {
+					for _, rt := range rawTracks {
+						if utils.NormalizeTrackName(t.Title) == utils.NormalizeTrackName(rt.Title) {
+							track.Path = rt.Path
+							break
+						}
+					}
+				}
+
+				album.Id = albumId
+				album.Tracks = append(album.Tracks, track)
+			}
+
+			albumImage, err := coverartarchive.GetCoverArtUrl(albumId)
+			if err == nil && albumImage != "" {
+				album.Image = albumImage
+				if f.settings.settingsData.Metadata.CacheImages {
+					if imgPath, err := coverartarchive.SaveImageToCache(albumImage, f.settings.cacheDir, albumId); err == nil {
+						album.CacheImage = imgPath
+					}
+				}
+			}
+
+			album.Id = albumId
+			album.Artists = albumData.Artists
+			album.Date = albumData.Date
+
+			if album.Name == "" {
+				album.Name = albumData.Name
+			}
+
+			return f.saveAlbumToDb(album)
+		}
+	}
+
+	supposedArtist := ""
+	parsedArtists := utils.ParseAlbumArtists(tags.AlbumArtist(), separator)
+	if len(parsedArtists) == 0 {
+		artistFromTrack := utils.ParseAlbumArtists(tags.Artist(), separator)
+		if len(artistFromTrack) > 0 {
+			supposedArtist = artistFromTrack[0]
+		}
+	} else {
+		supposedArtist = parsedArtists[0]
+	}
+
+	searchedAlbumId, _, err := musicbrainz.GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
+
+	if err == nil && searchedAlbumId != "" {
+		albumData, err := musicbrainz.GetAlbumData(searchedAlbumId)
+		fmt.Println(err)
+
+		if err == nil {
+			for _, t := range albumData.Tracks {
+				track := &musicbrainz.AlbumTrack{
+					Id:       t.Id,
+					Disc:     t.Disc,
+					Number:   t.Number,
+					Title:    t.Title,
+					Duration: t.Duration,
+				}
+
+				for _, artist := range t.Artists {
+					track.Artists = append(track.Artists, &musicbrainz.Artist{Id: artist.Id, Name: artist.Name})
+				}
+
+				for _, rt := range rawTracks {
+					if rt.Disc == t.Disc && rt.Number == t.Number {
+						track.Path = rt.Path
+						break
+					}
+				}
+
+				if track.Path == "" {
+					for _, rt := range rawTracks {
+						if utils.NormalizeTrackName(t.Title) == utils.NormalizeTrackName(rt.Title) {
+							track.Path = rt.Path
+							break
+						}
+					}
+				}
+
+				album.Tracks = append(album.Tracks, track)
+			}
+
+			albumImage, err := coverartarchive.GetCoverArtUrl(searchedAlbumId)
+			if err == nil && albumImage != "" {
+				album.Image = albumImage
+				if f.settings.settingsData.Metadata.CacheImages {
+					if imgPath, err := coverartarchive.SaveImageToCache(albumImage, f.settings.cacheDir, searchedAlbumId); err == nil {
+						album.CacheImage = imgPath
+					}
+				}
+			}
+
+			album.Id = searchedAlbumId
+			album.Artists = albumData.Artists
+			album.Date = albumData.Date
+
+			if album.Name == "" {
+				album.Name = albumData.Name
+			}
+
+			return f.saveAlbumToDb(album)
+		}
+	}
+
+	album.Tracks = rawTracks
+	return f.saveAlbumToDb(album)
+}
+
+func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 
 	id, err := db.UpsertAlbum(f.db, f.ctx, data)
 	if err != nil {

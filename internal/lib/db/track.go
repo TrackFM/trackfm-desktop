@@ -15,7 +15,7 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 		}
 
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
-			Mbzid:      sql.NullString{String: t.Id, Valid: true},
+			Mbzid:      sql.NullString{String: t.Id, Valid: t.Id != ""},
 			Path:       t.Path,
 			AlbumID:    sql.NullInt64{Int64: albumId, Valid: true},
 			Title:      t.Title,

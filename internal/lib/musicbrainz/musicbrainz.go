@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"time"
 	"trackfm/internal/utils"
 )
@@ -49,7 +50,7 @@ func buildRequest(method string, url *url.URL, body io.Reader) (*http.Request, e
 	return req, nil
 }
 
-var fetchTicker = time.Tick(time.Second)
+var fetchTicker = time.Tick(2 * time.Second)
 
 // rate limiter got 1/req sec but multiple go routines call it
 func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
@@ -158,7 +159,7 @@ type MBZReleaseResponse struct {
 	Media []struct {
 		TrackCount int `json:"track-count"`
 		Tracks     []struct {
-			Number    int `json:"position"`
+			Number    string `json:"number"`
 			Recording struct {
 				Id           string `json:"id"`
 				Title        string `json:"title"`
@@ -181,6 +182,7 @@ type AlbumData struct {
 	Date        string
 	Name        string
 	Image       string
+	CacheImage  string
 	Artists     []*Artist
 	TracksCount int
 	Tracks      []*AlbumTrack
@@ -202,7 +204,7 @@ type AlbumTrack struct {
 	Artists  []*Artist
 }
 
-func GetAlbumData(albumId, releaseGroupId string) (*AlbumData, error) {
+func GetAlbumData(albumId string) (*AlbumData, error) {
 	pathElt := []string{"release", albumId}
 	queries := map[string]string{
 		"fmt": "json",
@@ -210,13 +212,14 @@ func GetAlbumData(albumId, releaseGroupId string) (*AlbumData, error) {
 	}
 
 	url := buildUrl(pathElt, queries)
+	fmt.Println("get", url)
 
 	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url, 8)
 	if err != nil {
 		return nil, err
 	}
 
-	// chek if any cover art else take from releasegroupid
+	//TODO: chek if any cover art else take from releasegroupid here in this fn or separate
 	albumData := new(AlbumData)
 
 	albumData.Id = data.Id
@@ -228,8 +231,10 @@ func GetAlbumData(albumId, releaseGroupId string) (*AlbumData, error) {
 		albumData.TracksCount += m.TrackCount
 
 		for _, t := range m.Tracks {
+			trackNumber, _ := strconv.Atoi(t.Number)
+
 			track := AlbumTrack{
-				Id: t.Recording.Id, Disc: m.Position, Number: t.Number, Title: t.Recording.Title, Duration: t.Length,
+				Id: t.Recording.Id, Disc: m.Position, Number: trackNumber, Title: t.Recording.Title, Duration: t.Length,
 			}
 
 			for _, a := range t.Recording.ArtistCredit {
@@ -259,16 +264,24 @@ type MBZQueryResponse struct {
 }
 
 func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
+
 	pathElt := []string{"release"}
 	queries := map[string]string{
-		"fmt":   "json",
-		"query": fmt.Sprintf("release:\"%s\" AND artist:\"%s\"", utils.NormalizeAlbumName(album), artist),
+		"fmt": "json",
+		"query": fmt.Sprintf(
+			`release:"%s" AND artist:"%s" AND tracks:%d`,
+			utils.NormalizeAlbumName(album),
+			artist,
+			trackCount,
+		),
 	}
 
 	url := buildUrl(pathElt, queries)
-	fmt.Println(url)
+	fmt.Println("search", url)
+
 	data, err := getDataFromMbz[MBZQueryResponse]("GET", url, 8)
 	if err != nil {
+		fmt.Println(err)
 		return "", "", err
 	}
 

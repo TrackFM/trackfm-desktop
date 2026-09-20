@@ -62,15 +62,36 @@ type SettingsService struct {
 	app          *application.App
 	dir          string
 	settingsFile string
+	cacheDir     string
+
+	settingsData *SettingsData
 }
 
 func NewSettingsService(app *application.App) *SettingsService {
 	configDir, _ := os.UserConfigDir()
+	userCacheDir, _ := os.UserCacheDir()
 
 	dirPath := filepath.Join(configDir, "trackfm")
 	filePath := filepath.Join(dirPath, "settings.json")
+	cacheDir := filepath.Join(userCacheDir, "trackfm")
+	cacheImgDir := filepath.Join(cacheDir, "image")
+
+	service := &SettingsService{
+		app:          app,
+		dir:          dirPath,
+		settingsFile: filePath,
+		cacheDir:     cacheDir,
+	}
 
 	if err := os.MkdirAll(dirPath, 0755); err != nil {
+		panic(err)
+	}
+
+	if err := os.MkdirAll(cacheDir, 0755); err != nil {
+		panic(err)
+	}
+
+	if err := os.MkdirAll(cacheImgDir, 0755); err != nil {
 		panic(err)
 	}
 
@@ -85,16 +106,22 @@ func NewSettingsService(app *application.App) *SettingsService {
 			if err := os.WriteFile(filePath, defaultData, 0644); err != nil {
 				panic(err)
 			}
+
+			service.settingsData = defautlSettings
+
 		} else {
 			panic(err)
 		}
+	} else {
+		data, err := service.GetSettings()
+		if err != nil {
+			panic(err)
+		}
+
+		service.settingsData = data
 	}
 
-	return &SettingsService{
-		app:          app,
-		dir:          dirPath,
-		settingsFile: filePath,
-	}
+	return service
 }
 
 func (s *SettingsService) GetSettings() (*SettingsData, error) {
@@ -120,6 +147,8 @@ func (s *SettingsService) SetSettings(new SettingsData) error {
 	if err := os.WriteFile(s.settingsFile, data, 0644); err != nil {
 		return err
 	}
+
+	s.settingsData = &new
 
 	s.app.Event.Emit("settings:updated", new)
 	return nil

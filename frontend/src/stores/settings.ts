@@ -8,7 +8,10 @@ import type { SettingsData } from "@services/internal/services/models";
 
 const defaultSettings = {
   primaryColor: "#9f8cdc",
-  metadataSeparator: "; ",
+  metadata: {
+    separator: ";",
+    cacheImages: true,
+  },
   player: {
     bind: "127.0.0.1",
     port: "",

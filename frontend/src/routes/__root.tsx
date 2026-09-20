@@ -30,7 +30,7 @@ function RootComponent() {
               <ScrollArea className="h-full">
                 <div className="flex flex-col min-h-full">
                   <Header />
-                  <div className="flex-1">
+                  <div className="flex-1 mb-3">
                     <Outlet />
                   </div>
                   <Player />

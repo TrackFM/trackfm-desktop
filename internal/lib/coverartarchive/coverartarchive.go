@@ -2,8 +2,11 @@ package coverartarchive
 
 import (
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"time"
 )
 
@@ -40,4 +43,34 @@ func GetCoverArtUrl(mbzid string) (string, error) {
 	}
 
 	return url.String(), nil
+}
+
+func SaveImageToCache(url, cacheDir, imageName string) (string, error) {
+	resp, err := http.Get(url)
+	if err != nil {
+		fmt.Println(err)
+		return "", err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		fmt.Println("failed to download")
+		return "", fmt.Errorf("failed to download image: %s", resp.Status)
+	}
+
+	imagePath := filepath.Join(cacheDir, "image", imageName)
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		fmt.Println("failed to read")
+
+		return "", err
+	}
+
+	if err := os.WriteFile(imagePath, body, 0644); err != nil {
+		fmt.Println("failed to write")
+		return "", err
+	}
+
+	return fmt.Sprintf("/image/%s", imageName), err
 }

@@ -45,7 +45,7 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT id, mbzid, path, title, image_url, released_date FROM albums ORDER BY released_date DESC
+SELECT id, mbzid, path, title, image, cache_image, released_date FROM albums ORDER BY released_date DESC
 `
 
 func (q *Queries) GetAlbums(ctx context.Context) ([]Album, error) {
@@ -62,7 +62,8 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]Album, error) {
 			&i.Mbzid,
 			&i.Path,
 			&i.Title,
-			&i.ImageUrl,
+			&i.Image,
+			&i.CacheImage,
 			&i.ReleasedDate,
 		); err != nil {
 			return nil, err
@@ -133,6 +134,7 @@ func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
 }
 
 const getTracksFromAlbum = `-- name: GetTracksFromAlbum :many
+
 SELECT
     t.id AS track_id,
     t.mbzid AS track_mbzid,
@@ -146,18 +148,22 @@ SELECT
     a.mbzid AS album_mbzid,
     a.path AS album_path,
     a.title AS album_title,
-    a.image_url AS album_image_url,
+    a.image AS album_image,
+    a.cache_image AS album_cache_image,
     a.released_date AS album_released_date,
-    ar.id AS artist_id,
-    ar.mbzid AS artist_mbzid,
-    ar.name AS artist_name
+    GROUP_CONCAT(ar.id) AS artist_ids,
+    GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
+    GROUP_CONCAT(ar.name) AS artist_names
 FROM
     tracks t
     JOIN albums a ON t.album_id = a.id
-    JOIN track_artists ta ON t.id = ta.track_id
-    JOIN artists ar ON ta.artist_id = ar.id
+    LEFT JOIN track_artists ta ON t.id = ta.track_id
+    LEFT JOIN artists ar ON ta.artist_id = ar.id
 WHERE
     a.id = ?
+GROUP BY
+    t.id
+ORDER BY t.disc_no, t.track_no
 `
 
 type GetTracksFromAlbumRow struct {
@@ -173,14 +179,14 @@ type GetTracksFromAlbumRow struct {
 	AlbumMbzid        sql.NullString `json:"album_mbzid"`
 	AlbumPath         string         `json:"album_path"`
 	AlbumTitle        string         `json:"album_title"`
-	AlbumImageUrl     interface{}    `json:"album_image_url"`
+	AlbumImage        interface{}    `json:"album_image"`
+	AlbumCacheImage   sql.NullString `json:"album_cache_image"`
 	AlbumReleasedDate sql.NullString `json:"album_released_date"`
-	ArtistID          int64          `json:"artist_id"`
-	ArtistMbzid       sql.NullString `json:"artist_mbzid"`
-	ArtistName        string         `json:"artist_name"`
+	ArtistIds         string         `json:"artist_ids"`
+	ArtistMbzids      string         `json:"artist_mbzids"`
+	ArtistNames       string         `json:"artist_names"`
 }
 
-// fecth data from album, artist album, track artist and return everything
 func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracksFromAlbumRow, error) {
 	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, id)
 	if err != nil {
@@ -203,11 +209,12 @@ func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracks
 			&i.AlbumMbzid,
 			&i.AlbumPath,
 			&i.AlbumTitle,
-			&i.AlbumImageUrl,
+			&i.AlbumImage,
+			&i.AlbumCacheImage,
 			&i.AlbumReleasedDate,
-			&i.ArtistID,
-			&i.ArtistMbzid,
-			&i.ArtistName,
+			&i.ArtistIds,
+			&i.ArtistMbzids,
+			&i.ArtistNames,
 		); err != nil {
 			return nil, err
 		}
@@ -228,16 +235,18 @@ INSERT INTO
         mbzid,
         path,
         title,
-        image_url,
+        image,
+        cache_image,
         released_date
     )
-VALUES (?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?)
 on CONFLICT (path) DO
 UPDATE
 SET
     mbzid = excluded.mbzid,
     title = excluded.title,
-    image_url = excluded.image_url,
+    image = excluded.image,
+    cache_image = excluded.cache_image,
     released_date = excluded.released_date RETURNING id
 `
 
@@ -245,7 +254,8 @@ type UpsertAlbumParams struct {
 	Mbzid        sql.NullString `json:"mbzid"`
 	Path         string         `json:"path"`
 	Title        string         `json:"title"`
-	ImageUrl     interface{}    `json:"image_url"`
+	Image        interface{}    `json:"image"`
+	CacheImage   sql.NullString `json:"cache_image"`
 	ReleasedDate sql.NullString `json:"released_date"`
 }
 
@@ -254,7 +264,8 @@ func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64
 		arg.Mbzid,
 		arg.Path,
 		arg.Title,
-		arg.ImageUrl,
+		arg.Image,
+		arg.CacheImage,
 		arg.ReleasedDate,
 	)
 	var id int64

@@ -17,8 +17,9 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 		Mbzid:        sql.NullString{String: data.Id, Valid: true},
 		Path:         data.Path,
 		Title:        data.Name,
-		ImageUrl:     data.Image,
-		ReleasedDate: sql.NullString{String: data.Date, Valid: true},
+		Image:        data.Image,
+		CacheImage:   sql.NullString{String: data.CacheImage, Valid: data.CacheImage != ""},
+		ReleasedDate: sql.NullString{String: data.Date, Valid: data.Date != ""},
 	})
 
 	if err != nil {

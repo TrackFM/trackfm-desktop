@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"trackfm/db/generated"
@@ -50,8 +51,27 @@ func (p *Player) Serve() {
 		return
 	}
 
-	http.HandleFunc("/media/", func(w http.ResponseWriter, r *http.Request) {
-		trackIdStr, ok := strings.CutPrefix(r.URL.Path, "/media/")
+	http.HandleFunc("/audio/", p.audioHandler())
+	http.HandleFunc("/image/", p.imageHandler())
+
+	listenerHost := fmt.Sprintf("%s:%s", settings.Player.Bind, settings.Player.Port)
+
+	listener, err := net.Listen("tcp", listenerHost)
+	if err != nil {
+		panic(err)
+	}
+
+	p.bind = settings.Player.Bind
+	p.port = strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
+
+	if err := http.Serve(listener, nil); err != nil {
+		panic(err)
+	}
+}
+
+func (p *Player) audioHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		trackIdStr, ok := strings.CutPrefix(r.URL.Path, "/audio/")
 		if !ok {
 			http.NotFound(w, r)
 			return
@@ -83,21 +103,31 @@ func (p *Player) Serve() {
 		}
 
 		http.ServeContent(w, r, track.Path, stat.ModTime(), f)
-	})
-
-	listenerHost := fmt.Sprintf("%s:%s", settings.Player.Bind, settings.Player.Port)
-
-	listener, err := net.Listen("tcp", listenerHost)
-	if err != nil {
-		panic(err)
 	}
+}
 
-	p.bind = settings.Player.Bind
-	p.port = strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
+func (p *Player) imageHandler() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		imageId, ok := strings.CutPrefix(r.URL.Path, "/image/")
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		imagePath := filepath.Join(p.settings.cacheDir, "image", imageId)
 
-	fmt.Printf(p.bind, p.port)
+		stat, err := os.Stat(imagePath)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
 
-	if err := http.Serve(listener, nil); err != nil {
-		panic(err)
+		f, err := os.Open(imagePath)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+
+		http.ServeContent(w, r, imagePath, stat.ModTime(), f)
 	}
 }

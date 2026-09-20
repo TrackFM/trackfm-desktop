@@ -25,6 +25,11 @@ export default function VolumeControls() {
           step={0.1}
           value={[volume]}
           onValueChange={(value) => setVolume(value as number)}
+          onWheel={(e) => {
+            e.preventDefault();
+            if (e.deltaY < 0) setVolume(volume + 0.1);
+            else setVolume(volume - 0.1);
+          }}
         />
       </div>
     </div>

@@ -13,7 +13,8 @@ type Album struct {
 	Mbzid        sql.NullString `json:"mbzid"`
 	Path         string         `json:"path"`
 	Title        string         `json:"title"`
-	ImageUrl     interface{}    `json:"image_url"`
+	Image        interface{}    `json:"image"`
+	CacheImage   sql.NullString `json:"cache_image"`
 	ReleasedDate sql.NullString `json:"released_date"`
 }
 
