@@ -17,7 +17,7 @@ INSERT INTO
         path,
         title,
         image,
-        cache_image,
+        cached_image,
         released_date
     )
 VALUES (?, ?, ?, ?, ?, ?)
@@ -27,7 +27,7 @@ SET
     mbzid = excluded.mbzid,
     title = excluded.title,
     image = excluded.image,
-    cache_image = excluded.cache_image,
+    cached_image = excluded.cached_image,
     released_date = excluded.released_date RETURNING id;
 
 -- name: UpsertTrack :one
@@ -84,7 +84,7 @@ SELECT
     a.path AS album_path,
     a.title AS album_title,
     a.image AS album_image,
-    a.cache_image AS album_cache_image,
+    a.cached_image AS album_cached_image,
     a.released_date AS album_released_date,
     GROUP_CONCAT(ar.id) AS artist_ids,
     GROUP_CONCAT(ar.mbzid) AS artist_mbzids,

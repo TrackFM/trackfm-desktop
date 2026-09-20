@@ -11,7 +11,7 @@ export interface Album {
     "path": string;
     "title": string;
     "image": any;
-    "cache_image": sql$0.NullString;
+    "cached_image": boolean;
     "released_date": sql$0.NullString;
 }
 
@@ -29,7 +29,7 @@ export interface GetTracksFromAlbumRow {
     "album_path": string;
     "album_title": string;
     "album_image": any;
-    "album_cache_image": sql$0.NullString;
+    "album_cached_image": boolean;
     "album_released_date": sql$0.NullString;
     "artist_ids": string;
     "artist_mbzids": string;

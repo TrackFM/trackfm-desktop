@@ -18,7 +18,7 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 		Path:         data.Path,
 		Title:        data.Name,
 		Image:        data.Image,
-		CacheImage:   sql.NullString{String: data.CacheImage, Valid: data.CacheImage != ""},
+		CachedImage:  data.CachedImage,
 		ReleasedDate: sql.NullString{String: data.Date, Valid: data.Date != ""},
 	})
 

@@ -311,12 +311,11 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			if err == nil && albumImage != "" {
 				album.Image = albumImage
 				if f.settings.settingsData.Metadata.CacheImages {
-					if imgPath, err := coverartarchive.SaveImageToCache(albumImage, f.settings.cacheDir, albumId); err == nil {
-						album.CacheImage = imgPath
+					if err := coverartarchive.SaveImageToCache(albumImage, f.settings.cacheDir, albumId); err == nil {
+						album.CachedImage = true
 					}
 				}
 			}
-
 			album.Id = albumId
 			album.Artists = albumData.Artists
 			album.Date = albumData.Date
@@ -383,8 +382,8 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			if err == nil && albumImage != "" {
 				album.Image = albumImage
 				if f.settings.settingsData.Metadata.CacheImages {
-					if imgPath, err := coverartarchive.SaveImageToCache(albumImage, f.settings.cacheDir, searchedAlbumId); err == nil {
-						album.CacheImage = imgPath
+					if err := coverartarchive.SaveImageToCache(albumImage, f.settings.cacheDir, searchedAlbumId); err == nil {
+						album.CachedImage = true
 					}
 				}
 			}

@@ -36,9 +36,7 @@ function RouteComponent() {
   useEffect(() => {
     const GetAlbumsTracks = async () => {
       try {
-        console.log(albumId);
         const result = await GetAlbumTracks(albumId);
-        console.log("result", result);
         setTracks(result);
       } catch (err) {
         console.log(err);
@@ -54,8 +52,8 @@ function RouteComponent() {
     const imgPath = async () => {
       try {
         const path = await GetUrl();
-        if (firstElt?.album_cache_image.Valid) {
-          setImgUrl(`${path}${firstElt.album_cache_image.String}`);
+        if (firstElt?.album_cached_image) {
+          setImgUrl(`${path}/image/${firstElt.album_mbzid.String}`);
         } else setImgUrl(firstElt?.album_image);
       } catch (err) {
         console.log(err);
@@ -65,7 +63,7 @@ function RouteComponent() {
     imgPath();
   }, [firstElt]);
 
-  console.log(firstElt?.album_image, firstElt?.album_cache_image, imgUrl);
+  console.log(imgUrl);
 
   return (
     <>

@@ -14,7 +14,7 @@ type Album struct {
 	Path         string         `json:"path"`
 	Title        string         `json:"title"`
 	Image        interface{}    `json:"image"`
-	CacheImage   sql.NullString `json:"cache_image"`
+	CachedImage  bool           `json:"cached_image"`
 	ReleasedDate sql.NullString `json:"released_date"`
 }
 

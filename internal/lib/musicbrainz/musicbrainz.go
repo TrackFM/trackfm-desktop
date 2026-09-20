@@ -182,7 +182,7 @@ type AlbumData struct {
 	Date        string
 	Name        string
 	Image       string
-	CacheImage  string
+	CachedImage bool
 	Artists     []*Artist
 	TracksCount int
 	Tracks      []*AlbumTrack
