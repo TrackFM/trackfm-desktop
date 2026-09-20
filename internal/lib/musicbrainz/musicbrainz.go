@@ -58,7 +58,7 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 	var response *http.Response
 	var err error
 
-	for attempt := 1; attempt <= retry; attempt++ {
+	for attempt := 1; attempt != retry; attempt++ {
 		<-fetchTicker
 
 		req, reqErr := buildRequest(method, url, nil)
@@ -214,7 +214,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	url := buildUrl(pathElt, queries)
 	fmt.Println("get", url)
 
-	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url, 8)
+	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url, -1)
 	if err != nil {
 		return nil, err
 	}
@@ -279,7 +279,7 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 	url := buildUrl(pathElt, queries)
 	fmt.Println("search", url)
 
-	data, err := getDataFromMbz[MBZQueryResponse]("GET", url, 8)
+	data, err := getDataFromMbz[MBZQueryResponse]("GET", url, -1)
 	if err != nil {
 		fmt.Println(err)
 		return "", "", err

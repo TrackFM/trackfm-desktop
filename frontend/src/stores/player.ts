@@ -119,6 +119,13 @@ export const usePlayer = create<Player>((set, get) => ({
       album: song.album,
       artist: song.artist,
       title: song.name,
+      artwork: [
+        {
+          src: song.img ?? "/default.png",
+          sizes: "120x120",
+          type: "image/jpg",
+        },
+      ],
     });
 
     // convert to s, cause progress is in s

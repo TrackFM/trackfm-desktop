@@ -26,9 +26,9 @@ function RouteComponent() {
   }, []);
 
   return (
-    <AppContent className="flex flex-wrap gap-2">
+    <AppContent className="flex flex-col gap-4">
       {albums?.map((a) => (
-        <Link to="/albums/$albumId" key={a.id} params={{ albumId: a.id }}>
+        <Link to="/albums/$albumId" className="text-2xl" key={a.id} params={{ albumId: a.id }}>
           {a.title}
         </Link>
       ))}

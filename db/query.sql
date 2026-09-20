@@ -68,8 +68,6 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 SELECT * FROM albums ORDER BY released_date DESC;
 
 -- name: GetTracksFromAlbum :many
--- name: GetTracksFromAlbum :many
-
 SELECT
     t.id AS track_id,
     t.mbzid AS track_mbzid,
@@ -86,9 +84,34 @@ SELECT
     a.image AS album_image,
     a.cached_image AS album_cached_image,
     a.released_date AS album_released_date,
-    GROUP_CONCAT(ar.id) AS artist_ids,
-    GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
-    GROUP_CONCAT(ar.name) AS artist_names
+
+-- Track artists
+GROUP_CONCAT(ar.id) AS artist_ids,
+GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
+GROUP_CONCAT(ar.name) AS artist_names,
+
+-- Album artists
+(
+    SELECT GROUP_CONCAT(aa.id)
+    FROM album_artists aaa
+        JOIN artists aa ON aaa.artist_id = aa.id
+    WHERE
+        aaa.album_id = a.id
+) AS album_artist_ids,
+(
+    SELECT GROUP_CONCAT(aa.mbzid)
+    FROM album_artists aaa
+        JOIN artists aa ON aaa.artist_id = aa.id
+    WHERE
+        aaa.album_id = a.id
+) AS album_artist_mbzids,
+(
+    SELECT GROUP_CONCAT(aa.name)
+    FROM album_artists aaa
+        JOIN artists aa ON aaa.artist_id = aa.id
+    WHERE
+        aaa.album_id = a.id
+) AS album_artist_names
 FROM
     tracks t
     JOIN albums a ON t.album_id = a.id

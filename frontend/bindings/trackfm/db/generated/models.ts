@@ -34,4 +34,7 @@ export interface GetTracksFromAlbumRow {
     "artist_ids": string;
     "artist_mbzids": string;
     "artist_names": string;
+    "album_artist_ids": string;
+    "album_artist_mbzids": string;
+    "album_artist_names": string;
 }

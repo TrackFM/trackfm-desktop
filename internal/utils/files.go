@@ -1,7 +1,11 @@
 package utils
 
 import (
+	"io/fs"
 	"path/filepath"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -40,4 +44,15 @@ var aufioFilesExt = map[string]bool{
 func IsAudioFile(fileName string) bool {
 	normalizedExt := strings.ToLower(filepath.Ext(fileName))
 	return aufioFilesExt[normalizedExt]
+}
+
+var re = regexp.MustCompile(`^\d+`)
+
+func SortAudioFiles(files []fs.DirEntry) {
+	slices.SortFunc(files, func(a, b fs.DirEntry) int {
+		na, _ := strconv.Atoi(re.FindString(a.Name()))
+		nb, _ := strconv.Atoi(re.FindString(b.Name()))
+
+		return na - nb
+	})
 }

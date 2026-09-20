@@ -156,6 +156,8 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 			return nil
 		}
 
+		utils.SortAudioFiles(audioFiles)
+
 		task := &Task{
 			Id:    uuid.NewString(),
 			Label: path.Base(p),
@@ -194,7 +196,6 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 	for i, t := range audioFiles {
 		trackPath := filepath.Join(path, t.Name())
-
 		track := &musicbrainz.AlbumTrack{
 			Disc:   1,
 			Number: i + 1,
@@ -230,9 +231,15 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			album.Date = strconv.Itoa(tags.Year())
 		}
 
-		track.Disc, _ = tags.Disc()
-		track.Number, _ = tags.Track()
-		track.Title = tags.Title()
+		if disc, _ := tags.Disc(); disc > 0 {
+			track.Disc = disc
+		}
+		if num, _ := tags.Track(); num > 0 {
+			track.Number = num
+		}
+		if title := tags.Title(); title != "" {
+			track.Title = title
+		}
 
 		for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
 			track.Artists = append(track.Artists, &musicbrainz.Artist{Name: a})
@@ -275,35 +282,23 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			// TODO: solution to add path in track struct
 			// with disc & track number else inb order ?
 			for _, t := range albumData.Tracks {
-				track := &musicbrainz.AlbumTrack{
-					Id:       t.Id,
-					Disc:     t.Disc,
-					Number:   t.Number,
-					Title:    t.Title,
-					Duration: t.Duration,
-				}
-
-				for _, artist := range t.Artists {
-					track.Artists = append(track.Artists, &musicbrainz.Artist{Id: artist.Id, Name: artist.Name})
-				}
+				track := t
+				// for _, rt := range rawTracks {
+				// 	fmt.Println(utils.NormalizeTrackName(t.Title), utils.NormalizeTrackName(rt.Title))
+				// }
 
 				for _, rt := range rawTracks {
 					if rt.Disc == t.Disc && rt.Number == t.Number {
 						track.Path = rt.Path
+
+						if t.Title != rt.Title {
+							track.Title = rt.Title
+						}
+
 						break
 					}
 				}
 
-				if track.Path == "" {
-					for _, rt := range rawTracks {
-						if utils.NormalizeTrackName(t.Title) == utils.NormalizeTrackName(rt.Title) {
-							track.Path = rt.Path
-							break
-						}
-					}
-				}
-
-				album.Id = albumId
 				album.Tracks = append(album.Tracks, track)
 			}
 
@@ -343,35 +338,23 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 	if err == nil && searchedAlbumId != "" {
 		albumData, err := musicbrainz.GetAlbumData(searchedAlbumId)
-		fmt.Println(err)
 
 		if err == nil {
 			for _, t := range albumData.Tracks {
-				track := &musicbrainz.AlbumTrack{
-					Id:       t.Id,
-					Disc:     t.Disc,
-					Number:   t.Number,
-					Title:    t.Title,
-					Duration: t.Duration,
-				}
-
-				for _, artist := range t.Artists {
-					track.Artists = append(track.Artists, &musicbrainz.Artist{Id: artist.Id, Name: artist.Name})
-				}
+				track := t
+				// for _, rt := range rawTracks {
+				// 	fmt.Println(utils.NormalizeTrackName(t.Title), utils.NormalizeTrackName(rt.Title))
+				// }
 
 				for _, rt := range rawTracks {
 					if rt.Disc == t.Disc && rt.Number == t.Number {
 						track.Path = rt.Path
-						break
-					}
-				}
 
-				if track.Path == "" {
-					for _, rt := range rawTracks {
-						if utils.NormalizeTrackName(t.Title) == utils.NormalizeTrackName(rt.Title) {
-							track.Path = rt.Path
-							break
+						if t.Title != rt.Title {
+							track.Title = rt.Title
 						}
+
+						break
 					}
 				}
 

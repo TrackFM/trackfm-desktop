@@ -6,5 +6,9 @@ interface AppContentProps extends PropsWithChildren {
 }
 
 export default function AppContent({ children, className }: AppContentProps) {
-  return <div className={cn("px-3", className)}>{children}</div>;
+  return (
+    <div className={cn("px-3 @container/app-content", className)}>
+      {children}
+    </div>
+  );
 }

@@ -20,13 +20,13 @@ export default function VolumeControls() {
           <Volume />
         </Button>
         <Slider
+          className="overscroll-contain"
           min={0}
           max={1}
           step={0.1}
           value={[volume]}
           onValueChange={(value) => setVolume(value as number)}
           onWheel={(e) => {
-            e.preventDefault();
             if (e.deltaY < 0) setVolume(volume + 0.1);
             else setVolume(volume - 0.1);
           }}

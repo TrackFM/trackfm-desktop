@@ -10,7 +10,7 @@ import (
 )
 
 func NormalizeAlbumName(name string) string {
-	removeParentheses := regexp.MustCompile(`\s*\([^)]*\)`)
+	removeParentheses := regexp.MustCompile(`\s*(\([^)]*\)|\[[^\]]*\])`)
 	return removeParentheses.ReplaceAllString(name, "")
 }
 

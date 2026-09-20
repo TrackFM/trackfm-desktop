@@ -13,9 +13,11 @@ export default function SongInfo() {
         }
         alt={song?.name ?? "Album cover"}
       />
-      <div className="flex flex-col min-w-0">
+      <div className="min-w-0 flex-1">
         <h3 className="truncate font-medium">{song?.name}</h3>
-        <p className="opacity-70 text-sm truncate">{song?.artist}</p>
+        <p className="opacity-70 text-sm truncate">
+          {song?.artist.split(",").join(", ")}
+        </p>
         <p className="opacity-70 text-sm truncate max-w-[calc(100%-2rem)]">
           {song?.album}
         </p>

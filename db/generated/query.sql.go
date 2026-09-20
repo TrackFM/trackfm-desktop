@@ -134,7 +134,6 @@ func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
 }
 
 const getTracksFromAlbum = `-- name: GetTracksFromAlbum :many
-
 SELECT
     t.id AS track_id,
     t.mbzid AS track_mbzid,
@@ -151,9 +150,32 @@ SELECT
     a.image AS album_image,
     a.cached_image AS album_cached_image,
     a.released_date AS album_released_date,
-    GROUP_CONCAT(ar.id) AS artist_ids,
-    GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
-    GROUP_CONCAT(ar.name) AS artist_names
+
+GROUP_CONCAT(ar.id) AS artist_ids,
+GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
+GROUP_CONCAT(ar.name) AS artist_names,
+
+(
+    SELECT GROUP_CONCAT(aa.id)
+    FROM album_artists aaa
+        JOIN artists aa ON aaa.artist_id = aa.id
+    WHERE
+        aaa.album_id = a.id
+) AS album_artist_ids,
+(
+    SELECT GROUP_CONCAT(aa.mbzid)
+    FROM album_artists aaa
+        JOIN artists aa ON aaa.artist_id = aa.id
+    WHERE
+        aaa.album_id = a.id
+) AS album_artist_mbzids,
+(
+    SELECT GROUP_CONCAT(aa.name)
+    FROM album_artists aaa
+        JOIN artists aa ON aaa.artist_id = aa.id
+    WHERE
+        aaa.album_id = a.id
+) AS album_artist_names
 FROM
     tracks t
     JOIN albums a ON t.album_id = a.id
@@ -185,8 +207,13 @@ type GetTracksFromAlbumRow struct {
 	ArtistIds         string         `json:"artist_ids"`
 	ArtistMbzids      string         `json:"artist_mbzids"`
 	ArtistNames       string         `json:"artist_names"`
+	AlbumArtistIds    string         `json:"album_artist_ids"`
+	AlbumArtistMbzids string         `json:"album_artist_mbzids"`
+	AlbumArtistNames  string         `json:"album_artist_names"`
 }
 
+// Track artists
+// Album artists
 func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracksFromAlbumRow, error) {
 	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, id)
 	if err != nil {
@@ -215,6 +242,9 @@ func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracks
 			&i.ArtistIds,
 			&i.ArtistMbzids,
 			&i.ArtistNames,
+			&i.AlbumArtistIds,
+			&i.AlbumArtistMbzids,
+			&i.AlbumArtistNames,
 		); err != nil {
 			return nil, err
 		}

@@ -5,10 +5,14 @@ import { useShallow } from "zustand/shallow";
 import { GetAlbumTracks } from "@services/internal/services/filesprovider";
 import { Play } from "lucide-react";
 import { GetUrl } from "@services/internal/services/player";
+import { format, parseISO } from "date-fns";
+import { subsetConfig } from "cn/compiler";
 import type { GetTracksFromAlbumRow } from "@services/db/generated";
 import { usePlayer } from "@/stores/player";
 import AppContent from "@/components/app-content";
 import { Button } from "@/components/ui/button";
+import Image from "@/components/ui/image";
+import { cn, formatTime } from "@/lib/utils";
 
 export const Route = createFileRoute("/albums/$albumId")({
   params: {
@@ -21,8 +25,9 @@ export const Route = createFileRoute("/albums/$albumId")({
 
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { playerServerUrl, devPlay } = usePlayer(
+  const { playerServerUrl, devPlay, current } = usePlayer(
     useShallow((state) => ({
+      current: state.current,
       playerServerUrl: state.playerServerUrl,
       devPlay: state.devPlay,
     })),
@@ -63,51 +68,86 @@ function RouteComponent() {
     imgPath();
   }, [firstElt]);
 
-  console.log(imgUrl);
-
   return (
-    <>
+    <div className="@container">
       {firstElt && (
         <div className="relative">
           <div
-            className="bg-cover bg-position-[center_15%] border h-120 -mt-15 mask-[linear-gradient(to_bottom,black_0%,transparent_100%)]"
+            className="bg-cover bg-position-[center_15%] border h-100 -mt-15 @xl:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)] @xl:mask-auto"
             style={{ backgroundImage: `url(${imgUrl})` }}
           />
-          <div className="flex gap-3 items-center ml-3 absolute bottom-8">
-            <Button className="rounded-full size-16" size="icon-lg">
-              <Play fill="white" color="white" className="size-8" />
-            </Button>
-            <h1 className="font-bold text-6xl line-clamp-2">
-              {firstElt.album_title}
-            </h1>
+          <div className="gap-6 absolute bottom-12 hidden @xl:flex">
+            <Image src={imgUrl} alt="cover" className="size-64 ml-3 shrink-0" />
+
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col justify-end flex-1">
+                <h1 className="font-bold line-clamp-2 text-5xl mb-2">
+                  {firstElt.album_title}
+                </h1>
+                <h1 className="line-clamp-2 text-2xl mb-1">
+                  {firstElt.album_artist_names}
+                </h1>
+                <p className="opacity-70">
+                  {format(
+                    parseISO(firstElt.album_released_date.String),
+                    "d MMM yyyy",
+                  )}{" "}
+                  • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
+                  {formatTime(
+                    tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) /
+                      1000,
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button className="h-10 font-semibold px-12">Play</Button>
+                <Button className="h-10 font-semibold px-12">Shuffle</Button>
+              </div>
+            </div>
           </div>
         </div>
       )}
-      <AppContent className="flex flex-col gap-1">
-        {tracks?.map((t) => (
-          <div
-            className="flex justify-between"
-            onClick={() =>
-              devPlay({
-                album: t.album_title,
-                artist: t.artist_names,
-                duration: t.track_duration_ms.Int64,
-                img: imgUrl,
-                name: t.track_title,
-                url: playerServerUrl + "/audio/" + t.track_id,
-              })
-            }
-          >
-            <span>{t.track_mbzid.String}</span>
-            <span>
-              {t.track_disc_no.Int64} - {t.track_track_no.Int64}
-            </span>
-            <h3>{t.track_title}</h3>
-            <span>{t.artist_names.split(",")}</span>
-            <span>{t.track_path.split("/").pop()}</span>
-          </div>
-        ))}
+      <AppContent>
+        <table className="w-full border-separate border-spacing-y-4">
+          <tbody>
+            {tracks?.map((t) => (
+              <tr
+                key={t.track_id}
+                className={cn(
+                  "hover:cursor-pointer",
+                  current?.name == t.track_title && "text-primary",
+                )}
+                onClick={() =>
+                  devPlay({
+                    album: t.album_title,
+                    artist: t.artist_names,
+                    duration: t.track_duration_ms.Int64,
+                    img: imgUrl,
+                    name: t.track_title,
+                    url: playerServerUrl + "/audio/" + t.track_id,
+                  })
+                }
+              >
+                <td className="font-mono w-12">
+                  {current?.name == t.track_title ? (
+                    <Play className="size-5 -ml-0.5" fill="var(--primary)" />
+                  ) : (
+                    t.track_track_no.Int64
+                  )}
+                </td>
+
+                <td>{t.track_title}</td>
+
+                <td>{t.artist_names.split(",").join(", ")}</td>
+
+                <td className="text-right pr-4">
+                  {formatTime(t.track_duration_ms.Int64 / 1000)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </AppContent>
-    </>
+    </div>
   );
 }
