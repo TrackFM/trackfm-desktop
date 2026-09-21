@@ -33,7 +33,7 @@ export default function PlayerControls() {
   useHotkey("Space", toggle);
 
   return (
-    <div className="flex flex-col items-center gap-2.5 w-full">
+    <div className="flex flex-col items-center gap-2.5 w-full justify-center">
       <div className="flex items-center gap-3">
         <Button size="icon-sm" variant="ghost">
           <Shuffle />
@@ -59,7 +59,7 @@ export default function PlayerControls() {
           <Repeat />
         </Button>
       </div>
-      <div className="flex items-center gap-2 w-full">
+      <div className="hidden items-center gap-2 w-full @xl/player:flex">
         <span className="text-xs opacity-70 w-10 text-right">
           {progress ? formatTime(sliderValue) : null}
         </span>

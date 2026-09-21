@@ -69,14 +69,14 @@ function RouteComponent() {
   }, [firstElt]);
 
   return (
-    <div className="@container">
+    <div className="@container/album flex flex-1 flex-col">
       {firstElt && (
-        <div className="relative">
+        <div className="relative shrink-0 -mt-15 overflow-y-clip">
           <div
-            className="bg-cover bg-position-[center_15%] border h-100 -mt-15 @xl:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)] @xl:mask-auto"
+            className="bg-cover bg-position-[center_15%] border h-100 @xl/album:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)]"
             style={{ backgroundImage: `url(${imgUrl})` }}
           />
-          <div className="gap-6 absolute bottom-12 hidden @xl:flex">
+          <div className="gap-6 absolute bottom-12 hidden @xl/album:flex">
             <Image src={imgUrl} alt="cover" className="size-64 ml-3 shrink-0" />
 
             <div className="flex flex-col gap-4">
@@ -105,9 +105,22 @@ function RouteComponent() {
               </div>
             </div>
           </div>
+
+          <div className="flex absolute items-center gap-6 bottom-6 @xl/album:hidden ml-3">
+            <Button className="size-16 rounded-full" size="icon-lg">
+              <Play fill="white" stroke="white" className="size-8" />
+            </Button>
+
+            <div className="space-y-px">
+              <h3 className="text-2xl font-bold">{firstElt.album_title}</h3>
+              <h4 className="font-semibold opacity-70">
+                {firstElt.album_artist_names.split(",").join(", ")}
+              </h4>
+            </div>
+          </div>
         </div>
       )}
-      <AppContent>
+      <AppContent className="flex flex-col flex-1 gap-2">
         <table className="w-full border-separate border-spacing-y-4">
           <tbody>
             {tracks?.map((t) => (
@@ -140,13 +153,25 @@ function RouteComponent() {
 
                 <td>{t.artist_names.split(",").join(", ")}</td>
 
-                <td className="text-right pr-4">
+                <td className="text-right pr-4 whitespace-nowrap">
                   {formatTime(t.track_duration_ms.Int64 / 1000)}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {firstElt && (
+          <p className="opacity-70 text-sm text-end block @xl/album:hidden">
+            {format(
+              parseISO(firstElt.album_released_date.String),
+              "d MMM yyyy",
+            )}{" "}
+            • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
+            {formatTime(
+              tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) / 1000,
+            )}
+          </p>
+        )}
       </AppContent>
     </div>
   );

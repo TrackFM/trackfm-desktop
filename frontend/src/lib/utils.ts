@@ -19,7 +19,7 @@ export function greeter(name?: string): string {
 }
 
 export function formatTime(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+  if (!Number.isFinite(seconds) || seconds <= 0) return "--:--";
 
   const {
     hours = 0,
@@ -30,6 +30,5 @@ export function formatTime(seconds: number) {
     end: seconds * 1000,
   });
 
-  const totalMinutes = hours * 60 + minutes;
-  return `${totalMinutes.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  return `${hours > 0 ? `${hours}:` : ""}${minutes.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }

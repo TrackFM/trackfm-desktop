@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/shallow";
-import { Volume } from "lucide-react";
+import { Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
 import { usePlayer } from "@/stores/player";
@@ -17,7 +17,7 @@ export default function VolumeControls() {
     <div className="flex justify-end">
       <div className="flex gap-1 items-center w-26">
         <Button variant="ghost" size="icon" onClick={mute}>
-          <Volume />
+          {volume == 0 ? <VolumeX /> : volume < 0.5 ? <Volume1 /> : <Volume2 />}
         </Button>
         <Slider
           className="overscroll-contain"

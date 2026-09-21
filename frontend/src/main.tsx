@@ -17,6 +17,7 @@ const router = createRouter({
   routeTree,
   history: createHashHistory(),
   defaultPreload: "intent",
+  scrollRestoration: true,
 });
 
 declare module "@tanstack/react-router" {
