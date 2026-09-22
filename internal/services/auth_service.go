@@ -108,7 +108,7 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 		return errors.New("failed to create body")
 	}
 
-	resp, err := http.NewRequest("POST", "https://dev.douru.fr/api/auth/desktop/exchange-code", bytes.NewBuffer(data))
+	resp, err := http.Post("https://dev.douru.fr/api/auth/desktop/exchange-code", "application/json", bytes.NewBuffer(data))
 	if err != nil {
 		return errors.New("failed to contact trackfm api")
 	}

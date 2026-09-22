@@ -69,14 +69,14 @@ function RouteComponent() {
   }, [firstElt]);
 
   return (
-    <div className="@container/album flex flex-1 flex-col">
+    <>
       {firstElt && (
-        <div className="relative shrink-0 -mt-15 overflow-y-clip">
+        <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
           <div
-            className="bg-cover bg-position-[center_15%] border h-100 @xl/album:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)]"
+            className="bg-cover bg-position-[center_15%] border h-100 @xl/app-content:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)]"
             style={{ backgroundImage: `url(${imgUrl})` }}
           />
-          <div className="gap-6 absolute bottom-12 hidden @xl/album:flex">
+          <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
             <Image src={imgUrl} alt="cover" className="size-64 ml-3 shrink-0" />
 
             <div className="flex flex-col gap-4">
@@ -88,10 +88,13 @@ function RouteComponent() {
                   {firstElt.album_artist_names}
                 </h1>
                 <p className="opacity-70">
-                  {format(
-                    parseISO(firstElt.album_released_date.String),
-                    "d MMM yyyy",
-                  )}{" "}
+                  {firstElt.album_released_date.Valid &&
+                  firstElt.album_released_date.String != "0"
+                    ? format(
+                        parseISO(firstElt.album_released_date.String),
+                        "d MMM yyyy",
+                      )
+                    : "-"}{" "}
                   • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
                   {formatTime(
                     tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) /
@@ -106,7 +109,7 @@ function RouteComponent() {
             </div>
           </div>
 
-          <div className="flex absolute items-center gap-6 bottom-6 @xl/album:hidden ml-3">
+          <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
             <Button className="size-16 rounded-full" size="icon-lg">
               <Play fill="white" stroke="white" className="size-8" />
             </Button>
@@ -120,59 +123,60 @@ function RouteComponent() {
           </div>
         </div>
       )}
-      <AppContent className="flex flex-col flex-1 gap-2">
-        <table className="w-full border-separate border-spacing-y-4">
-          <tbody>
-            {tracks?.map((t) => (
-              <tr
-                key={t.track_id}
-                className={cn(
-                  "hover:cursor-pointer",
-                  current?.name == t.track_title && "text-primary",
+      <table className="w-full border-separate border-spacing-y-4">
+        <tbody>
+          {tracks?.map((t) => (
+            <tr
+              key={t.track_id}
+              className={cn(
+                "hover:cursor-pointer",
+                current?.name == t.track_title && "text-primary",
+              )}
+              onClick={() =>
+                devPlay({
+                  album: t.album_title,
+                  artist: t.artist_names,
+                  duration: t.track_duration_ms.Int64,
+                  img: imgUrl,
+                  name: t.track_title,
+                  url: playerServerUrl + "/audio/" + t.track_id,
+                })
+              }
+            >
+              <td className="font-mono w-12">
+                {current?.name == t.track_title ? (
+                  <Play className="size-5 -ml-0.5" fill="var(--primary)" />
+                ) : (
+                  t.track_track_no.Int64
                 )}
-                onClick={() =>
-                  devPlay({
-                    album: t.album_title,
-                    artist: t.artist_names,
-                    duration: t.track_duration_ms.Int64,
-                    img: imgUrl,
-                    name: t.track_title,
-                    url: playerServerUrl + "/audio/" + t.track_id,
-                  })
-                }
-              >
-                <td className="font-mono w-12">
-                  {current?.name == t.track_title ? (
-                    <Play className="size-5 -ml-0.5" fill="var(--primary)" />
-                  ) : (
-                    t.track_track_no.Int64
-                  )}
-                </td>
+              </td>
 
-                <td>{t.track_title}</td>
+              <td>{t.track_title}</td>
 
-                <td>{t.artist_names.split(",").join(", ")}</td>
+              <td>{t.artist_names.split(",").join(", ")}</td>
 
-                <td className="text-right pr-4 whitespace-nowrap">
-                  {formatTime(t.track_duration_ms.Int64 / 1000)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {firstElt && (
-          <p className="opacity-70 text-sm text-end block @xl/album:hidden">
-            {format(
-              parseISO(firstElt.album_released_date.String),
-              "d MMM yyyy",
-            )}{" "}
-            • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
-            {formatTime(
-              tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) / 1000,
-            )}
-          </p>
-        )}
-      </AppContent>
-    </div>
+              <td className="text-right pr-4 whitespace-nowrap">
+                {formatTime(t.track_duration_ms.Int64 / 1000)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {firstElt && (
+        <p className="opacity-70 text-sm text-end block @xl/app-content:hidden">
+          {firstElt.album_released_date.Valid &&
+          firstElt.album_released_date.String != "0"
+            ? format(
+                parseISO(firstElt.album_released_date.String),
+                "d MMM yyyy",
+              )
+            : "-"}{" "}
+          • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
+          {formatTime(
+            tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) / 1000,
+          )}
+        </p>
+      )}
+    </>
   );
 }

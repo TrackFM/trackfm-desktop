@@ -3,6 +3,7 @@ package db
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/musicbrainz"
 )
@@ -13,13 +14,16 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 		return 0, err
 	}
 
+	fmt.Println("albiumImages", data.Images.SavedThumbnailUrl, data.Images.SavedCoverUrl)
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
-		Mbzid:        sql.NullString{String: data.Id, Valid: true},
-		Path:         data.Path,
-		Title:        data.Name,
-		Image:        data.Image,
-		CachedImage:  data.CachedImage,
-		ReleasedDate: sql.NullString{String: data.Date, Valid: data.Date != ""},
+		Mbzid:          sql.NullString{String: data.Id, Valid: true},
+		Path:           data.Path,
+		Title:          data.Name,
+		ThumbnailUrl:   data.Images.ThumbnailUrl,
+		CoverUrl:       data.Images.CoverUrl,
+		SavedThumbnail: sql.NullString{String: data.Images.SavedThumbnailUrl, Valid: data.Images.SavedThumbnailUrl != ""},
+		SavedCover:     sql.NullString{String: data.Images.SavedCoverUrl, Valid: data.Images.SavedCoverUrl != ""},
+		ReleasedDate:   sql.NullString{String: data.Date, Valid: data.Date != ""},
 	})
 
 	if err != nil {

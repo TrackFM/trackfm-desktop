@@ -1,37 +1,70 @@
 import { GetAlbums } from "@services/internal/services/filesprovider";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
+import { VirtuosoGrid } from "react-virtuoso";
+import { useQuery } from "@tanstack/react-query";
 import type { Album } from "../../../bindings/trackfm/db/generated";
-import AppContent from "@/components/app-content";
 import Image from "@/components/ui/image";
+import { getThumbnail } from "@/lib/utils";
 
 export const Route = createFileRoute("/albums/")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const [albums, setAlbums] = useState<Array<Album> | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [scrollParent, setScrollParent] = useState<HTMLElement | null>(null);
+
+  const {
+    data: albums,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["albums"],
+    queryFn: GetAlbums,
+  });
 
   useEffect(() => {
-    const GetLocalAlbums = async () => {
-      try {
-        const result = await GetAlbums();
-        setAlbums(result);
-      } catch (err) {
-        console.log(err);
-      }
-    };
+    const viewport = containerRef.current?.closest<HTMLElement>(
+      '[data-slot="scroll-area-viewport"]',
+    );
 
-    GetLocalAlbums();
-  }, []);
+    if (viewport) {
+      setScrollParent(viewport);
+    }
+  }, [albums]);
 
   return (
-    <AppContent className="flex flex-col gap-4">
-      {albums?.map((a) => (
-        <Link to="/albums/$albumId" className="text-2xl" key={a.id} params={{ albumId: a.id }}>
-          {a.title}
-        </Link>
-      ))}
-    </AppContent>
+    <div ref={containerRef}>
+      {isLoading && <div>Loading...</div>}
+
+      {error && <div>Erreur lors du chargement des albums</div>}
+
+      {albums && scrollParent && (
+        <VirtuosoGrid
+          customScrollParent={scrollParent}
+          totalCount={albums.length}
+          listClassName="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
+          itemContent={(index) => <AlbumLink album={albums[index] as Album} />}
+        />
+      )}
+    </div>
   );
 }
+
+const AlbumLink = memo(function AlbumLink({ album }: { album: Album }) {
+  const { data: thumbnail = "" } = useQuery({
+    queryKey: ["album-thumbnail", album.id],
+    queryFn: () => getThumbnail(album),
+  });
+
+  return (
+    <Link
+      to="/albums/$albumId"
+      className="text-2xl"
+      params={{ albumId: album.id }}
+    >
+      <Image src={thumbnail} alt={album.title} className="aspect-square" />
+    </Link>
+  );
+});

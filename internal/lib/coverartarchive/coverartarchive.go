@@ -24,8 +24,8 @@ var CaaUrl = &url.URL{
 	Path:   "/release",
 }
 
-func GetCoverArtUrl(mbzid string) (string, error) {
-	url := CaaUrl.JoinPath(mbzid, "front-120")
+func GetCoverArtUrl(mbzid, size string) (string, error) {
+	url := CaaUrl.JoinPath(mbzid, fmt.Sprintf("front-%s", size))
 
 	req, err := http.NewRequest("GET", url.String(), nil)
 	if err != nil {

@@ -12,7 +12,7 @@ export default function Player() {
   useEffect(() => setPlayer(playerRef.current), [playerRef]);
 
   return (
-    <div className="@container/player sticky border-border bottom-3 z-10 bg-secondary mb-3 border rounded-2xl grid grid-cols-[minmax(0,1fr)_minmax(15rem,28rem)_minmax(0,1fr)] gap-2 p-3 h-full max-h-22 mx-3 overflow-hidden overscroll-contain">
+    <div className="@container/player border-border @xl/player:max-w-[75%] absolute bottom-3 left-3 right-3 pointer-events-auto bg-secondary border rounded-2xl grid grid-cols-[minmax(0,1fr)_minmax(15rem,28rem)_minmax(0,1fr)] gap-2 p-3 h-full max-h-22 @xl/player:mx-auto overflow-hidden overscroll-contain shadow-lg">
       <SongInfo />
 
       <PlayerControls />

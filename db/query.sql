@@ -16,18 +16,22 @@ INSERT INTO
         mbzid,
         path,
         title,
-        image,
-        cached_image,
+        thumbnail_url,
+        cover_url,
+        saved_thumbnail,
+        saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 on CONFLICT (path) DO
 UPDATE
 SET
     mbzid = excluded.mbzid,
     title = excluded.title,
-    image = excluded.image,
-    cached_image = excluded.cached_image,
+    thumbnail_url = excluded.thumbnail_url,
+    cover_url = excluded.cover_url,
+    saved_thumbnail = excluded.saved_thumbnail,
+    saved_cover = excluded.saved_cover,
     released_date = excluded.released_date RETURNING id;
 
 -- name: UpsertTrack :one
@@ -81,8 +85,10 @@ SELECT
     a.mbzid AS album_mbzid,
     a.path AS album_path,
     a.title AS album_title,
-    a.image AS album_image,
-    a.cached_image AS album_cached_image,
+    a.thumbnail_url AS album_thumbnail_url,
+    a.cover_url AS album_cover_url,
+    a.saved_thumbnail AS album_saved_thumbnail,
+    a.saved_cover AS album_saved_cover,
     a.released_date AS album_released_date,
 
 -- Track artists

@@ -176,13 +176,21 @@ type MBZReleaseResponse struct {
 	} `json:"media"`
 }
 
+type ImageData struct {
+	ThumbnailUrl      string
+	CoverUrl          string
+	SavedThumbnailUrl string
+	SavedCoverUrl     string
+}
+
 type AlbumData struct {
-	Id          string
-	Path        string
-	Date        string
-	Name        string
-	Image       string
-	CachedImage bool
+	Id   string
+	Path string
+	Date string
+	Name string
+
+	Images *ImageData
+
 	Artists     []*Artist
 	TracksCount int
 	Tracks      []*AlbumTrack
@@ -225,7 +233,6 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	albumData.Id = data.Id
 	albumData.Date = data.Date
 	albumData.Name = data.Title
-	albumData.Image = ""
 
 	for _, m := range data.Media {
 		albumData.TracksCount += m.TrackCount

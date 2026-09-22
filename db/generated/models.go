@@ -9,13 +9,15 @@ import (
 )
 
 type Album struct {
-	ID           int64          `json:"id"`
-	Mbzid        sql.NullString `json:"mbzid"`
-	Path         string         `json:"path"`
-	Title        string         `json:"title"`
-	Image        interface{}    `json:"image"`
-	CachedImage  bool           `json:"cached_image"`
-	ReleasedDate sql.NullString `json:"released_date"`
+	ID             int64          `json:"id"`
+	Mbzid          sql.NullString `json:"mbzid"`
+	Path           string         `json:"path"`
+	Title          string         `json:"title"`
+	ThumbnailUrl   interface{}    `json:"thumbnail_url"`
+	CoverUrl       interface{}    `json:"cover_url"`
+	SavedThumbnail sql.NullString `json:"saved_thumbnail"`
+	SavedCover     sql.NullString `json:"saved_cover"`
+	ReleasedDate   sql.NullString `json:"released_date"`
 }
 
 type AlbumArtist struct {

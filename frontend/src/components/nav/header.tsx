@@ -23,12 +23,11 @@ export default function Header() {
   );
 
   return (
-    <div className="sticky w-full flex justify-between top-0 z-10 p-3">
+    <div className="absolute top-3 left-3 right-3 pointer-events-auto flex justify-between z-10">
       <div className="inline-flex gap-2">
         <Button
           variant="outline"
           size="icon"
-          className="backdrop-blur-lg"
           onClick={() => togglePanel("nav")}
         >
           <Sidebar />
@@ -37,7 +36,6 @@ export default function Header() {
           <Button
             variant="outline"
             size="icon"
-            className="backdrop-blur-lg"
             onClick={() => router.history.back()}
           >
             <ChevronLeft />
@@ -45,7 +43,6 @@ export default function Header() {
           <Button
             variant="outline"
             size="icon"
-            className="backdrop-blur-lg"
             onClick={() => router.history.forward()}
           >
             <ChevronRight />
@@ -54,11 +51,7 @@ export default function Header() {
         <SettingsDialog />
       </div>
       <div className="inline-flex gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          className="rounded-full backdrop-blur-lg"
-        >
+        <Button variant="outline" size="icon" className="rounded-full">
           <Bell />
         </Button>
 
@@ -66,7 +59,7 @@ export default function Header() {
           <Button
             variant="outline"
             size="icon"
-            className="backdrop-blur-lg"
+            className="relative"
             onClick={() => togglePanel("tasks")}
           >
             <ListClock />
@@ -74,7 +67,7 @@ export default function Header() {
               <span className="size-3 z-10 rounded-full bg-primary absolute -top-1 -left-1 border border-input" />
             )}
           </Button>
-          <Button variant="outline" size="icon" className="backdrop-blur-lg">
+          <Button variant="outline" size="icon">
             <MessageSquareQuote />
           </Button>
           <Button

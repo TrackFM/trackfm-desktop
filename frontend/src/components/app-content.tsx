@@ -1,4 +1,7 @@
+import { ScrollArea } from "./ui/scroll-area";
+
 import type { PropsWithChildren } from "react";
+
 import { cn } from "@/lib/utils";
 
 interface AppContentProps extends PropsWithChildren {
@@ -7,8 +10,10 @@ interface AppContentProps extends PropsWithChildren {
 
 export default function AppContent({ children, className }: AppContentProps) {
   return (
-    <div className={cn("px-3 @container/app-content", className)}>
-      {children}
-    </div>
+    <ScrollArea
+      className={cn("flex-1 min-h-0 @container/app-content", className)}
+    >
+      <div className="pt-14 pb-28 px-3 flex flex-col flex-1">{children}</div>
+    </ScrollArea>
   );
 }

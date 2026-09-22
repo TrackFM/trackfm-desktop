@@ -10,8 +10,10 @@ CREATE TABLE IF NOT EXISTS albums (
     mbzid TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
-    image TEXT DEFAULT "/album/default.png",
-    cached_image boolean DEFAULT FALSE NOT NULL,
+    thumbnail_url TEXT DEFAULT "/album/default.png",
+    cover_url TEXT DEFAULT "/album/default.png",
+    saved_thumbnail TEXT DEFAULT NULL,
+    saved_cover TEXT DEFAULT NULL,
     released_date TEXT
 );
 

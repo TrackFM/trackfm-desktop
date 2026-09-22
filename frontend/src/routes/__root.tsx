@@ -4,11 +4,11 @@ import AppWrapper from "@/components/app-context";
 import { Toaster } from "@/components/ui/toast";
 import Player from "@/components/player/player";
 import Header from "@/components/nav/header";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { PanelGroup } from "@/components/ui/panel";
 import NavPanel from "@/components/panels/nav-panel";
 import TasksPanel from "@/components/panels/tasks-panel";
 import QueuePanel from "@/components/panels/queue-panel";
+import AppContent from "@/components/app-content";
 
 export const Route = createRootRoute({
   component: RootComponent,
@@ -26,16 +26,12 @@ function RootComponent() {
         <main className="h-dvh flex flex-col">
           <div className="flex-1 flex m-2 min-h-0">
             <NavPanel />
-            <div className="rounded-2xl bg-secondary/25 border flex-1 min-h-0 relative overflow-hidden">
-              <ScrollArea className="h-full">
-                <div className="flex flex-col min-h-full">
-                  <Header />
-                  <div className="flex-1 mb-3 flex flex-col">
-                    <Outlet />
-                  </div>
-                  <Player />
-                </div>
-              </ScrollArea>
+            <div className="rounded-2xl bg-secondary/25 border flex-1 min-h-0 relative overflow-hidden flex flex-col">
+              <Header />
+              <AppContent>
+                <Outlet />
+              </AppContent>
+              <Player />
             </div>
             <PanelGroup group="right">
               <TasksPanel />
