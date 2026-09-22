@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/musicbrainz"
 )
@@ -12,7 +11,7 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*musicbrai
 
 	for _, a := range data {
 		id, err := db.UpsertArtist(ctx, generated.UpsertArtistParams{
-			Mbzid: sql.NullString{String: a.Id, Valid: true},
+			Mbzid: &a.Id,
 			Name:  a.Name,
 		})
 		if err != nil {

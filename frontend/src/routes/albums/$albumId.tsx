@@ -1,18 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { z } from "zod";
 import { useShallow } from "zustand/shallow";
 import { GetAlbumTracks } from "@services/internal/services/filesprovider";
-import { Play } from "lucide-react";
-import { GetUrl } from "@services/internal/services/player";
+import { Music2, Play } from "lucide-react";
 import { format, parseISO } from "date-fns";
-import { subsetConfig } from "cn/compiler";
-import type { GetTracksFromAlbumRow } from "@services/db/generated";
+import { useQuery } from "@tanstack/react-query";
+import type { GetAlbumsRow } from "@services/db/generated";
 import { usePlayer } from "@/stores/player";
-import AppContent from "@/components/app-content";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
-import { cn, formatTime } from "@/lib/utils";
+import { cn, formatTime, getCover } from "@/lib/utils";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/albums/$albumId")({
   params: {
@@ -33,40 +31,28 @@ function RouteComponent() {
     })),
   );
 
-  const [tracks, setTracks] = useState<Array<GetTracksFromAlbumRow> | null>(
-    null,
-  );
-  const [imgUrl, setImgUrl] = useState<string>("/image/default.png");
-
-  useEffect(() => {
-    const GetAlbumsTracks = async () => {
-      try {
-        const result = await GetAlbumTracks(albumId);
-        setTracks(result);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-
-    GetAlbumsTracks();
-  }, []);
+  const { data: tracks } = useQuery({
+    queryFn: () => GetAlbumTracks(albumId),
+    queryKey: [albumId, "tracks"],
+  });
 
   const firstElt = tracks?.[0];
 
-  useEffect(() => {
-    const imgPath = async () => {
-      try {
-        const path = await GetUrl();
-        if (firstElt?.album_cached_image) {
-          setImgUrl(`${path}/image/${firstElt.album_mbzid.String}`);
-        } else setImgUrl(firstElt?.album_image);
-      } catch (err) {
-        console.log(err);
-      }
-    };
-
-    imgPath();
-  }, [firstElt]);
+  const { data: imgUrl, isPending } = useQuery({
+    queryFn: () =>
+      getCover({
+        cover_url: firstElt!.album_cover_url,
+        saved_cover: firstElt!.album_saved_cover,
+      } as GetAlbumsRow),
+    queryKey: [
+      albumId,
+      "tracks",
+      "cover",
+      firstElt?.album_cover_url,
+      firstElt?.album_saved_cover,
+    ],
+    enabled: !!firstElt,
+  });
 
   return (
     <>
@@ -77,28 +63,40 @@ function RouteComponent() {
             style={{ backgroundImage: `url(${imgUrl})` }}
           />
           <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
-            <Image src={imgUrl} alt="cover" className="size-64 ml-3 shrink-0" />
+            <div className="size-64 ml-3 shrink-0">
+              {imgUrl ? (
+                <Image
+                  src={imgUrl}
+                  alt={firstElt.album_title}
+                  className="rounded-md h-full"
+                />
+              ) : isPending ? (
+                <Skeleton className="h-full" />
+              ) : (
+                <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
+                  <Music2 className="opacity-70 size-1/6" />
+                </div>
+              )}
+            </div>
 
             <div className="flex flex-col gap-4">
               <div className="flex flex-col justify-end flex-1">
-                <h1 className="font-bold line-clamp-2 text-5xl mb-2">
+                <h1 className="font-bold line-clamp-2 text-5xl mb-1 leading-tight">
                   {firstElt.album_title}
                 </h1>
                 <h1 className="line-clamp-2 text-2xl mb-1">
                   {firstElt.album_artist_names}
                 </h1>
                 <p className="opacity-70">
-                  {firstElt.album_released_date.Valid &&
-                  firstElt.album_released_date.String != "0"
+                  {firstElt.album_released_date
                     ? format(
-                        parseISO(firstElt.album_released_date.String),
+                        parseISO(firstElt.album_released_date),
                         "d MMM yyyy",
                       )
                     : "-"}{" "}
                   • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
                   {formatTime(
-                    tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) /
-                      1000,
+                    tracks.reduce((a, b) => a + b.track_duration_ms, 0) / 1000,
                   )}
                 </p>
               </div>
@@ -135,8 +133,8 @@ function RouteComponent() {
               onClick={() =>
                 devPlay({
                   album: t.album_title,
-                  artist: t.artist_names,
-                  duration: t.track_duration_ms.Int64,
+                  artist: t.album_artist_names.split(",").join(", "),
+                  duration: t.track_duration_ms,
                   img: imgUrl,
                   name: t.track_title,
                   url: playerServerUrl + "/audio/" + t.track_id,
@@ -147,16 +145,16 @@ function RouteComponent() {
                 {current?.name == t.track_title ? (
                   <Play className="size-5 -ml-0.5" fill="var(--primary)" />
                 ) : (
-                  t.track_track_no.Int64
+                  t.track_track_no
                 )}
               </td>
 
               <td>{t.track_title}</td>
 
-              <td>{t.artist_names.split(",").join(", ")}</td>
+              <td>{t.album_artist_names.split(",").join(", ")}</td>
 
               <td className="text-right pr-4 whitespace-nowrap">
-                {formatTime(t.track_duration_ms.Int64 / 1000)}
+                {formatTime(t.track_duration_ms / 1000)}
               </td>
             </tr>
           ))}
@@ -164,16 +162,12 @@ function RouteComponent() {
       </table>
       {firstElt && (
         <p className="opacity-70 text-sm text-end block @xl/app-content:hidden">
-          {firstElt.album_released_date.Valid &&
-          firstElt.album_released_date.String != "0"
-            ? format(
-                parseISO(firstElt.album_released_date.String),
-                "d MMM yyyy",
-              )
+          {firstElt.album_released_date
+            ? format(parseISO(firstElt.album_released_date), "d MMM yyyy")
             : "-"}{" "}
           • {tracks.length} track{tracks.length > 1 ? "s" : null} •{" "}
           {formatTime(
-            tracks.reduce((a, b) => a + b.track_duration_ms.Int64, 0) / 1000,
+            tracks.reduce((a, b) => a + b.track_duration_ms, 0) / 1000,
           )}
         </p>
       )}

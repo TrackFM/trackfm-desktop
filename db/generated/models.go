@@ -5,47 +5,47 @@
 package generated
 
 import (
-	"database/sql"
+	"time"
 )
 
 type Album struct {
-	ID             int64          `json:"id"`
-	Mbzid          sql.NullString `json:"mbzid"`
-	Path           string         `json:"path"`
-	Title          string         `json:"title"`
-	ThumbnailUrl   interface{}    `json:"thumbnail_url"`
-	CoverUrl       interface{}    `json:"cover_url"`
-	SavedThumbnail sql.NullString `json:"saved_thumbnail"`
-	SavedCover     sql.NullString `json:"saved_cover"`
-	ReleasedDate   sql.NullString `json:"released_date"`
+	ID             int64   `json:"id"`
+	Mbzid          *string `json:"mbzid"`
+	Path           string  `json:"path"`
+	Title          string  `json:"title"`
+	ThumbnailUrl   string  `json:"thumbnail_url"`
+	CoverUrl       string  `json:"cover_url"`
+	SavedThumbnail *string `json:"saved_thumbnail"`
+	SavedCover     *string `json:"saved_cover"`
+	ReleasedDate   *string `json:"released_date"`
 }
 
 type AlbumArtist struct {
-	AlbumID  sql.NullInt64 `json:"album_id"`
-	ArtistID sql.NullInt64 `json:"artist_id"`
+	AlbumID  *int64 `json:"album_id"`
+	ArtistID *int64 `json:"artist_id"`
 }
 
 type Artist struct {
-	ID       int64          `json:"id"`
-	Mbzid    sql.NullString `json:"mbzid"`
-	Name     string         `json:"name"`
-	ImageUrl interface{}    `json:"image_url"`
+	ID       int64   `json:"id"`
+	Mbzid    *string `json:"mbzid"`
+	Name     string  `json:"name"`
+	ImageUrl string  `json:"image_url"`
 }
 
 type Track struct {
-	ID           int64          `json:"id"`
-	Mbzid        sql.NullString `json:"mbzid"`
-	Path         string         `json:"path"`
-	Title        string         `json:"title"`
-	AlbumID      sql.NullInt64  `json:"album_id"`
-	DiscNo       sql.NullInt64  `json:"disc_no"`
-	TrackNo      sql.NullInt64  `json:"track_no"`
-	DurationMs   sql.NullInt64  `json:"duration_ms"`
-	PlayCount    int64          `json:"play_count"`
-	LastPlayedAt sql.NullTime   `json:"last_played_at"`
+	ID           int64      `json:"id"`
+	Mbzid        *string    `json:"mbzid"`
+	Path         string     `json:"path"`
+	Title        string     `json:"title"`
+	AlbumID      int64      `json:"album_id"`
+	DiscNo       int64      `json:"disc_no"`
+	TrackNo      int64      `json:"track_no"`
+	DurationMs   int64      `json:"duration_ms"`
+	PlayCount    int64      `json:"play_count"`
+	LastPlayedAt *time.Time `json:"last_played_at"`
 }
 
 type TrackArtist struct {
-	TrackID  sql.NullInt64 `json:"track_id"`
-	ArtistID sql.NullInt64 `json:"artist_id"`
+	TrackID  *int64 `json:"track_id"`
+	ArtistID *int64 `json:"artist_id"`
 }

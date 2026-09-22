@@ -17,7 +17,7 @@ export function GetAlbumTracks(albumId: number): $CancellablePromise<generated$0
     return $Call.ByID(182919305, albumId);
 }
 
-export function GetAlbums(): $CancellablePromise<generated$0.Album[] | null> {
+export function GetAlbums(): $CancellablePromise<generated$0.GetAlbumsRow[] | null> {
     return $Call.ByID(1718744334);
 }
 

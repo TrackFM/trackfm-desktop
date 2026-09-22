@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"database/sql"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/musicbrainz"
 )
@@ -15,13 +14,13 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 		}
 
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
-			Mbzid:      sql.NullString{String: t.Id, Valid: t.Id != ""},
+			Mbzid:      &t.Id,
 			Path:       t.Path,
-			AlbumID:    sql.NullInt64{Int64: albumId, Valid: true},
+			AlbumID:    albumId,
 			Title:      t.Title,
-			DiscNo:     sql.NullInt64{Int64: int64(t.Disc), Valid: true},
-			TrackNo:    sql.NullInt64{Int64: int64(t.Number), Valid: true},
-			DurationMs: sql.NullInt64{Int64: int64(t.Duration), Valid: true},
+			DiscNo:     int64(t.Disc),
+			TrackNo:    int64(t.Number),
+			DurationMs: int64(t.Duration),
 		})
 
 		if err != nil {
@@ -30,8 +29,8 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 
 		for _, a := range artists {
 			if err := db.AddTrackArtist(ctx, generated.AddTrackArtistParams{
-				TrackID:  sql.NullInt64{Int64: id, Valid: true},
-				ArtistID: sql.NullInt64{Int64: a, Valid: true},
+				TrackID:  &id,
+				ArtistID: &a,
 			}); err != nil {
 				return err
 			}

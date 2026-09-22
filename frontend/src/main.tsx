@@ -24,6 +24,10 @@ const router = createRouter({
   scrollRestoration: true,
 });
 
+export interface RouterContext {
+  queryClient: QueryClient;
+}
+
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;

@@ -233,7 +233,9 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				album.Artists = append(album.Artists, &musicbrainz.Artist{Name: a})
 			}
 
-			album.Date = strconv.Itoa(tags.Year())
+			if year := tags.Year(); year > 0 {
+				album.Date = strconv.Itoa(year)
+			}
 		}
 
 		if disc, _ := tags.Disc(); disc > 0 {
@@ -284,13 +286,8 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 		albumData, err := musicbrainz.GetAlbumData(albumId)
 		fmt.Println(err)
 		if err == nil {
-			// TODO: solution to add path in track struct
-			// with disc & track number else inb order ?
 			for _, t := range albumData.Tracks {
 				track := t
-				// for _, rt := range rawTracks {
-				// 	fmt.Println(utils.NormalizeTrackName(t.Title), utils.NormalizeTrackName(rt.Title))
-				// }
 
 				for _, rt := range rawTracks {
 					if rt.Disc == t.Disc && rt.Number == t.Number {
@@ -430,7 +427,7 @@ func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData) error {
 	return nil
 }
 
-func (f *FilesProvider) GetAlbums() ([]generated.Album, error) {
+func (f *FilesProvider) GetAlbums() ([]generated.GetAlbumsRow, error) {
 	return f.db.GetAlbums(f.ctx)
 }
 

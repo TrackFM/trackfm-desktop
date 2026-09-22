@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { getHours, intervalToDuration } from "date-fns";
 import { GetUrl } from "@services/internal/services/player";
-import type { Album } from "@services/db/generated";
+import type { GetAlbumsRow } from "@services/db/generated";
 import type { ClassValue } from "clsx";
 
 export function cn(...inputs: Array<ClassValue>) {
@@ -35,18 +35,18 @@ export function formatTime(seconds: number) {
   return `${hours > 0 ? `${hours}:` : ""}${minutes.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }
 
-export async function getCover(album: Album): Promise<string> {
+export async function getCover(album: GetAlbumsRow): Promise<string> {
   const playerUrl = await GetUrl();
 
-  return album.saved_cover.Valid
-    ? `${playerUrl}/image/${album.saved_cover.String}`
+  return album.saved_cover
+    ? `${playerUrl}/image/${album.saved_cover}`
     : album.cover_url;
 }
 
-export async function getThumbnail(album: Album): Promise<string> {
+export async function getThumbnail(album: GetAlbumsRow) {
   const playerUrl = await GetUrl();
 
-  return album.saved_thumbnail.Valid
-    ? `${playerUrl}/image/${album.saved_thumbnail.String}`
+  return album.saved_thumbnail
+    ? `${playerUrl}/image/${album.saved_thumbnail}`
     : album.thumbnail_url;
 }

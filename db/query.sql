@@ -8,6 +8,7 @@ VALUES (?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
+    mbzid = excluded.mbzid,
     name = excluded.name RETURNING id;
 
 -- name: UpsertAlbum :one
@@ -23,7 +24,7 @@ INSERT INTO
         released_date
     )
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-on CONFLICT (path) DO
+ON CONFLICT (path) DO
 UPDATE
 SET
     mbzid = excluded.mbzid,
@@ -69,7 +70,20 @@ VALUES (?, ?)
 ON CONFLICT (album_id, artist_id) DO NOTHING;
 
 -- name: GetAlbums :many
-SELECT * FROM albums ORDER BY released_date DESC;
+SELECT a.*, CAST(
+        COALESCE(GROUP_CONCAT(ar.id), '') AS TEXT
+    ) AS artist_ids, CAST(
+        COALESCE(
+            GROUP_CONCAT(ar.name), 'Unknown Artist'
+        ) AS TEXT
+    ) AS artist_names
+FROM
+    albums a
+    LEFT JOIN album_artists aa ON a.id = aa.album_id
+    LEFT JOIN artists ar ON aa.artist_id = ar.id
+GROUP BY
+    a.id
+ORDER BY a.released_date DESC;
 
 -- name: GetTracksFromAlbum :many
 SELECT
@@ -90,34 +104,41 @@ SELECT
     a.saved_thumbnail AS album_saved_thumbnail,
     a.saved_cover AS album_saved_cover,
     a.released_date AS album_released_date,
-
--- Track artists
-GROUP_CONCAT(ar.id) AS artist_ids,
-GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
-GROUP_CONCAT(ar.name) AS artist_names,
-
--- Album artists
-(
-    SELECT GROUP_CONCAT(aa.id)
-    FROM album_artists aaa
-        JOIN artists aa ON aaa.artist_id = aa.id
-    WHERE
-        aaa.album_id = a.id
-) AS album_artist_ids,
-(
-    SELECT GROUP_CONCAT(aa.mbzid)
-    FROM album_artists aaa
-        JOIN artists aa ON aaa.artist_id = aa.id
-    WHERE
-        aaa.album_id = a.id
-) AS album_artist_mbzids,
-(
-    SELECT GROUP_CONCAT(aa.name)
-    FROM album_artists aaa
-        JOIN artists aa ON aaa.artist_id = aa.id
-    WHERE
-        aaa.album_id = a.id
-) AS album_artist_names
+    CAST(
+        COALESCE(
+            (
+                SELECT GROUP_CONCAT(DISTINCT aaa.artist_id)
+                FROM album_artists aaa
+                WHERE
+                    aaa.album_id = a.id
+            ),
+            ''
+        ) AS TEXT
+    ) AS album_artist_ids,
+    CAST(
+        COALESCE(
+            (
+                SELECT GROUP_CONCAT(DISTINCT aa.name)
+                FROM album_artists aaa
+                    JOIN artists aa ON aaa.artist_id = aa.id
+                WHERE
+                    aaa.album_id = a.id
+            ),
+            'Unknown Artist'
+        ) AS TEXT
+    ) AS album_artist_names,
+    CAST(
+        COALESCE(
+            GROUP_CONCAT(DISTINCT ar.id),
+            ''
+        ) AS TEXT
+    ) AS track_artist_ids,
+    CAST(
+        COALESCE(
+            GROUP_CONCAT(DISTINCT ar.name),
+            'Unknown Artist'
+        ) AS TEXT
+    ) AS track_artist_names
 FROM
     tracks t
     JOIN albums a ON t.album_id = a.id

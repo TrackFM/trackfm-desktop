@@ -1,5 +1,10 @@
-import { Outlet, createRootRoute } from "@tanstack/react-router";
+import {
+  Outlet,
+  createRootRoute,
+  createRootRouteWithContext,
+} from "@tanstack/react-router";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
+import type { RouterContext } from "@/main";
 import AppWrapper from "@/components/app-context";
 import { Toaster } from "@/components/ui/toast";
 import Player from "@/components/player/player";
@@ -10,7 +15,7 @@ import TasksPanel from "@/components/panels/tasks-panel";
 import QueuePanel from "@/components/panels/queue-panel";
 import AppContent from "@/components/app-content";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootComponent,
 });
 

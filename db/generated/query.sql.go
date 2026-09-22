@@ -7,7 +7,6 @@ package generated
 
 import (
 	"context"
-	"database/sql"
 )
 
 const addAlbumArtist = `-- name: AddAlbumArtist :exec
@@ -18,8 +17,8 @@ ON CONFLICT (album_id, artist_id) DO NOTHING
 `
 
 type AddAlbumArtistParams struct {
-	AlbumID  sql.NullInt64 `json:"album_id"`
-	ArtistID sql.NullInt64 `json:"artist_id"`
+	AlbumID  *int64 `json:"album_id"`
+	ArtistID *int64 `json:"artist_id"`
 }
 
 func (q *Queries) AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error {
@@ -35,8 +34,8 @@ ON CONFLICT (track_id, artist_id) DO NOTHING
 `
 
 type AddTrackArtistParams struct {
-	TrackID  sql.NullInt64 `json:"track_id"`
-	ArtistID sql.NullInt64 `json:"artist_id"`
+	TrackID  *int64 `json:"track_id"`
+	ArtistID *int64 `json:"artist_id"`
 }
 
 func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error {
@@ -45,18 +44,45 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date FROM albums ORDER BY released_date DESC
+SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, CAST(
+        COALESCE(GROUP_CONCAT(ar.id), '') AS TEXT
+    ) AS artist_ids, CAST(
+        COALESCE(
+            GROUP_CONCAT(ar.name), 'Unknown Artist'
+        ) AS TEXT
+    ) AS artist_names
+FROM
+    albums a
+    LEFT JOIN album_artists aa ON a.id = aa.album_id
+    LEFT JOIN artists ar ON aa.artist_id = ar.id
+GROUP BY
+    a.id
+ORDER BY a.released_date DESC
 `
 
-func (q *Queries) GetAlbums(ctx context.Context) ([]Album, error) {
+type GetAlbumsRow struct {
+	ID             int64   `json:"id"`
+	Mbzid          *string `json:"mbzid"`
+	Path           string  `json:"path"`
+	Title          string  `json:"title"`
+	ThumbnailUrl   string  `json:"thumbnail_url"`
+	CoverUrl       string  `json:"cover_url"`
+	SavedThumbnail *string `json:"saved_thumbnail"`
+	SavedCover     *string `json:"saved_cover"`
+	ReleasedDate   *string `json:"released_date"`
+	ArtistIds      string  `json:"artist_ids"`
+	ArtistNames    string  `json:"artist_names"`
+}
+
+func (q *Queries) GetAlbums(ctx context.Context) ([]GetAlbumsRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAlbums)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Album
+	var items []GetAlbumsRow
 	for rows.Next() {
-		var i Album
+		var i GetAlbumsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Mbzid,
@@ -67,6 +93,8 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]Album, error) {
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.ArtistIds,
+			&i.ArtistNames,
 		); err != nil {
 			return nil, err
 		}
@@ -154,32 +182,41 @@ SELECT
     a.saved_thumbnail AS album_saved_thumbnail,
     a.saved_cover AS album_saved_cover,
     a.released_date AS album_released_date,
-
-GROUP_CONCAT(ar.id) AS artist_ids,
-GROUP_CONCAT(ar.mbzid) AS artist_mbzids,
-GROUP_CONCAT(ar.name) AS artist_names,
-
-(
-    SELECT GROUP_CONCAT(aa.id)
-    FROM album_artists aaa
-        JOIN artists aa ON aaa.artist_id = aa.id
-    WHERE
-        aaa.album_id = a.id
-) AS album_artist_ids,
-(
-    SELECT GROUP_CONCAT(aa.mbzid)
-    FROM album_artists aaa
-        JOIN artists aa ON aaa.artist_id = aa.id
-    WHERE
-        aaa.album_id = a.id
-) AS album_artist_mbzids,
-(
-    SELECT GROUP_CONCAT(aa.name)
-    FROM album_artists aaa
-        JOIN artists aa ON aaa.artist_id = aa.id
-    WHERE
-        aaa.album_id = a.id
-) AS album_artist_names
+    CAST(
+        COALESCE(
+            (
+                SELECT GROUP_CONCAT(DISTINCT aaa.artist_id)
+                FROM album_artists aaa
+                WHERE
+                    aaa.album_id = a.id
+            ),
+            ''
+        ) AS TEXT
+    ) AS album_artist_ids,
+    CAST(
+        COALESCE(
+            (
+                SELECT GROUP_CONCAT(DISTINCT aa.name)
+                FROM album_artists aaa
+                    JOIN artists aa ON aaa.artist_id = aa.id
+                WHERE
+                    aaa.album_id = a.id
+            ),
+            'Unknown Artist'
+        ) AS TEXT
+    ) AS album_artist_names,
+    CAST(
+        COALESCE(
+            GROUP_CONCAT(DISTINCT ar.id),
+            ''
+        ) AS TEXT
+    ) AS track_artist_ids,
+    CAST(
+        COALESCE(
+            GROUP_CONCAT(DISTINCT ar.name),
+            'Unknown Artist'
+        ) AS TEXT
+    ) AS track_artist_names
 FROM
     tracks t
     JOIN albums a ON t.album_id = a.id
@@ -193,33 +230,29 @@ ORDER BY t.disc_no, t.track_no
 `
 
 type GetTracksFromAlbumRow struct {
-	TrackID             int64          `json:"track_id"`
-	TrackMbzid          sql.NullString `json:"track_mbzid"`
-	TrackPath           string         `json:"track_path"`
-	TrackTitle          string         `json:"track_title"`
-	TrackAlbumID        sql.NullInt64  `json:"track_album_id"`
-	TrackDiscNo         sql.NullInt64  `json:"track_disc_no"`
-	TrackTrackNo        sql.NullInt64  `json:"track_track_no"`
-	TrackDurationMs     sql.NullInt64  `json:"track_duration_ms"`
-	AlbumID             int64          `json:"album_id"`
-	AlbumMbzid          sql.NullString `json:"album_mbzid"`
-	AlbumPath           string         `json:"album_path"`
-	AlbumTitle          string         `json:"album_title"`
-	AlbumThumbnailUrl   interface{}    `json:"album_thumbnail_url"`
-	AlbumCoverUrl       interface{}    `json:"album_cover_url"`
-	AlbumSavedThumbnail sql.NullString `json:"album_saved_thumbnail"`
-	AlbumSavedCover     sql.NullString `json:"album_saved_cover"`
-	AlbumReleasedDate   sql.NullString `json:"album_released_date"`
-	ArtistIds           string         `json:"artist_ids"`
-	ArtistMbzids        string         `json:"artist_mbzids"`
-	ArtistNames         string         `json:"artist_names"`
-	AlbumArtistIds      string         `json:"album_artist_ids"`
-	AlbumArtistMbzids   string         `json:"album_artist_mbzids"`
-	AlbumArtistNames    string         `json:"album_artist_names"`
+	TrackID             int64   `json:"track_id"`
+	TrackMbzid          *string `json:"track_mbzid"`
+	TrackPath           string  `json:"track_path"`
+	TrackTitle          string  `json:"track_title"`
+	TrackAlbumID        int64   `json:"track_album_id"`
+	TrackDiscNo         int64   `json:"track_disc_no"`
+	TrackTrackNo        int64   `json:"track_track_no"`
+	TrackDurationMs     int64   `json:"track_duration_ms"`
+	AlbumID             int64   `json:"album_id"`
+	AlbumMbzid          *string `json:"album_mbzid"`
+	AlbumPath           string  `json:"album_path"`
+	AlbumTitle          string  `json:"album_title"`
+	AlbumThumbnailUrl   string  `json:"album_thumbnail_url"`
+	AlbumCoverUrl       string  `json:"album_cover_url"`
+	AlbumSavedThumbnail *string `json:"album_saved_thumbnail"`
+	AlbumSavedCover     *string `json:"album_saved_cover"`
+	AlbumReleasedDate   *string `json:"album_released_date"`
+	AlbumArtistIds      string  `json:"album_artist_ids"`
+	AlbumArtistNames    string  `json:"album_artist_names"`
+	TrackArtistIds      string  `json:"track_artist_ids"`
+	TrackArtistNames    string  `json:"track_artist_names"`
 }
 
-// Track artists
-// Album artists
 func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracksFromAlbumRow, error) {
 	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, id)
 	if err != nil {
@@ -247,12 +280,10 @@ func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracks
 			&i.AlbumSavedThumbnail,
 			&i.AlbumSavedCover,
 			&i.AlbumReleasedDate,
-			&i.ArtistIds,
-			&i.ArtistMbzids,
-			&i.ArtistNames,
 			&i.AlbumArtistIds,
-			&i.AlbumArtistMbzids,
 			&i.AlbumArtistNames,
+			&i.TrackArtistIds,
+			&i.TrackArtistNames,
 		); err != nil {
 			return nil, err
 		}
@@ -280,7 +311,7 @@ INSERT INTO
         released_date
     )
 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-on CONFLICT (path) DO
+ON CONFLICT (path) DO
 UPDATE
 SET
     mbzid = excluded.mbzid,
@@ -293,14 +324,14 @@ SET
 `
 
 type UpsertAlbumParams struct {
-	Mbzid          sql.NullString `json:"mbzid"`
-	Path           string         `json:"path"`
-	Title          string         `json:"title"`
-	ThumbnailUrl   interface{}    `json:"thumbnail_url"`
-	CoverUrl       interface{}    `json:"cover_url"`
-	SavedThumbnail sql.NullString `json:"saved_thumbnail"`
-	SavedCover     sql.NullString `json:"saved_cover"`
-	ReleasedDate   sql.NullString `json:"released_date"`
+	Mbzid          *string `json:"mbzid"`
+	Path           string  `json:"path"`
+	Title          string  `json:"title"`
+	ThumbnailUrl   string  `json:"thumbnail_url"`
+	CoverUrl       string  `json:"cover_url"`
+	SavedThumbnail *string `json:"saved_thumbnail"`
+	SavedCover     *string `json:"saved_cover"`
+	ReleasedDate   *string `json:"released_date"`
 }
 
 func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error) {
@@ -326,12 +357,13 @@ VALUES (?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
+    mbzid = excluded.mbzid,
     name = excluded.name RETURNING id
 `
 
 type UpsertArtistParams struct {
-	Mbzid sql.NullString `json:"mbzid"`
-	Name  string         `json:"name"`
+	Mbzid *string `json:"mbzid"`
+	Name  string  `json:"name"`
 }
 
 func (q *Queries) UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int64, error) {
@@ -365,13 +397,13 @@ SET
 `
 
 type UpsertTrackParams struct {
-	Mbzid      sql.NullString `json:"mbzid"`
-	Path       string         `json:"path"`
-	Title      string         `json:"title"`
-	AlbumID    sql.NullInt64  `json:"album_id"`
-	DiscNo     sql.NullInt64  `json:"disc_no"`
-	TrackNo    sql.NullInt64  `json:"track_no"`
-	DurationMs sql.NullInt64  `json:"duration_ms"`
+	Mbzid      *string `json:"mbzid"`
+	Path       string  `json:"path"`
+	Title      string  `json:"title"`
+	AlbumID    int64   `json:"album_id"`
+	DiscNo     int64   `json:"disc_no"`
+	TrackNo    int64   `json:"track_no"`
+	DurationMs int64   `json:"duration_ms"`
 }
 
 func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (int64, error) {
