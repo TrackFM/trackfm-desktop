@@ -47,7 +47,7 @@ export function Panel({ name, side, group, children }: PanelProps) {
   return (
     <aside
       className={cn(
-        "h-full overflow-hidden transition-[width] duration-200 pt-3.25",
+        "h-full flex flex-col overflow-hidden transition-[width] duration-200 pt-3.25",
         "group-data-[switching=true]/panels:transition-none",
         panel?.open ? "w-(--panel-width)" : "w-0",
         (panel?.open || !removeStyle) && [side === "left" ? "pr-2" : "pl-2"],

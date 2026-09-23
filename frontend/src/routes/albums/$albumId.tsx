@@ -5,12 +5,12 @@ import { GetAlbumTracks } from "@services/internal/services/filesprovider";
 import { Music2, Play } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import type { GetAlbumsRow } from "@services/db/generated";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
-import { cn, formatTime, getCover } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
+import MusicPlaying from "@/components/music-playing";
 
 export const Route = createFileRoute("/albums/$albumId")({
   params: {
@@ -23,11 +23,12 @@ export const Route = createFileRoute("/albums/$albumId")({
 
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { playerServerUrl, devPlay, current } = usePlayer(
+  const { playerServerUrl, devPlay, current, addToQueue } = usePlayer(
     useShallow((state) => ({
       current: state.current,
       playerServerUrl: state.playerServerUrl,
       devPlay: state.devPlay,
+      addToQueue: state.addToQueue,
     })),
   );
 
@@ -89,7 +90,24 @@ function RouteComponent() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <Button className="h-10 font-semibold px-12">Play</Button>
+                <Button
+                  className="h-10 font-semibold px-12"
+                  onClick={() =>
+                    addToQueue(
+                      tracks.map((t) => ({
+                        album: t.album_title,
+                        artist: t.track_artist_names,
+                        name: t.track_title,
+                        url: playerServerUrl + "/audio/" + t.track_id,
+                        img: coverUrl,
+                        duration: t.track_duration_ms,
+                      })),
+                      "next",
+                    )
+                  }
+                >
+                  Play
+                </Button>
                 <Button className="h-10 font-semibold px-12">Shuffle</Button>
               </div>
             </div>
@@ -122,16 +140,16 @@ function RouteComponent() {
                 devPlay({
                   album: t.album_title,
                   artist: t.album_artist_names.split(",").join(", "),
-                  duration: t.track_duration_ms,
                   img: coverUrl,
                   name: t.track_title,
+                  duration: t.track_duration_ms,
                   url: playerServerUrl + "/audio/" + t.track_id,
                 })
               }
             >
               <td className="font-mono w-12">
                 {current?.name == t.track_title ? (
-                  <Play className="size-5 -ml-0.5" fill="var(--primary)" />
+                  <MusicPlaying className="bg-primary" />
                 ) : (
                   t.track_track_no
                 )}

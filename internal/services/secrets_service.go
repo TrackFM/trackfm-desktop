@@ -1,8 +1,6 @@
 package services
 
 import (
-	"fmt"
-
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/zalando/go-keyring"
 )
@@ -33,7 +31,6 @@ func (s *SecretsService) GetSecret(key string) (string, error) {
 
 func (s *SecretsService) SetSecret(key, value string) error {
 	if err := keyring.Set(s.app.Config().Name, key, value); err != nil {
-		fmt.Println(err)
 		return err
 	}
 

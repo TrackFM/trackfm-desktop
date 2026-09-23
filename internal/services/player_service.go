@@ -128,6 +128,7 @@ func (p *Player) imageHandler() http.HandlerFunc {
 		}
 		defer f.Close()
 
+		w.Header().Set("Cache-Control", "no-store")
 		http.ServeContent(w, r, imagePath, stat.ModTime(), f)
 	}
 }

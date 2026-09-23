@@ -4,13 +4,13 @@ import { create } from "zustand";
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
 
 // song meta like image url etc...
-type Song = {
+export type Song = {
   img?: string;
   url: string;
   name: string;
   artist: string;
-  duration: number;
   album: string;
+  duration: number;
 };
 
 interface Player {
@@ -18,12 +18,14 @@ interface Player {
   loaded: boolean;
   playerServerUrl?: string;
   state?: PlaybackState;
+  duration?: number;
   progress?: number;
   volume: number;
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
   play: () => void;
   pause: () => void;
+  next: () => void;
   toggle: () => void;
   clear: () => void;
   current?: Song;
@@ -50,13 +52,17 @@ export const usePlayer = create<Player>((set, get) => ({
   },
   // add event listeners like on pause on play etc to mutate state ?
   setPlayerElement: (element) => {
+    const { next } = get();
+
     if (!element) return;
     set({ playerElement: element });
     element.onplay = () => set({ state: "playing" });
     element.onpause = () => set({ state: "paused" });
-    // element.oncanplay = () => set({ state: "ready" });
-    element.onvolumechange = () => set({ volume: element.volume });
+    element.onended = () => next();
+    element.onvolumechange = () =>
+      set({ volume: Number(element.volume.toFixed(1)) });
     element.ontimeupdate = () => set({ progress: element.currentTime });
+    element.onloadedmetadata = () => set({ duration: element.duration });
   },
   play: () => {
     const { playerElement } = get();
@@ -67,6 +73,19 @@ export const usePlayer = create<Player>((set, get) => ({
     const { playerElement } = get();
     if (!playerElement) return;
     playerElement.pause();
+  },
+  next: () => {
+    const { playerElement, queue } = get();
+    if (!playerElement || queue.length === 0) return;
+
+    const [next, ...updatedQueue] = queue;
+
+    if (!next) return;
+
+    playerElement.src = next.url;
+    set({ current: next, queue: updatedQueue, progress: 0 });
+    playerElement.load();
+    playerElement.play();
   },
   toggle: () => {
     const { playerElement, state, play, pause, current } = get();
@@ -92,7 +111,7 @@ export const usePlayer = create<Player>((set, get) => ({
   setVolume: (vol) => {
     const { playerElement } = get();
     if (!playerElement || vol > 1 || vol < 0) return;
-    playerElement.volume = vol;
+    playerElement.volume = Number(vol.toFixed(1));
     window.localStorage.setItem("player:volume", vol.toString());
   },
   mute: () => {
@@ -103,7 +122,7 @@ export const usePlayer = create<Player>((set, get) => ({
   },
   seek: (time) => {
     const { playerElement, current } = get();
-    if (!playerElement || !current || time > current.duration) return;
+    if (!playerElement || !current) return;
     playerElement.currentTime = time;
     set({ progress: time });
   },
@@ -129,7 +148,7 @@ export const usePlayer = create<Player>((set, get) => ({
     });
 
     // convert to s, cause progress is in s
-    set({ current: { ...song, duration: song.duration / 1000 }, progress: 0 });
+    set({ current: song, progress: 0 });
 
     try {
       await playerElement.play();

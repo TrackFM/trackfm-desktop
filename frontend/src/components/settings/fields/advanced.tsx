@@ -32,10 +32,17 @@ export function PlayerServerPortField() {
       <div className="space-y-1.25">
         <FieldLabel htmlFor="port">Player Server Port</FieldLabel>
         <FieldDescription>
-          Set the port on which the player server will listen on
+          Set the port on which the player server will listen on (0 for os
+          choosen)
         </FieldDescription>
       </div>
-      <Input id="port" type="number" className="w-fit" {...bindField} />
+      <Input
+        id="port"
+        type="number"
+        placeholder="0"
+        className="w-fit"
+        {...bindField}
+      />
     </Field>
   );
 }

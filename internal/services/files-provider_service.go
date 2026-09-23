@@ -279,7 +279,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 	if albumId != "" {
 		albumData, err := musicbrainz.GetAlbumData(albumId)
-		fmt.Println(err)
+
 		if err == nil {
 			for _, t := range albumData.Tracks {
 				track := t
@@ -299,25 +299,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				album.Tracks = append(album.Tracks, track)
 			}
 
-			albumImage500, err := coverartarchive.GetCoverArtUrl(albumId, "500")
-			if err == nil && albumImage500 != "" {
-				album.Images.ThumbnailUrl = albumImage500
-				if f.settings.settingsData.Metadata.CacheImages {
-					if err := coverartarchive.SaveImageToCache(albumImage500, f.settings.cacheDir, fmt.Sprintf("thumbnail-%s", albumId)); err == nil {
-						album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", albumId)
-					}
-				}
-			}
-
-			albumImage1200, err := coverartarchive.GetCoverArtUrl(albumId, "1200")
-			if err == nil && albumImage1200 != "" {
-				album.Images.CoverUrl = albumImage1200
-				if f.settings.settingsData.Metadata.CacheImages {
-					if err := coverartarchive.SaveImageToCache(albumImage1200, f.settings.cacheDir, fmt.Sprintf("cover-%s", albumId)); err == nil {
-						album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", albumId)
-					}
-				}
-			}
+			f.handlePicture(albumId, album, tags.Picture())
 
 			album.Id = albumId
 			album.Artists = albumData.Artists
@@ -369,25 +351,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				album.Tracks = append(album.Tracks, track)
 			}
 
-			albumImage500, err := coverartarchive.GetCoverArtUrl(searchedAlbumId, "500")
-			if err == nil && albumImage500 != "" {
-				album.Images.ThumbnailUrl = albumImage500
-				if f.settings.settingsData.Metadata.CacheImages {
-					if err := coverartarchive.SaveImageToCache(albumImage500, f.settings.cacheDir, fmt.Sprintf("thumbnail-%s", searchedAlbumId)); err == nil {
-						album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", searchedAlbumId)
-					}
-				}
-			}
-
-			albumImage1200, err := coverartarchive.GetCoverArtUrl(searchedAlbumId, "1200")
-			if err == nil && albumImage1200 != "" {
-				album.Images.CoverUrl = albumImage1200
-				if f.settings.settingsData.Metadata.CacheImages {
-					if err := coverartarchive.SaveImageToCache(albumImage1200, f.settings.cacheDir, fmt.Sprintf("cover-%s", searchedAlbumId)); err == nil {
-						album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", searchedAlbumId)
-					}
-				}
-			}
+			f.handlePicture(searchedAlbumId, album, tags.Picture())
 
 			album.Id = searchedAlbumId
 			album.Artists = albumData.Artists
@@ -403,17 +367,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 	album.Tracks = rawTracks
 
-	if tags.Picture() != nil && len(tags.Picture().Data) > 0 {
-		imgId := uuid.NewString()
-
-		if err := utils.ImgToFile(tags.Picture().Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("thumbnail-%s", imgId)), 500, 500); err == nil {
-			album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", imgId)
-		}
-
-		if err := utils.ImgToFile(tags.Picture().Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("cover-%s", imgId)), 1200, 1200); err == nil {
-			album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", imgId)
-		}
-	}
+	f.handlePicture("", album, tags.Picture())
 
 	return f.saveAlbumToDb(album)
 }
@@ -424,11 +378,9 @@ func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData) error {
 
 	id, err := db.UpsertAlbum(f.db, f.ctx, data)
 	if err != nil {
-		fmt.Println(err)
 		return err
 	}
 	if err := db.UpsertTracks(f.db, f.ctx, id, data.Tracks); err != nil {
-		fmt.Println(err)
 		return err
 	}
 
@@ -441,4 +393,48 @@ func (f *FilesProvider) GetAlbums() ([]generated.GetAlbumsRow, error) {
 
 func (f *FilesProvider) GetAlbumTracks(albumId int64) ([]generated.GetTracksFromAlbumRow, error) {
 	return f.db.GetTracksFromAlbum(f.ctx, albumId)
+}
+
+func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData, pictureData *tag.Picture) {
+
+	if pictureData != nil && len(pictureData.Data) > 0 {
+		imgId := uuid.NewString()
+		if mbzid != "" {
+			imgId = mbzid
+		}
+
+		if err := utils.ImgToFile(pictureData.Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("thumbnail-%s", imgId)), 500, 500); err == nil {
+			album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", imgId)
+		}
+
+		if err := utils.ImgToFile(pictureData.Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("cover-%s", imgId)), 1200, 1200); err == nil {
+			album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", imgId)
+		}
+	}
+
+	if mbzid != "" {
+		if album.Images.SavedThumbnailUrl == "" {
+			albumImage500, err := coverartarchive.GetCoverArtUrl(mbzid, "500")
+			if err == nil && albumImage500 != "" {
+				album.Images.ThumbnailUrl = albumImage500
+				if f.settings.settingsData.Metadata.CacheImages {
+					if err := coverartarchive.SaveImageToCache(albumImage500, f.settings.cacheDir, fmt.Sprintf("thumbnail-%s", mbzid)); err == nil {
+						album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", mbzid)
+					}
+				}
+			}
+		}
+
+		if album.Images.SavedCoverUrl == "" {
+			albumImage1200, err := coverartarchive.GetCoverArtUrl(mbzid, "1200")
+			if err == nil && albumImage1200 != "" {
+				album.Images.CoverUrl = albumImage1200
+				if f.settings.settingsData.Metadata.CacheImages {
+					if err := coverartarchive.SaveImageToCache(albumImage1200, f.settings.cacheDir, fmt.Sprintf("cover-%s", mbzid)); err == nil {
+						album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", mbzid)
+					}
+				}
+			}
+		}
+	}
 }

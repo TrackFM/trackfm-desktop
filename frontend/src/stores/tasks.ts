@@ -105,7 +105,7 @@ export const useTasks = create<TasksState>((set) => ({
             [groupId]: {
               ...group,
               running: group.running.filter((r) => r.id !== data.id),
-              errored: [...group.errored, data],
+              errored: [...group.errored, data].slice(-50),
             },
           },
         };

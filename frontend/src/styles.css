@@ -46,7 +46,7 @@
     --radius-4xl: calc(var(--radius) * 2.6);
     --radius-6xl: calc(var(--radius) * 3.4);
     
-    --panel-width: 14rem;
+    --panel-width: 16rem;
 }
 
 :root {

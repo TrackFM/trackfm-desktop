@@ -1,5 +1,6 @@
 import { Settings2 } from "lucide-react";
 import { ResetSettings } from "@services/internal/services/settingsservice";
+import { AddFolder } from "@services/internal/services/filesprovider";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -78,6 +79,15 @@ export default function SettingsDialog() {
 }
 
 function GeneralSettings() {
+  const handleLocalFolderSelect = () => {
+    AddFolder("1").catch((err: Error) => {
+      toast.add({
+        type: "error",
+        title: "Error",
+        description: err.message,
+      });
+    });
+  };
   return (
     <ScrollArea className="h-full">
       <div className="pr-3 space-y-5">
@@ -85,6 +95,8 @@ function GeneralSettings() {
         <div className="space-y-2">
           <PrimaryColorField />
         </div>
+
+        <Button onClick={handleLocalFolderSelect}>Select Music Folder</Button>
 
         <h3 className="text-xl font-semibold mb-2.5">Metadata</h3>
         <div className="space-y-2">

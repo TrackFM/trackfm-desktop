@@ -220,7 +220,6 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	}
 
 	url := buildUrl(pathElt, queries)
-	fmt.Println("get", url)
 
 	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url, -1)
 	if err != nil {
@@ -237,8 +236,11 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	for _, m := range data.Media {
 		albumData.TracksCount += m.TrackCount
 
-		for _, t := range m.Tracks {
-			trackNumber, _ := strconv.Atoi(t.Number)
+		for i, t := range m.Tracks {
+			trackNumber, err := strconv.Atoi(t.Number)
+			if err != nil {
+				trackNumber = i + 1
+			}
 
 			track := AlbumTrack{
 				Id: t.Recording.Id, Disc: m.Position, Number: trackNumber, Title: t.Recording.Title, Duration: t.Length,
@@ -284,11 +286,9 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 	}
 
 	url := buildUrl(pathElt, queries)
-	fmt.Println("search", url)
 
 	data, err := getDataFromMbz[MBZQueryResponse]("GET", url, -1)
 	if err != nil {
-		fmt.Println(err)
 		return "", "", err
 	}
 

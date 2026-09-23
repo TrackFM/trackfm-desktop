@@ -16,13 +16,15 @@ import { usePlayer } from "@/stores/player";
 import { formatTime } from "@/lib/utils";
 
 export default function PlayerControls() {
-  const { state, toggle, progress, song, seek } = usePlayer(
+  const { state, toggle, progress, song, next, seek, duration } = usePlayer(
     useShallow((state) => ({
       state: state.state,
       toggle: state.toggle,
       progress: state.progress,
       song: state.current,
+      duration: state.duration,
       seek: state.seek,
+      next: state.next,
     })),
   );
 
@@ -52,7 +54,7 @@ export default function PlayerControls() {
         >
           {state === "playing" ? <Pause fill="white" /> : <Play fill="white" />}
         </Button>
-        <Button size="icon-sm" variant="ghost" disabled={!state}>
+        <Button size="icon-sm" variant="ghost" disabled={!state} onClick={next}>
           <SkipForward fill="white" />
         </Button>
         <Button size="icon-sm" variant="ghost" disabled={!state}>
@@ -65,7 +67,7 @@ export default function PlayerControls() {
         </span>
         <Slider
           min={0}
-          max={song?.duration || 100}
+          max={duration || 100}
           step={0.1}
           value={sliderValue}
           onValueChange={(value) => setPreviewDuration(value as number)}
@@ -74,9 +76,10 @@ export default function PlayerControls() {
             setPreviewDuration(null);
           }}
           className="flex-1"
+          formatter={(value) => formatTime(value)}
         />
         <span className="text-xs opacity-70 w-10 text-left">
-          {song?.duration ? formatTime(song.duration) : "--:--"}
+          {duration ? formatTime(duration) : "--:--"}
         </span>
       </div>
     </div>

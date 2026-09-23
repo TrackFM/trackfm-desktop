@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"fmt"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/musicbrainz"
 )
@@ -13,7 +12,6 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 		return 0, err
 	}
 
-	fmt.Println("albiumImages", data.Images.SavedThumbnailUrl, data.Images.SavedCoverUrl)
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
 		Mbzid:          &data.Id,
 		Path:           data.Path,

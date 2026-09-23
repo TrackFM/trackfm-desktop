@@ -226,7 +226,6 @@ WHERE
     a.id = ?
 GROUP BY
     t.id
-ORDER BY t.disc_no, t.track_no
 `
 
 type GetTracksFromAlbumRow struct {

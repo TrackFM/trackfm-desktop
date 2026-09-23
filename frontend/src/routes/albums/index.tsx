@@ -13,14 +13,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import MusicPlaying from "@/components/music-playing";
+import { useScrollParent } from "@/hooks/use-scroll-parent";
 
 export const Route = createFileRoute("/albums/")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [scrollParent, setScrollParent] = useState<HTMLElement | null>(null);
+  const { containerRef, scrollParent } = useScrollParent();
 
   const {
     data: albums,
@@ -30,14 +30,6 @@ function RouteComponent() {
     queryKey: ["albums"],
     queryFn: GetAlbums,
   });
-
-  useEffect(() => {
-    const viewport = containerRef.current?.closest<HTMLElement>(
-      '[data-slot="scroll-area-viewport"]',
-    );
-
-    if (viewport) setScrollParent(viewport);
-  }, [albums]);
 
   return (
     <div ref={containerRef}>
@@ -78,11 +70,17 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
       params={{ albumId: album.id }}
     >
       <div className="relative aspect-square w-full">
-        <Image
-          src={thumbnailUrl}
-          alt={album.title}
-          className="rounded-md h-full"
-        />
+        {thumbnailUrl ? (
+          <Image
+            src={thumbnailUrl}
+            alt={album.title}
+            className="rounded-md h-full"
+          />
+        ) : (
+          <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
+            <Music2 className="opacity-70 size-1/6" />
+          </div>
+        )}
 
         {album.title === current?.album ? (
           <Button
