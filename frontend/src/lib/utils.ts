@@ -50,3 +50,13 @@ export async function getThumbnail(album: GetAlbumsRow) {
     ? `${playerUrl}/image/${album.saved_thumbnail}`
     : album.thumbnail_url;
 }
+
+export function shuffleArray<T>(items: Array<T>): Array<T> {
+  const length = items.length;
+  for (let i = length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j] as T, items[i] as T];
+  }
+
+  return items;
+}

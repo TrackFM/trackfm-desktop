@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { useHotkey } from "@tanstack/react-hotkeys";
+import type { RegisterableHotkey } from "@tanstack/react-hotkeys";
 import type { PropsWithChildren } from "react";
 import { usePanels } from "@/stores/panels";
 import { cn } from "@/lib/utils";
@@ -9,20 +11,22 @@ const TRANSITION_DURATION = 200;
 interface PanelProps extends PropsWithChildren {
   name: string;
   group?: string;
+  shortcut?: RegisterableHotkey;
   side: "left" | "right";
 }
 
 const PanelSwitchingContext = createContext(false);
 
-export function Panel({ name, side, group, children }: PanelProps) {
+export function Panel({ name, side, group, shortcut, children }: PanelProps) {
   const [removeStyle, setRemoveStyle] = useState(true);
   const switching = useContext(PanelSwitchingContext);
 
-  const { panels, registerPanel, unregisterPanel } = usePanels(
+  const { panels, registerPanel, unregisterPanel, togglePanel } = usePanels(
     useShallow((state) => ({
       panels: state.panels,
       registerPanel: state.registerPanel,
       unregisterPanel: state.unregisterPanel,
+      togglePanel: state.togglePanel,
     })),
   );
 
@@ -43,6 +47,10 @@ export function Panel({ name, side, group, children }: PanelProps) {
     const timeout = setTimeout(() => setRemoveStyle(true), duration);
     return () => clearTimeout(timeout);
   }, [panel, switching]);
+
+  useHotkey(shortcut ?? ",", () => togglePanel(name), {
+    enabled: Boolean(shortcut),
+  });
 
   return (
     <aside

@@ -438,3 +438,7 @@ func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData
 		}
 	}
 }
+
+func (f *FilesProvider) RevealTrackInExplorer(path string) error {
+	return f.app.Env.OpenFileManager(path, true)
+}

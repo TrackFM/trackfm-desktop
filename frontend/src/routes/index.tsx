@@ -30,7 +30,7 @@ function PageComponent() {
   }, []);
 
   return (
-    <AppContent className="flex flex-col">
+    <div className="flex flex-col">
       <h3 className="text-3xl font-bold">{greeter(session?.user.name)}</h3>
 
       <pre>{JSON.stringify(session, null, 2)}</pre>
@@ -39,6 +39,6 @@ function PageComponent() {
       {token}
       <br />
       {window.location.origin}
-    </AppContent>
+    </div>
   );
 }

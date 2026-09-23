@@ -5,11 +5,12 @@ import { Slider } from "../ui/slider";
 import { usePlayer } from "@/stores/player";
 
 export default function VolumeControls() {
-  const { mute, volume, setVolume } = usePlayer(
+  const { mute, volume, setVolume, muted } = usePlayer(
     useShallow((state) => ({
       mute: state.mute,
       volume: state.volume,
       setVolume: state.setVolume,
+      muted: state.muted,
     })),
   );
 
@@ -17,14 +18,20 @@ export default function VolumeControls() {
     <div className="flex justify-end">
       <div className="flex gap-1 items-center w-26">
         <Button variant="ghost" size="icon" onClick={mute}>
-          {volume == 0 ? <VolumeX /> : volume < 0.5 ? <Volume1 /> : <Volume2 />}
+          {volume == 0 || muted ? (
+            <VolumeX />
+          ) : volume < 0.5 ? (
+            <Volume1 />
+          ) : (
+            <Volume2 />
+          )}
         </Button>
         <Slider
           className="overscroll-contain"
           min={0}
           max={1}
           step={0.1}
-          value={[volume]}
+          value={[muted ? 0 : volume]}
           onValueChange={(value) => setVolume(value as number)}
           onWheel={(e) => {
             if (e.deltaY < 0) setVolume(volume + 0.1);

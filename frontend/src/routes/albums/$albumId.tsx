@@ -1,16 +1,39 @@
+import { stat } from "node:fs";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { useShallow } from "zustand/shallow";
-import { GetAlbumTracks } from "@services/internal/services/filesprovider";
-import { Music2, Play } from "lucide-react";
+import {
+  GetAlbumTracks,
+  RevealTrackInExplorer,
+} from "@services/internal/services/filesprovider";
+import {
+  ChevronLast,
+  CornerUpRight,
+  FolderOpen,
+  Music2,
+  Play,
+  PlayIcon,
+} from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
+import type { GetTracksFromAlbumRow } from "@services/db/generated";
+import type { ReactElement } from "react";
+import type { Song } from "@/stores/player";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
 import { cn, formatTime } from "@/lib/utils";
-import { Skeleton } from "@/components/ui/skeleton";
 import MusicPlaying from "@/components/music-playing";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { useLongPress } from "@/hooks/use-long-press";
 
 export const Route = createFileRoute("/albums/$albumId")({
   params: {
@@ -23,27 +46,43 @@ export const Route = createFileRoute("/albums/$albumId")({
 
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { playerServerUrl, devPlay, current, addToQueue } = usePlayer(
+  const { playerServerUrl, devPlay, current, addToQueue, state } = usePlayer(
     useShallow((state) => ({
       current: state.current,
       playerServerUrl: state.playerServerUrl,
       devPlay: state.devPlay,
       addToQueue: state.addToQueue,
+      state: state.state,
     })),
   );
 
-  const { data: tracks, isPending: tracksLoading } = useQuery({
+  const { data: tracks } = useQuery({
     queryFn: () => GetAlbumTracks(albumId),
     queryKey: [albumId, "tracks"],
   });
+
+  const shuffleNext = useLongPress(
+    () =>
+      addToQueue(
+        tracks?.map((t) => ({
+          album: t.album_title,
+          artist: t.track_artist_names,
+          name: t.track_title,
+          url: playerServerUrl + "/audio/" + t.track_id,
+          img: coverUrl,
+          duration: t.track_duration_ms,
+        })) as Array<Song>,
+        "next",
+        true,
+      ),
+    1000,
+  );
 
   const firstElt = tracks?.[0];
 
   const coverUrl = firstElt?.album_saved_cover
     ? `${playerServerUrl}/image/${firstElt.album_saved_cover}`
     : firstElt?.album_cover_url;
-
-  if (tracksLoading) return <AlbumSkeleton />;
 
   return (
     <>
@@ -89,9 +128,9 @@ function RouteComponent() {
                   )}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex gap-2">
                 <Button
-                  className="h-10 font-semibold px-12"
+                  className="h-10 font-semibold max-w-38 w-full"
                   onClick={() =>
                     addToQueue(
                       tracks.map((t) => ({
@@ -106,9 +145,20 @@ function RouteComponent() {
                     )
                   }
                 >
+                  <Play fill="white" stroke="white" />
                   Play
                 </Button>
-                <Button className="h-10 font-semibold px-12">Shuffle</Button>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  className="size-10"
+                  {...shuffleNext}
+                >
+                  <CornerUpRight />
+                </Button>
+                <Button size="icon" variant="outline" className="size-10">
+                  <ChevronLast />
+                </Button>
               </div>
             </div>
           </div>
@@ -127,42 +177,51 @@ function RouteComponent() {
           </div>
         </div>
       )}
-      <table className="w-full border-separate border-spacing-y-4">
+      <table className="w-full border-separate border-spacing-y-2">
         <tbody>
           {tracks?.map((t) => (
-            <tr
-              key={t.track_id}
-              className={cn(
-                "hover:cursor-pointer",
-                current?.name == t.track_title && "text-primary",
-              )}
-              onClick={() =>
-                devPlay({
-                  album: t.album_title,
-                  artist: t.album_artist_names.split(",").join(", "),
-                  img: coverUrl,
-                  name: t.track_title,
-                  duration: t.track_duration_ms,
-                  url: playerServerUrl + "/audio/" + t.track_id,
-                })
+            <SongContextMenu
+              track={t}
+              trigger={
+                <tr
+                  key={t.track_id}
+                  className={cn(
+                    "hover:cursor-pointer hover:bg-secondary data-popup-open:bg-secondary [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md [&>td]:px-2 [&>td]:py-2.5 transition-colors duration-200",
+                    current?.name == t.track_title && "text-primary",
+                  )}
+                  onClick={() =>
+                    devPlay({
+                      album: t.album_title,
+                      artist: t.album_artist_names.split(",").join(", "),
+                      img: coverUrl,
+                      name: t.track_title,
+                      duration: t.track_duration_ms,
+                      url: playerServerUrl + "/audio/" + t.track_id,
+                    })
+                  }
+                >
+                  <td className="font-mono w-12">
+                    {current?.name == t.track_title ? (
+                      state === "playing" ? (
+                        <MusicPlaying className="bg-primary" />
+                      ) : (
+                        <PlayIcon className="size-4 fill-primary stroke-primary" />
+                      )
+                    ) : (
+                      t.track_track_no
+                    )}
+                  </td>
+
+                  <td>{t.track_title}</td>
+
+                  <td>{t.album_artist_names.split(",").join(", ")}</td>
+
+                  <td className="text-right pr-4 whitespace-nowrap">
+                    {formatTime(t.track_duration_ms / 1000)}
+                  </td>
+                </tr>
               }
-            >
-              <td className="font-mono w-12">
-                {current?.name == t.track_title ? (
-                  <MusicPlaying className="bg-primary" />
-                ) : (
-                  t.track_track_no
-                )}
-              </td>
-
-              <td>{t.track_title}</td>
-
-              <td>{t.album_artist_names.split(",").join(", ")}</td>
-
-              <td className="text-right pr-4 whitespace-nowrap">
-                {formatTime(t.track_duration_ms / 1000)}
-              </td>
-            </tr>
+            />
           ))}
         </tbody>
       </table>
@@ -181,74 +240,39 @@ function RouteComponent() {
   );
 }
 
-function AlbumSkeleton() {
+interface SongContextMenuProps {
+  trigger: ReactElement;
+  track: GetTracksFromAlbumRow;
+}
+
+function SongContextMenu({ trigger, track }: SongContextMenuProps) {
+  const reavealInExplorer = async () =>
+    await RevealTrackInExplorer(track.track_path);
+
   return (
-    <>
-      {/* Hero */}
-      <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
-        {/* Background */}
-        <Skeleton className="h-100 rounded-none" />
-
-        {/* Desktop */}
-        <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
-          <div className="size-64 ml-3 shrink-0">
-            <Skeleton className="h-full w-full rounded-md" />
-          </div>
-
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col justify-end flex-1 gap-2">
-              <Skeleton className="h-12 w-80" />
-              <Skeleton className="h-8 w-56" />
-              <Skeleton className="h-5 w-72" />
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Skeleton className="h-10 w-32 rounded-md" />
-              <Skeleton className="h-10 w-32 rounded-md" />
-            </div>
-          </div>
-        </div>
-
-        {/* Mobile */}
-        <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
-          <Skeleton className="size-16 rounded-full" />
-
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-48" />
-            <Skeleton className="h-5 w-32" />
-          </div>
-        </div>
-      </div>
-
-      {/* Tracks */}
-      <table className="w-full border-separate border-spacing-y-4">
-        <tbody>
-          {Array.from({ length: 8 }).map((_, index) => (
-            <tr key={index}>
-              <td className="w-12">
-                <Skeleton className="h-5 w-5" />
-              </td>
-
-              <td>
-                <Skeleton className="h-5 w-52" />
-              </td>
-
-              <td>
-                <Skeleton className="h-5 w-36" />
-              </td>
-
-              <td className="text-right pr-4">
-                <Skeleton className="h-5 w-10 ml-auto" />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {/* Mobile metadata */}
-      <div className="flex justify-end @xl/app-content:hidden mt-2">
-        <Skeleton className="h-4 w-52" />
-      </div>
-    </>
+    <ContextMenu>
+      <ContextMenuTrigger render={trigger} />
+      <ContextMenuContent>
+        <ContextMenuGroup>
+          <ContextMenuItem>
+            <PlayIcon />
+            Play
+          </ContextMenuItem>
+          <ContextMenuItem>
+            <CornerUpRight /> Next
+          </ContextMenuItem>
+          <ContextMenuItem>
+            <ChevronLast /> Last
+          </ContextMenuItem>
+        </ContextMenuGroup>
+        <ContextMenuSeparator />
+        <ContextMenuGroup>
+          <ContextMenuLabel>Info</ContextMenuLabel>
+          <ContextMenuItem onClick={reavealInExplorer}>
+            <FolderOpen /> Reveal in file manager
+          </ContextMenuItem>
+        </ContextMenuGroup>
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }

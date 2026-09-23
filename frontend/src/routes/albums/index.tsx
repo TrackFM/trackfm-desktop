@@ -1,6 +1,6 @@
 import { GetAlbums } from "@services/internal/services/filesprovider";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { memo, useEffect, useRef, useState } from "react";
+import { memo } from "react";
 import { VirtuosoGrid } from "react-virtuoso";
 import { useQuery } from "@tanstack/react-query";
 import { Music2, Play } from "lucide-react";
@@ -8,7 +8,6 @@ import { format } from "date-fns";
 import { useShallow } from "zustand/shallow";
 import type { GetAlbumsRow } from "@services/db/generated";
 import Image from "@/components/ui/image";
-import { getThumbnail } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";

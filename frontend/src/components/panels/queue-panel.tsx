@@ -1,7 +1,7 @@
 import { useShallow } from "zustand/shallow";
-import React, { useEffect, useRef, useState } from "react";
-import { Virtuoso, VirtuosoGrid } from "react-virtuoso";
-import { ListMusic } from "lucide-react";
+import { Virtuoso } from "react-virtuoso";
+import { PlayIcon } from "lucide-react";
+import React, { Fragment } from "react";
 import Image from "../ui/image";
 import { Panel } from "../ui/panel";
 import { ScrollArea } from "../ui/scroll-area";
@@ -24,14 +24,10 @@ export default function QueuePanel() {
   );
 
   return (
-    <Panel side="right" group="right" name="queue">
+    <Panel side="right" group="right" name="queue" shortcut="Control+Q">
       <div className="flex flex-1 min-h-0 flex-col gap-4">
-        <h1>Queue</h1>
-        {current && (
-          <>
-            <QueueEntry song={current} pos={<MusicPlaying />} /> <Separator />
-          </>
-        )}
+        <h1 className="text-lg font-semibold">Queue</h1>
+        {current && <CurrentSong song={current} />}
         <div className="flex justify-between items-center">
           <span className="text-sm">Next ({queue.length})</span>
           <Button
@@ -57,9 +53,9 @@ interface QueueListProps {
 }
 
 function QueueList({ songs }: QueueListProps) {
-  const { containerRef, scrollParent } = useScrollParent();
+  const { containerRef, scrollParent } = useScrollParent([songs.length]);
 
-  return (
+  return songs.length > 0 ? (
     <div ref={containerRef}>
       {scrollParent && (
         <Virtuoso
@@ -78,6 +74,10 @@ function QueueList({ songs }: QueueListProps) {
         />
       )}
     </div>
+  ) : (
+    <div className="text-sm opacity-70 flex flex-col h-full text-center justify-center">
+      No Queued Songs
+    </div>
   );
 }
 
@@ -87,14 +87,13 @@ interface QueueEntryProps {
 }
 
 function QueueEntry({ song, pos }: QueueEntryProps) {
-  console.log(song.duration);
   return (
-    <div key={song.url} className="flex gap-2 items-center">
+    <div className="flex gap-2 items-center">
       <span className="font-mono flex justify-center w-10 tabular-nums">
         {pos}
       </span>
       <Image src={song.img as string} alt="" className="size-12 shrink-0" />
-      <div className="flex justify-between items-center w-full min-w-0 gap-3">
+      <div className="flex justify-between items-center w-full min-w-0 gap-4">
         <div className="min-w-0 flex-1 space-y-px">
           <h4 className="truncate">{song.name}</h4>
           <p className="truncate text-xs opacity-70">{song.artist}</p>
@@ -105,5 +104,25 @@ function QueueEntry({ song, pos }: QueueEntryProps) {
         </span>
       </div>
     </div>
+  );
+}
+
+function CurrentSong({ song }: { song: Song }) {
+  const state = usePlayer((state) => state.state);
+
+  return (
+    <>
+      <QueueEntry
+        song={song}
+        pos={
+          state === "playing" ? (
+            <MusicPlaying />
+          ) : (
+            <PlayIcon className="size-3.5" fill="white" stroke="white" />
+          )
+        }
+      />
+      <Separator />
+    </>
   );
 }

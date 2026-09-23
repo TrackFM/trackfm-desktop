@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-export function useScrollParent() {
+export function useScrollParent(deps: Array<any> = []) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollParent, setScrollParent] = useState<HTMLElement | null>(null);
 
@@ -10,7 +10,7 @@ export function useScrollParent() {
     );
 
     if (viewport) setScrollParent(viewport);
-  }, []);
+  }, deps);
 
   return { containerRef, scrollParent };
 }

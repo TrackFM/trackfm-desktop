@@ -1,5 +1,6 @@
 import { GetUrl } from "@services/internal/services/player";
 import { create } from "zustand";
+import { shuffleArray } from "@/lib/utils";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
 
@@ -21,6 +22,7 @@ interface Player {
   duration?: number;
   progress?: number;
   volume: number;
+  muted?: boolean;
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
   play: () => void;
@@ -30,12 +32,15 @@ interface Player {
   clear: () => void;
   current?: Song;
   queue: Array<Song>;
-  addToQueue: (songs: Array<Song>, pos: "next" | "last") => void;
+  addToQueue: (
+    songs: Array<Song>,
+    pos: "next" | "last",
+    shuffle?: boolean,
+  ) => void;
   clearQueue: () => void;
   setVolume: (target: number) => void;
   mute: () => void;
   seek: (time: number) => void;
-
   devPlay: (song: Song) => void;
 }
 
@@ -100,12 +105,17 @@ export const usePlayer = create<Player>((set, get) => ({
     stop();
     set({ current: undefined });
   },
-  addToQueue: (songs, pos) => {
-    const { queue } = get();
+  addToQueue: (songs, pos, shuffle = false) => {
+    const { queue, current, next } = get();
+
+    const toAdd = shuffle ? shuffleArray(songs) : songs;
+
     if (queue.length !== 0) {
-      if (pos === "next") set({ queue: [...songs, ...queue] });
-      else set({ queue: [...queue, ...songs] });
-    } else set({ queue: songs });
+      if (pos === "next") set({ queue: [...toAdd, ...queue] });
+      else set({ queue: [...queue, ...toAdd] });
+    } else set({ queue: toAdd });
+
+    if (!current) next();
   },
   clearQueue: () => set({ queue: [] }),
   setVolume: (vol) => {
@@ -119,6 +129,8 @@ export const usePlayer = create<Player>((set, get) => ({
     if (!playerElement) return;
 
     playerElement.muted = !playerElement.muted;
+    console.log(playerElement.muted);
+    set({ muted: playerElement.muted });
   },
   seek: (time) => {
     const { playerElement, current } = get();

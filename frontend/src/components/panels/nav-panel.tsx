@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { GalleryVerticalEnd, Home, Settings2, UsersRound } from "lucide-react";
+import { GalleryVerticalEnd, Home, UsersRound } from "lucide-react";
 import AppSearch from "../app-search";
 import { Button } from "../ui/button";
 import { Panel } from "../ui/panel";
@@ -7,7 +7,7 @@ import UserProfile from "../auth/user-profile";
 
 export default function NavPanel() {
   return (
-    <Panel name="nav" side="left">
+    <Panel name="nav" side="left" shortcut="Control+F">
       <div className="flex h-full min-h-0 flex-col gap-6">
         <AppSearch />
         <div className="min-h-0 flex-1 overflow-y-scroll space-y-4">

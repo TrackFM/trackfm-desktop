@@ -13,14 +13,19 @@ import { ButtonGroup } from "../ui/button-group";
 import SettingsDialog from "../settings/settings-dialog";
 import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
+import { usePlayer } from "@/stores/player";
+import { cn } from "@/lib/utils";
 
 export default function Header() {
   const router = useRouter();
   const togglePanel = usePanels((state) => state.togglePanel);
   const tasks = useTasks((state) => state.tasks);
+  const queue = usePlayer((state) => state.queue);
+
   const isTaskRunning = Object.keys(tasks).some(
     (k) => (tasks[k]?.running.length ?? 0) > 0,
   );
+  const isQueued = queue.length > 0;
 
   return (
     <div className="absolute top-3 left-3 right-3 pointer-events-auto flex justify-between z-10">
@@ -63,9 +68,7 @@ export default function Header() {
             onClick={() => togglePanel("tasks")}
           >
             <ListClock />
-            {isTaskRunning && (
-              <span className="size-3 z-10 rounded-full bg-primary absolute -top-1 -left-1 border border-input" />
-            )}
+            {isTaskRunning && <Indicator />}
           </Button>
           <Button variant="outline" size="icon">
             <MessageSquareQuote />
@@ -73,13 +76,29 @@ export default function Header() {
           <Button
             variant="outline"
             size="icon"
-            className="backdrop-blur-lg"
+            className="relative"
             onClick={() => togglePanel("queue")}
           >
             <List />
+            {isQueued && <Indicator side="right"/>}
           </Button>
         </ButtonGroup>
       </div>
     </div>
+  );
+}
+
+interface IndicatorProps {
+  side?: "left" | "right";
+}
+
+function Indicator({ side = "left" }: IndicatorProps) {
+  return (
+    <span
+      className={cn(
+        "size-3 z-10 rounded-full bg-primary absolute -top-1 border border-input",
+        side === "left" ? "-left-1" : "-right-1",
+      )}
+    />
   );
 }
