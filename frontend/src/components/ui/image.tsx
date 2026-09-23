@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "./skeleton";
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,9 @@ interface ImageProps {
 export default function Image({ src, alt, className }: ImageProps) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
+
+  const img = imgRef.current;
+  console.log(img?.naturalWidth, img?.naturalHeight);
 
   return (
     <div className={cn("relative", className)}>

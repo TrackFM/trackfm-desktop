@@ -5,6 +5,7 @@ import { VirtuosoGrid } from "react-virtuoso";
 import { useQuery } from "@tanstack/react-query";
 import { Music2, Play } from "lucide-react";
 import { format } from "date-fns";
+import { useShallow } from "zustand/shallow";
 import type { GetAlbumsRow } from "@services/db/generated";
 import Image from "@/components/ui/image";
 import { getThumbnail } from "@/lib/utils";
@@ -59,12 +60,16 @@ function RouteComponent() {
 }
 
 const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
-  const current = usePlayer((state) => state.current);
+  const { current, playerServerUrl } = usePlayer(
+    useShallow((state) => ({
+      current: state.current,
+      playerServerUrl: state.playerServerUrl,
+    })),
+  );
 
-  const { data: thumbnail, isPending } = useQuery({
-    queryKey: ["album-thumbnail", album.id],
-    queryFn: () => getThumbnail(album),
-  });
+  const thumbnailUrl = album.saved_thumbnail
+    ? `${playerServerUrl}/image/${album.saved_thumbnail}`
+    : album.thumbnail_url;
 
   return (
     <Link
@@ -73,19 +78,11 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
       params={{ albumId: album.id }}
     >
       <div className="relative aspect-square w-full">
-        {thumbnail ? (
-          <Image
-            src={thumbnail}
-            alt={album.title}
-            className="rounded-md h-full"
-          />
-        ) : isPending ? (
-          <Skeleton className="h-full" />
-        ) : (
-          <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
-            <Music2 className="opacity-70 size-1/6" />
-          </div>
-        )}
+        <Image
+          src={thumbnailUrl}
+          alt={album.title}
+          className="rounded-md h-full"
+        />
 
         {album.title === current?.album ? (
           <Button

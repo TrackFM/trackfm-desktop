@@ -217,16 +217,11 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 		}
 
 		if album == nil {
-			imageUri := utils.BuildDataURL(tags.Picture())
-
 			album = &musicbrainz.AlbumData{
 				Path:        path,
 				TracksCount: len(audioFiles),
 				Name:        tags.Album(),
-				Images: &musicbrainz.ImageData{
-					ThumbnailUrl: imageUri,
-					CoverUrl:     imageUri,
-				},
+				Images:      &musicbrainz.ImageData{},
 			}
 
 			for _, a := range utils.ParseAlbumArtists(tags.AlbumArtist(), separator) {
@@ -407,6 +402,19 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	}
 
 	album.Tracks = rawTracks
+
+	if tags.Picture() != nil && len(tags.Picture().Data) > 0 {
+		imgId := uuid.NewString()
+
+		if err := utils.ImgToFile(tags.Picture().Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("thumbnail-%s", imgId)), 500, 500); err == nil {
+			album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", imgId)
+		}
+
+		if err := utils.ImgToFile(tags.Picture().Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("cover-%s", imgId)), 1200, 1200); err == nil {
+			album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", imgId)
+		}
+	}
+
 	return f.saveAlbumToDb(album)
 }
 

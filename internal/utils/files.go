@@ -1,12 +1,17 @@
 package utils
 
 import (
+	"bytes"
+	"image"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/disintegration/imaging"
 )
 
 // 0 they are the same, 1 path is child of root, -1 path is parent of root, 2 unrelated
@@ -36,9 +41,6 @@ var aufioFilesExt = map[string]bool{
 	".opus": true,
 	".wav":  true,
 	".aac":  true,
-	".wma":  true,
-	".alac": true,
-	".aiff": true,
 }
 
 func IsAudioFile(fileName string) bool {
@@ -55,4 +57,21 @@ func SortAudioFiles(files []fs.DirEntry) {
 
 		return na - nb
 	})
+}
+
+func ImgToFile(data []byte, filePath string, width, height int) error {
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+
+	resized := imaging.Resize(img, width, height, imaging.Lanczos)
+
+	out, err := os.Create(filePath)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	return imaging.Encode(out, resized, imaging.JPEG, imaging.JPEGQuality(85))
 }

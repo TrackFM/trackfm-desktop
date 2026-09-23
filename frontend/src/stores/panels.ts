@@ -8,27 +8,35 @@ type PanelState = {
 interface Panels {
   panels: Partial<Record<string, PanelState>>;
   registerPanel: (key: string, group?: string) => void;
+  unregisterPanel: (key: string) => void;
   togglePanel: (key: string) => void;
 }
 
 export const usePanels = create<Panels>((set) => ({
   panels: {},
-  registerPanel: (key, group) => {
-    const open = window.localStorage.getItem(
-      `panel:${key}:${group ?? "ungrouped"}`,
-    );
-    const isOpen = open === "true";
+  registerPanel: (key, group) =>
+    set((prev) => {
+      if (prev.panels[key]) return prev;
 
-    set((prev) => ({
-      panels: {
-        ...prev.panels,
-        [key]: prev.panels[key] ?? {
-          group,
-          open: isOpen,
+      const stored = window.localStorage.getItem(
+        `panel:${key}:${group ?? "ungrouped"}`,
+      );
+      const isOpen = stored === "true";
+
+      return {
+        panels: {
+          ...prev.panels,
+          [key]: { group, open: isOpen },
         },
-      },
-    }));
-  },
+      };
+    }),
+  unregisterPanel: (key) =>
+    set((prev) => {
+      if (!(key in prev.panels)) return prev;
+      const { [key]: _removed, ...rest } = prev.panels;
+      return { panels: rest };
+    }),
+
   togglePanel: (key) =>
     set((prev) => {
       const currentPanel = prev.panels[key];
@@ -49,11 +57,8 @@ export const usePanels = create<Panels>((set) => ({
             return [k, { ...val, open: nextState }];
           }
 
-          if (group && val.group === group && nextState) {
-            window.localStorage.setItem(
-              `panel:${k}:${group}`,
-              false.toString(),
-            );
+          if (group && val.group === group && nextState && val.open) {
+            window.localStorage.setItem(`panel:${k}:${group}`, "false");
             return [k, { ...val, open: false }];
           }
 

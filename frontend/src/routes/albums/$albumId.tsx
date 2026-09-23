@@ -31,28 +31,18 @@ function RouteComponent() {
     })),
   );
 
-  const { data: tracks } = useQuery({
+  const { data: tracks, isPending: tracksLoading } = useQuery({
     queryFn: () => GetAlbumTracks(albumId),
     queryKey: [albumId, "tracks"],
   });
 
   const firstElt = tracks?.[0];
 
-  const { data: imgUrl, isPending } = useQuery({
-    queryFn: () =>
-      getCover({
-        cover_url: firstElt!.album_cover_url,
-        saved_cover: firstElt!.album_saved_cover,
-      } as GetAlbumsRow),
-    queryKey: [
-      albumId,
-      "tracks",
-      "cover",
-      firstElt?.album_cover_url,
-      firstElt?.album_saved_cover,
-    ],
-    enabled: !!firstElt,
-  });
+  const coverUrl = firstElt?.album_saved_cover
+    ? `${playerServerUrl}/image/${firstElt.album_saved_cover}`
+    : firstElt?.album_cover_url;
+
+  if (tracksLoading) return <AlbumSkeleton />;
 
   return (
     <>
@@ -60,18 +50,16 @@ function RouteComponent() {
         <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
           <div
             className="bg-cover bg-position-[center_15%] border h-100 @xl/app-content:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)]"
-            style={{ backgroundImage: `url(${imgUrl})` }}
+            style={{ backgroundImage: `url(${coverUrl})` }}
           />
           <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
             <div className="size-64 ml-3 shrink-0">
-              {imgUrl ? (
+              {coverUrl ? (
                 <Image
-                  src={imgUrl}
+                  src={coverUrl}
                   alt={firstElt.album_title}
                   className="rounded-md h-full"
                 />
-              ) : isPending ? (
-                <Skeleton className="h-full" />
               ) : (
                 <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
                   <Music2 className="opacity-70 size-1/6" />
@@ -135,7 +123,7 @@ function RouteComponent() {
                   album: t.album_title,
                   artist: t.album_artist_names.split(",").join(", "),
                   duration: t.track_duration_ms,
-                  img: imgUrl,
+                  img: coverUrl,
                   name: t.track_title,
                   url: playerServerUrl + "/audio/" + t.track_id,
                 })
@@ -171,6 +159,78 @@ function RouteComponent() {
           )}
         </p>
       )}
+    </>
+  );
+}
+
+function AlbumSkeleton() {
+  return (
+    <>
+      {/* Hero */}
+      <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
+        {/* Background */}
+        <Skeleton className="h-100 rounded-none" />
+
+        {/* Desktop */}
+        <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
+          <div className="size-64 ml-3 shrink-0">
+            <Skeleton className="h-full w-full rounded-md" />
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-col justify-end flex-1 gap-2">
+              <Skeleton className="h-12 w-80" />
+              <Skeleton className="h-8 w-56" />
+              <Skeleton className="h-5 w-72" />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-10 w-32 rounded-md" />
+              <Skeleton className="h-10 w-32 rounded-md" />
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile */}
+        <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
+          <Skeleton className="size-16 rounded-full" />
+
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-48" />
+            <Skeleton className="h-5 w-32" />
+          </div>
+        </div>
+      </div>
+
+      {/* Tracks */}
+      <table className="w-full border-separate border-spacing-y-4">
+        <tbody>
+          {Array.from({ length: 8 }).map((_, index) => (
+            <tr key={index}>
+              <td className="w-12">
+                <Skeleton className="h-5 w-5" />
+              </td>
+
+              <td>
+                <Skeleton className="h-5 w-52" />
+              </td>
+
+              <td>
+                <Skeleton className="h-5 w-36" />
+              </td>
+
+              <td className="text-right pr-4">
+                <Skeleton className="h-5 w-10 ml-auto" />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      {/* Mobile metadata */}
+      <div className="flex justify-end @xl/app-content:hidden mt-2">
+        <Skeleton className="h-4 w-52" />
+      </div>
     </>
   );
 }

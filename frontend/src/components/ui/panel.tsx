@@ -18,16 +18,20 @@ export function Panel({ name, side, group, children }: PanelProps) {
   const [removeStyle, setRemoveStyle] = useState(true);
   const switching = useContext(PanelSwitchingContext);
 
-  const { panels, registerPanel } = usePanels(
+  const { panels, registerPanel, unregisterPanel } = usePanels(
     useShallow((state) => ({
       panels: state.panels,
       registerPanel: state.registerPanel,
+      unregisterPanel: state.unregisterPanel,
     })),
   );
 
   const panel = panels[name];
 
-  useEffect(() => registerPanel(name, group), [name, group]);
+  useEffect(() => {
+    registerPanel(name, group);
+    return () => unregisterPanel(name);
+  }, [name, group]);
 
   useEffect(() => {
     if (panel?.open) {
