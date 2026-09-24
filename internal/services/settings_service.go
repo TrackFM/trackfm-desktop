@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"trackfm/internal/lib/player"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -12,20 +13,12 @@ func RegisterSettingsEvents() {
 	application.RegisterEvent[SettingsData]("settings:updated")
 }
 
-type Provider string
-
-const (
-	jellyfin Provider = "jellyfin"
-	// navidrome Provider = "navidrome"
-	files Provider = "files"
-)
-
 type MusicSource struct {
-	Provider   Provider `json:"provider"`
-	Name       string   `json:"name"`
-	Url        string   `json:"url,omitempty"`
-	Username   string   `json:"username,omitempty"`
-	KeyringKey string   `json:"keyrinKey,omitempty"`
+	Provider   player.Provider `json:"provider"`
+	Name       string          `json:"name"`
+	Url        string          `json:"url,omitempty"`
+	Username   string          `json:"username,omitempty"`
+	KeyringKey string          `json:"keyrinKey,omitempty"`
 }
 
 type PlayerSettings struct {

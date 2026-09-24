@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"trackfm/db/generated"
+	playerLib "trackfm/internal/lib/player"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -131,4 +132,29 @@ func (p *Player) imageHandler() http.HandlerFunc {
 		w.Header().Set("Cache-Control", "no-store")
 		http.ServeContent(w, r, imagePath, stat.ModTime(), f)
 	}
+}
+
+func (p *Player) GetAlbums() []playerLib.Album {
+	data, err := p.db.GetAlbums(p.ctx)
+	if err != nil {
+		return []playerLib.Album{}
+	}
+
+	albums := make([]playerLib.Album, 0, len(data))
+
+	for _, a := range data {
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), a))
+	}
+
+	return albums
+}
+
+// this will return from every sources to the normalize player album type
+func (p *Player) GetAlbum(albumId int64) playerLib.Album {
+	data, err := p.db.GetAlbumById(p.ctx, albumId)
+	if err != nil {
+		return playerLib.Album{}
+	}
+
+	return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
 }

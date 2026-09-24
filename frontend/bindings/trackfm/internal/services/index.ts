@@ -14,10 +14,6 @@ export {
     SettingsService
 };
 
-export {
-    Provider
-} from "./models.js";
-
 export type {
     FolderScanErrorEventData,
     GroupEventData,

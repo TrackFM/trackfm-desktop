@@ -5,6 +5,21 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as player$0 from "../lib/player/models.js";
+
+/**
+ * this will return from every sources to the normalize player album type
+ */
+export function GetAlbum(albumId: number): $CancellablePromise<player$0.Album> {
+    return $Call.ByID(680270648, albumId);
+}
+
+export function GetAlbums(): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(529463057);
+}
+
 export function GetUrl(): $CancellablePromise<string> {
     return $Call.ByID(1898399474);
 }

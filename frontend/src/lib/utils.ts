@@ -4,6 +4,7 @@ import { getHours, intervalToDuration } from "date-fns";
 import { GetUrl } from "@services/internal/services/player";
 import type { GetAlbumsRow } from "@services/db/generated";
 import type { ClassValue } from "clsx";
+import { usePlayer } from "@/stores/player";
 
 export function cn(...inputs: Array<ClassValue>) {
   return twMerge(clsx(inputs));
@@ -59,4 +60,10 @@ export function shuffleArray<T>(items: Array<T>): Array<T> {
   }
 
   return items;
+}
+
+export function buildImageUrl(saved: string, fallback: string) {
+  const playerServerUrl = usePlayer((state) => state.playerServerUrl);
+
+  return saved ? `${playerServerUrl}/image/${saved}` : fallback;
 }

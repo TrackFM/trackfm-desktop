@@ -11,10 +11,11 @@ import (
 type Querier interface {
 	AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error
 	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
+	GetAlbumById(ctx context.Context, id int64) (GetAlbumByIdRow, error)
 	GetAlbums(ctx context.Context) ([]GetAlbumsRow, error)
 	GetArtists(ctx context.Context) ([]Artist, error)
 	GetTrackById(ctx context.Context, id int64) (Track, error)
-	GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracksFromAlbumRow, error)
+	SearchItems(ctx context.Context, query string) ([]SearchIndex, error)
 	UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error)
 	UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int64, error)
 	UpsertTrack(ctx context.Context, arg UpsertTrackParams) (int64, error)

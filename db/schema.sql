@@ -17,7 +17,6 @@ CREATE TABLE IF NOT EXISTS albums (
     released_date TEXT DEFAULT NULL
 );
 
--- TODO make mbzid null by default for track not matched
 CREATE TABLE IF NOT EXISTS tracks (
     id INTEGER PRIMARY KEY,
     mbzid TEXT DEFAULT NULL,
@@ -48,3 +47,243 @@ CREATE INDEX IF NOT EXISTS idx_tracks_album ON tracks (album_id);
 CREATE INDEX IF NOT EXISTS idx_track_artists_artist ON track_artists (artist_id);
 
 CREATE INDEX IF NOT EXISTS idx_album_artists_artist ON album_artists (artist_id);
+
+CREATE VIRTUAL TABLE IF NOT EXISTS search_index USING fts5 (
+    item_type UNINDEXED,
+    item_id UNINDEXED,
+    title,
+    image_url UNINDEXED,
+    artist_names UNINDEXED,
+    tokenize = 'unicode61'
+);
+
+CREATE TRIGGER IF NOT EXISTS trg_artists_fts_insert
+AFTER INSERT ON artists
+BEGIN
+    INSERT INTO search_index (
+        item_type,
+        item_id,
+        title,
+        image_url,
+        artist_names
+    )
+    VALUES (
+        'artist',
+        new.id,
+        new.name,
+        new.image_url,
+        new.name
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_artists_fts_update
+AFTER UPDATE OF name, image_url ON artists
+BEGIN
+    UPDATE search_index
+    SET
+        title = new.name,
+        image_url = new.image_url,
+        artist_names = new.name
+    WHERE item_type = 'artist'
+      AND item_id = new.id;
+
+    UPDATE search_index
+    SET artist_names = (
+        SELECT COALESCE(GROUP_CONCAT(a.name, ', '), 'Unknown Artist')
+        FROM album_artists aa
+        JOIN artists a ON a.id = aa.artist_id
+        WHERE aa.album_id = search_index.item_id
+    )
+    WHERE item_type = 'album'
+      AND item_id IN (
+          SELECT album_id
+          FROM album_artists
+          WHERE artist_id = new.id
+      );
+
+    UPDATE search_index
+    SET artist_names = (
+        SELECT COALESCE(GROUP_CONCAT(a.name, ', '), 'Unknown Artist')
+        FROM track_artists ta
+        JOIN artists a ON a.id = ta.artist_id
+        WHERE ta.track_id = search_index.item_id
+    )
+    WHERE item_type = 'track'
+      AND item_id IN (
+          SELECT track_id
+          FROM track_artists
+          WHERE artist_id = new.id
+      );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_artists_fts_delete
+AFTER DELETE ON artists
+BEGIN
+    DELETE FROM search_index
+    WHERE item_type = 'artist'
+      AND item_id = old.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_albums_fts_insert
+AFTER INSERT ON albums
+BEGIN
+    INSERT INTO search_index (
+        item_type,
+        item_id,
+        title,
+        image_url,
+        artist_names
+    )
+    VALUES (
+        'album',
+        new.id,
+        new.title,
+        COALESCE(new.saved_thumbnail, new.thumbnail_url),
+        'Unknown Artist'
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_albums_fts_update
+AFTER UPDATE OF title, thumbnail_url, saved_thumbnail ON albums
+BEGIN
+    UPDATE search_index
+    SET
+        title = new.title,
+        image_url = COALESCE(new.saved_thumbnail, new.thumbnail_url)
+    WHERE item_type = 'album'
+      AND item_id = new.id;
+
+    UPDATE search_index
+    SET
+        image_url = COALESCE(new.saved_thumbnail, new.thumbnail_url)
+    WHERE item_type = 'track'
+      AND item_id IN (
+          SELECT id
+          FROM tracks
+          WHERE album_id = new.id
+      );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_albums_fts_delete
+AFTER DELETE ON albums
+BEGIN
+    DELETE FROM search_index
+    WHERE item_type = 'album'
+      AND item_id = old.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_tracks_fts_insert
+AFTER INSERT ON tracks
+BEGIN
+    INSERT INTO search_index (
+        item_type,
+        item_id,
+        title,
+        image_url,
+        artist_names
+    )
+    VALUES (
+        'track',
+        new.id,
+        new.title,
+        COALESCE(
+            (
+                SELECT COALESCE(saved_thumbnail, thumbnail_url)
+                FROM albums
+                WHERE id = new.album_id
+            ),
+            '/album/default.png'
+        ),
+        COALESCE(
+            (
+                SELECT GROUP_CONCAT(a.name, ', ')
+                FROM track_artists ta
+                JOIN artists a ON a.id = ta.artist_id
+                WHERE ta.track_id = new.id
+            ),
+            'Unknown Artist'
+        )
+    );
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_tracks_fts_update
+AFTER UPDATE OF title, album_id ON tracks
+BEGIN
+    UPDATE search_index
+    SET
+        title = new.title,
+        image_url = COALESCE(
+            (
+                SELECT COALESCE(saved_thumbnail, thumbnail_url)
+                FROM albums
+                WHERE id = new.album_id
+            ),
+            '/album/default.png'
+        )
+    WHERE item_type = 'track'
+      AND item_id = new.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_tracks_fts_delete
+AFTER DELETE ON tracks
+BEGIN
+    DELETE FROM search_index
+    WHERE item_type = 'track'
+      AND item_id = old.id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_album_artists_fts_sync
+AFTER INSERT ON album_artists
+BEGIN
+    UPDATE search_index
+    SET artist_names = (
+        SELECT COALESCE(GROUP_CONCAT(a.name, ', '), 'Unknown Artist')
+        FROM album_artists aa
+        JOIN artists a ON a.id = aa.artist_id
+        WHERE aa.album_id = new.album_id
+    )
+    WHERE item_type = 'album'
+      AND item_id = new.album_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_album_artists_fts_delete
+AFTER DELETE ON album_artists
+BEGIN
+    UPDATE search_index
+    SET artist_names = (
+        SELECT COALESCE(GROUP_CONCAT(a.name, ', '), 'Unknown Artist')
+        FROM album_artists aa
+        JOIN artists a ON a.id = aa.artist_id
+        WHERE aa.album_id = old.album_id
+    )
+    WHERE item_type = 'album'
+      AND item_id = old.album_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_track_artists_fts_sync
+AFTER INSERT ON track_artists
+BEGIN
+    UPDATE search_index
+    SET artist_names = (
+        SELECT COALESCE(GROUP_CONCAT(a.name, ', '), 'Unknown Artist')
+        FROM track_artists ta
+        JOIN artists a ON a.id = ta.artist_id
+        WHERE ta.track_id = new.track_id
+    )
+    WHERE item_type = 'track'
+      AND item_id = new.track_id;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_track_artists_fts_delete
+AFTER DELETE ON track_artists
+BEGIN
+    UPDATE search_index
+    SET artist_names = (
+        SELECT COALESCE(GROUP_CONCAT(a.name, ', '), 'Unknown Artist')
+        FROM track_artists ta
+        JOIN artists a ON a.id = ta.artist_id
+        WHERE ta.track_id = old.track_id
+    )
+    WHERE item_type = 'track'
+      AND item_id = old.track_id;
+END;

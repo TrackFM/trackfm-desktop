@@ -43,20 +43,99 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 	return err
 }
 
+const getAlbumById = `-- name: GetAlbumById :one
+SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, CAST(
+        COALESCE(
+            (
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM album_artists aa
+                    JOIN artists ar ON ar.id = aa.artist_id
+                WHERE
+                    aa.album_id = a.id
+            ), '[]'
+        ) AS TEXT
+    ) AS artists, CAST(
+        COALESCE(
+            (
+                SELECT json_group_array(
+                        json_object(
+                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'artists', (
+                                SELECT COALESCE(
+                                        json_group_array(
+                                            json_object(
+                                                'id', ar2.id, 'name', ar2.name
+                                            )
+                                        ), '[]'
+                                    )
+                                FROM track_artists ta
+                                    JOIN artists ar2 ON ar2.id = ta.artist_id
+                                WHERE
+                                    ta.track_id = t.id
+                            )
+                        )
+                    )
+                FROM tracks t
+                WHERE
+                    t.album_id = a.id
+                ORDER BY t.disc_no, t.track_no
+            ), '[]'
+        ) AS TEXT
+    ) AS tracks
+FROM albums a
+WHERE
+    a.id = ?
+`
+
+type GetAlbumByIdRow struct {
+	ID             int64   `json:"id"`
+	Mbzid          *string `json:"mbzid"`
+	Path           string  `json:"path"`
+	Title          string  `json:"title"`
+	ThumbnailUrl   string  `json:"thumbnail_url"`
+	CoverUrl       string  `json:"cover_url"`
+	SavedThumbnail *string `json:"saved_thumbnail"`
+	SavedCover     *string `json:"saved_cover"`
+	ReleasedDate   *string `json:"released_date"`
+	Artists        string  `json:"artists"`
+	Tracks         string  `json:"tracks"`
+}
+
+func (q *Queries) GetAlbumById(ctx context.Context, id int64) (GetAlbumByIdRow, error) {
+	row := q.db.QueryRowContext(ctx, getAlbumById, id)
+	var i GetAlbumByIdRow
+	err := row.Scan(
+		&i.ID,
+		&i.Mbzid,
+		&i.Path,
+		&i.Title,
+		&i.ThumbnailUrl,
+		&i.CoverUrl,
+		&i.SavedThumbnail,
+		&i.SavedCover,
+		&i.ReleasedDate,
+		&i.Artists,
+		&i.Tracks,
+	)
+	return i, err
+}
+
 const getAlbums = `-- name: GetAlbums :many
 SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, CAST(
-        COALESCE(GROUP_CONCAT(ar.id), '') AS TEXT
-    ) AS artist_ids, CAST(
         COALESCE(
-            GROUP_CONCAT(ar.name), 'Unknown Artist'
+            (
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM album_artists aa
+                    JOIN artists ar ON ar.id = aa.artist_id
+                WHERE
+                    aa.album_id = a.id
+            ), '[]'
         ) AS TEXT
-    ) AS artist_names
-FROM
-    albums a
-    LEFT JOIN album_artists aa ON a.id = aa.album_id
-    LEFT JOIN artists ar ON aa.artist_id = ar.id
-GROUP BY
-    a.id
+    ) AS artists
+FROM albums a
 ORDER BY a.released_date DESC
 `
 
@@ -70,8 +149,7 @@ type GetAlbumsRow struct {
 	SavedThumbnail *string `json:"saved_thumbnail"`
 	SavedCover     *string `json:"saved_cover"`
 	ReleasedDate   *string `json:"released_date"`
-	ArtistIds      string  `json:"artist_ids"`
-	ArtistNames    string  `json:"artist_names"`
+	Artists        string  `json:"artists"`
 }
 
 func (q *Queries) GetAlbums(ctx context.Context) ([]GetAlbumsRow, error) {
@@ -93,8 +171,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]GetAlbumsRow, error) {
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
-			&i.ArtistIds,
-			&i.ArtistNames,
+			&i.Artists,
 		); err != nil {
 			return nil, err
 		}
@@ -163,126 +240,35 @@ func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
 	return i, err
 }
 
-const getTracksFromAlbum = `-- name: GetTracksFromAlbum :many
+const searchItems = `-- name: SearchItems :many
 SELECT
-    t.id AS track_id,
-    t.mbzid AS track_mbzid,
-    t.path AS track_path,
-    t.title AS track_title,
-    t.album_id AS track_album_id,
-    t.disc_no AS track_disc_no,
-    t.track_no AS track_track_no,
-    t.duration_ms AS track_duration_ms,
-    a.id AS album_id,
-    a.mbzid AS album_mbzid,
-    a.path AS album_path,
-    a.title AS album_title,
-    a.thumbnail_url AS album_thumbnail_url,
-    a.cover_url AS album_cover_url,
-    a.saved_thumbnail AS album_saved_thumbnail,
-    a.saved_cover AS album_saved_cover,
-    a.released_date AS album_released_date,
-    CAST(
-        COALESCE(
-            (
-                SELECT GROUP_CONCAT(DISTINCT aaa.artist_id)
-                FROM album_artists aaa
-                WHERE
-                    aaa.album_id = a.id
-            ),
-            ''
-        ) AS TEXT
-    ) AS album_artist_ids,
-    CAST(
-        COALESCE(
-            (
-                SELECT GROUP_CONCAT(DISTINCT aa.name)
-                FROM album_artists aaa
-                    JOIN artists aa ON aaa.artist_id = aa.id
-                WHERE
-                    aaa.album_id = a.id
-            ),
-            'Unknown Artist'
-        ) AS TEXT
-    ) AS album_artist_names,
-    CAST(
-        COALESCE(
-            GROUP_CONCAT(DISTINCT ar.id),
-            ''
-        ) AS TEXT
-    ) AS track_artist_ids,
-    CAST(
-        COALESCE(
-            GROUP_CONCAT(DISTINCT ar.name),
-            'Unknown Artist'
-        ) AS TEXT
-    ) AS track_artist_names
-FROM
-    tracks t
-    JOIN albums a ON t.album_id = a.id
-    LEFT JOIN track_artists ta ON t.id = ta.track_id
-    LEFT JOIN artists ar ON ta.artist_id = ar.id
+    item_type,
+    item_id,
+    title,
+    image_url,
+    artist_names
+FROM search_index
 WHERE
-    a.id = ?
-GROUP BY
-    t.id
+    title MATCH ?1
+ORDER BY rank
+LIMIT 50
 `
 
-type GetTracksFromAlbumRow struct {
-	TrackID             int64   `json:"track_id"`
-	TrackMbzid          *string `json:"track_mbzid"`
-	TrackPath           string  `json:"track_path"`
-	TrackTitle          string  `json:"track_title"`
-	TrackAlbumID        int64   `json:"track_album_id"`
-	TrackDiscNo         int64   `json:"track_disc_no"`
-	TrackTrackNo        int64   `json:"track_track_no"`
-	TrackDurationMs     int64   `json:"track_duration_ms"`
-	AlbumID             int64   `json:"album_id"`
-	AlbumMbzid          *string `json:"album_mbzid"`
-	AlbumPath           string  `json:"album_path"`
-	AlbumTitle          string  `json:"album_title"`
-	AlbumThumbnailUrl   string  `json:"album_thumbnail_url"`
-	AlbumCoverUrl       string  `json:"album_cover_url"`
-	AlbumSavedThumbnail *string `json:"album_saved_thumbnail"`
-	AlbumSavedCover     *string `json:"album_saved_cover"`
-	AlbumReleasedDate   *string `json:"album_released_date"`
-	AlbumArtistIds      string  `json:"album_artist_ids"`
-	AlbumArtistNames    string  `json:"album_artist_names"`
-	TrackArtistIds      string  `json:"track_artist_ids"`
-	TrackArtistNames    string  `json:"track_artist_names"`
-}
-
-func (q *Queries) GetTracksFromAlbum(ctx context.Context, id int64) ([]GetTracksFromAlbumRow, error) {
-	rows, err := q.db.QueryContext(ctx, getTracksFromAlbum, id)
+func (q *Queries) SearchItems(ctx context.Context, query string) ([]SearchIndex, error) {
+	rows, err := q.db.QueryContext(ctx, searchItems, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetTracksFromAlbumRow
+	var items []SearchIndex
 	for rows.Next() {
-		var i GetTracksFromAlbumRow
+		var i SearchIndex
 		if err := rows.Scan(
-			&i.TrackID,
-			&i.TrackMbzid,
-			&i.TrackPath,
-			&i.TrackTitle,
-			&i.TrackAlbumID,
-			&i.TrackDiscNo,
-			&i.TrackTrackNo,
-			&i.TrackDurationMs,
-			&i.AlbumID,
-			&i.AlbumMbzid,
-			&i.AlbumPath,
-			&i.AlbumTitle,
-			&i.AlbumThumbnailUrl,
-			&i.AlbumCoverUrl,
-			&i.AlbumSavedThumbnail,
-			&i.AlbumSavedCover,
-			&i.AlbumReleasedDate,
-			&i.AlbumArtistIds,
-			&i.AlbumArtistNames,
-			&i.TrackArtistIds,
-			&i.TrackArtistNames,
+			&i.ItemType,
+			&i.ItemID,
+			&i.Title,
+			&i.ImageUrl,
+			&i.ArtistNames,
 		); err != nil {
 			return nil, err
 		}

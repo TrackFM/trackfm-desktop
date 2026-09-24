@@ -32,6 +32,14 @@ type Artist struct {
 	ImageUrl string  `json:"image_url"`
 }
 
+type SearchIndex struct {
+	ItemType    string `json:"item_type"`
+	ItemID      string `json:"item_id"`
+	Title       string `json:"title"`
+	ImageUrl    string `json:"image_url"`
+	ArtistNames string `json:"artist_names"`
+}
+
 type Track struct {
 	ID           int64      `json:"id"`
 	Mbzid        *string    `json:"mbzid"`

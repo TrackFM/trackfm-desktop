@@ -1,12 +1,11 @@
-import { GetAlbums } from "@services/internal/services/filesprovider";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { memo } from "react";
 import { VirtuosoGrid } from "react-virtuoso";
 import { useQuery } from "@tanstack/react-query";
 import { Music2, Play } from "lucide-react";
 import { format } from "date-fns";
-import { useShallow } from "zustand/shallow";
-import type { GetAlbumsRow } from "@services/db/generated";
+import { GetAlbums } from "@services/internal/services/player";
+import type { Album } from "@services/internal/lib/player";
 import Image from "@/components/ui/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlayer } from "@/stores/player";
@@ -50,17 +49,8 @@ function RouteComponent() {
   );
 }
 
-const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
-  const { current, playerServerUrl } = usePlayer(
-    useShallow((state) => ({
-      current: state.current,
-      playerServerUrl: state.playerServerUrl,
-    })),
-  );
-
-  const thumbnailUrl = album.saved_thumbnail
-    ? `${playerServerUrl}/image/${album.saved_thumbnail}`
-    : album.thumbnail_url;
+const AlbumLink = memo(function AlbumLink({ album }: { album: Album }) {
+  const current = usePlayer((state) => state.current);
 
   return (
     <Link
@@ -69,9 +59,9 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
       params={{ albumId: album.id }}
     >
       <div className="relative aspect-square w-full">
-        {thumbnailUrl ? (
+        {album.savedImage || album.image ? (
           <Image
-            src={thumbnailUrl}
+            src={album.savedImage ?? album.image}
             alt={album.title}
             className="rounded-md h-full"
           />
@@ -81,7 +71,7 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
           </div>
         )}
 
-        {album.title === current?.album ? (
+        {album.id === current?.id ? (
           <Button
             size="icon-lg"
             className="absolute size-12 bottom-2 right-2 rounded-full"
@@ -101,11 +91,11 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: GetAlbumsRow }) {
       <div className="space-y-1">
         <p className="text-lg truncate">{album.title}</p>
         <p className="text-sm truncate opacity-70">
-          {album.artist_names.split(",").join(", ")}
+          {album.artists?.map((a) => a.name).join(", ")}
         </p>
-        {album.released_date && (
+        {album.releaseDate && (
           <p className="text-xs line-clamp-1 opacity-70">
-            {format(album.released_date, "yyyy")}
+            {format(album.releaseDate, "yyyy")}
           </p>
         )}
       </div>

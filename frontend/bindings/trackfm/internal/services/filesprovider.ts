@@ -13,18 +13,14 @@ export function AddFolder(id: string): $CancellablePromise<void> {
     return $Call.ByID(2624940725, id);
 }
 
-export function GetAlbumTracks(albumId: number): $CancellablePromise<generated$0.GetTracksFromAlbumRow[] | null> {
-    return $Call.ByID(182919305, albumId);
-}
-
-export function GetAlbums(): $CancellablePromise<generated$0.GetAlbumsRow[] | null> {
-    return $Call.ByID(1718744334);
-}
-
 export function RevealTrackInExplorer(path: string): $CancellablePromise<void> {
     return $Call.ByID(2106376034, path);
 }
 
 export function ScanFolder(id: string, folderPath: string): $CancellablePromise<void> {
     return $Call.ByID(3301036495, id, folderPath);
+}
+
+export function SearchItems(search: string): $CancellablePromise<generated$0.SearchIndex[] | null> {
+    return $Call.ByID(714482810, search);
 }

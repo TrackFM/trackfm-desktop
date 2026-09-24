@@ -11,11 +11,13 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/coverartarchive"
 	"trackfm/internal/lib/db"
 	"trackfm/internal/lib/musicbrainz"
+	"trackfm/internal/lib/player"
 	"trackfm/internal/utils"
 
 	"github.com/dhowden/tag"
@@ -75,7 +77,7 @@ func (f *FilesProvider) AddFolder(id string) error {
 
 	for i := 0; i < len(settings.Sources); i++ {
 		s := settings.Sources[i]
-		if s.Provider != files {
+		if s.Provider != player.Files {
 			continue
 		}
 		switch utils.PathPos(s.Url, path) {
@@ -103,7 +105,7 @@ func (f *FilesProvider) AddFolder(id string) error {
 	}
 
 	settings.Sources = append(settings.Sources, MusicSource{
-		Provider: files,
+		Provider: player.Files,
 		Name:     pathStat.Name(),
 		Url:      path,
 	})
@@ -387,14 +389,6 @@ func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData) error {
 	return nil
 }
 
-func (f *FilesProvider) GetAlbums() ([]generated.GetAlbumsRow, error) {
-	return f.db.GetAlbums(f.ctx)
-}
-
-func (f *FilesProvider) GetAlbumTracks(albumId int64) ([]generated.GetTracksFromAlbumRow, error) {
-	return f.db.GetTracksFromAlbum(f.ctx, albumId)
-}
-
 func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData, pictureData *tag.Picture) {
 
 	if pictureData != nil && len(pictureData.Data) > 0 {
@@ -441,4 +435,20 @@ func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData
 
 func (f *FilesProvider) RevealTrackInExplorer(path string) error {
 	return f.app.Env.OpenFileManager(path, true)
+}
+
+func (f *FilesProvider) SearchItems(search string) ([]generated.SearchIndex, error) {
+	if strings.TrimSpace(search) == "" {
+		return nil, nil
+	}
+
+	fields := strings.Fields(search)
+	parts := make([]string, 0, len(fields))
+	for _, f := range fields {
+		escaped := strings.ReplaceAll(f, `"`, `""`)
+		parts = append(parts, `"`+escaped+`"*`)
+	}
+	query := strings.Join(parts, " ")
+
+	return f.db.SearchItems(f.ctx, query)
 }

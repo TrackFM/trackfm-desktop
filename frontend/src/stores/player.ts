@@ -1,18 +1,9 @@
 import { GetUrl } from "@services/internal/services/player";
 import { create } from "zustand";
+import type { Track } from "@services/internal/lib/player";
 import { shuffleArray } from "@/lib/utils";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
-
-// song meta like image url etc...
-export type Song = {
-  img?: string;
-  url: string;
-  name: string;
-  artist: string;
-  album: string;
-  duration: number;
-};
 
 interface Player {
   playerElement: HTMLAudioElement | null;
@@ -30,18 +21,19 @@ interface Player {
   next: () => void;
   toggle: () => void;
   clear: () => void;
-  current?: Song;
-  queue: Array<Song>;
+  current?: Track;
+  queue: Array<Track>;
   addToQueue: (
-    songs: Array<Song>,
+    songs: Array<Track>,
     pos: "next" | "last",
     shuffle?: boolean,
+    clear?: boolean,
   ) => void;
   clearQueue: () => void;
   setVolume: (target: number) => void;
   mute: () => void;
   seek: (time: number) => void;
-  devPlay: (song: Song) => void;
+  devPlay: (song: Track) => void;
 }
 
 export const usePlayer = create<Player>((set, get) => ({
@@ -87,7 +79,7 @@ export const usePlayer = create<Player>((set, get) => ({
 
     if (!next) return;
 
-    playerElement.src = next.url;
+    playerElement.src = next.source.url;
     set({ current: next, queue: updatedQueue, progress: 0 });
     playerElement.load();
     playerElement.play();
@@ -105,8 +97,10 @@ export const usePlayer = create<Player>((set, get) => ({
     stop();
     set({ current: undefined });
   },
-  addToQueue: (songs, pos, shuffle = false) => {
-    const { queue, current, next } = get();
+  addToQueue: (songs, pos, shuffle = false, clear = false) => {
+    const { queue, current, next, clearQueue } = get();
+
+    if (clear) clearQueue();
 
     const toAdd = shuffle ? shuffleArray(songs) : songs;
 
@@ -140,19 +134,19 @@ export const usePlayer = create<Player>((set, get) => ({
   },
   devPlay: async (song) => {
     const { playerElement } = get();
-
+    console.log(song);
     if (!playerElement) return;
 
-    playerElement.src = song.url;
+    playerElement.src = song.source.url;
     playerElement.load();
 
     navigator.mediaSession.metadata = new MediaMetadata({
-      album: song.album,
-      artist: song.artist,
-      title: song.name,
+      album: song.albumTitle,
+      artist: song.artists?.map((a) => a.name).join(", "),
+      title: song.title,
       artwork: [
         {
-          src: song.img ?? "/default.png",
+          src: song.image,
           sizes: "120x120",
           type: "image/jpg",
         },

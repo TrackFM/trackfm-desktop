@@ -71,84 +71,77 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 
 -- name: GetAlbums :many
 SELECT a.*, CAST(
-        COALESCE(GROUP_CONCAT(ar.id), '') AS TEXT
-    ) AS artist_ids, CAST(
         COALESCE(
-            GROUP_CONCAT(ar.name), 'Unknown Artist'
+            (
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM album_artists aa
+                    JOIN artists ar ON ar.id = aa.artist_id
+                WHERE
+                    aa.album_id = a.id
+            ), '[]'
         ) AS TEXT
-    ) AS artist_names
-FROM
-    albums a
-    LEFT JOIN album_artists aa ON a.id = aa.album_id
-    LEFT JOIN artists ar ON aa.artist_id = ar.id
-GROUP BY
-    a.id
+    ) AS artists
+FROM albums a
 ORDER BY a.released_date DESC;
 
--- name: GetTracksFromAlbum :many
-SELECT
-    t.id AS track_id,
-    t.mbzid AS track_mbzid,
-    t.path AS track_path,
-    t.title AS track_title,
-    t.album_id AS track_album_id,
-    t.disc_no AS track_disc_no,
-    t.track_no AS track_track_no,
-    t.duration_ms AS track_duration_ms,
-    a.id AS album_id,
-    a.mbzid AS album_mbzid,
-    a.path AS album_path,
-    a.title AS album_title,
-    a.thumbnail_url AS album_thumbnail_url,
-    a.cover_url AS album_cover_url,
-    a.saved_thumbnail AS album_saved_thumbnail,
-    a.saved_cover AS album_saved_cover,
-    a.released_date AS album_released_date,
-    CAST(
+-- name: GetAlbumById :one
+SELECT a.*, CAST(
         COALESCE(
             (
-                SELECT GROUP_CONCAT(DISTINCT aaa.artist_id)
-                FROM album_artists aaa
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM album_artists aa
+                    JOIN artists ar ON ar.id = aa.artist_id
                 WHERE
-                    aaa.album_id = a.id
-            ),
-            ''
+                    aa.album_id = a.id
+            ), '[]'
         ) AS TEXT
-    ) AS album_artist_ids,
-    CAST(
+    ) AS artists, CAST(
         COALESCE(
             (
-                SELECT GROUP_CONCAT(DISTINCT aa.name)
-                FROM album_artists aaa
-                    JOIN artists aa ON aaa.artist_id = aa.id
+                SELECT json_group_array(
+                        json_object(
+                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'artists', (
+                                SELECT COALESCE(
+                                        json_group_array(
+                                            json_object(
+                                                'id', ar2.id, 'name', ar2.name
+                                            )
+                                        ), '[]'
+                                    )
+                                FROM track_artists ta
+                                    JOIN artists ar2 ON ar2.id = ta.artist_id
+                                WHERE
+                                    ta.track_id = t.id
+                            )
+                        )
+                    )
+                FROM tracks t
                 WHERE
-                    aaa.album_id = a.id
-            ),
-            'Unknown Artist'
+                    t.album_id = a.id
+                ORDER BY t.disc_no, t.track_no
+            ), '[]'
         ) AS TEXT
-    ) AS album_artist_names,
-    CAST(
-        COALESCE(
-            GROUP_CONCAT(DISTINCT ar.id),
-            ''
-        ) AS TEXT
-    ) AS track_artist_ids,
-    CAST(
-        COALESCE(
-            GROUP_CONCAT(DISTINCT ar.name),
-            'Unknown Artist'
-        ) AS TEXT
-    ) AS track_artist_names
-FROM
-    tracks t
-    JOIN albums a ON t.album_id = a.id
-    LEFT JOIN track_artists ta ON t.id = ta.track_id
-    LEFT JOIN artists ar ON ta.artist_id = ar.id
+    ) AS tracks
+FROM albums a
 WHERE
-    a.id = ?
-GROUP BY
-    t.id
-ORDER BY t.disc_no, t.track_no;
+    a.id = ?;
 
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
+
+-- name: SearchItems :many
+SELECT
+    item_type,
+    item_id,
+    title,
+    image_url,
+    artist_names
+FROM search_index
+WHERE
+    title MATCH sqlc.arg (query)
+ORDER BY rank
+LIMIT 50;

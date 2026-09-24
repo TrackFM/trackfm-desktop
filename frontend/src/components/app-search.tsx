@@ -1,28 +1,274 @@
-import { Search } from "lucide-react";
-import { useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronLast,
+  CornerDownLeft,
+  CornerUpRight,
+  Music2,
+  Search,
+} from "lucide-react";
+import { useEffect, useState } from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import { useNavigate } from "@tanstack/react-router";
+import { SearchItems } from "@services/internal/services/filesprovider";
+import { useCommandState } from "cmdk";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
-import { Command, CommandDialog, CommandInput } from "./ui/command";
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandLoading,
+  CommandShortcut,
+} from "./ui/command";
+import Image from "./ui/image";
+import { Kbd } from "./ui/kbd";
+import { Button } from "./ui/button";
+import { Skeleton } from "./ui/skeleton";
+import type { SearchIndex } from "@services/db/generated";
+import type { LinkProps } from "@tanstack/react-router";
+import { usePlayer } from "@/stores/player";
+import { useDebounce } from "@/hooks/use-debounce";
+
+const entries = {
+  navigation: [
+    { value: "nav:home", label: "Home", to: "/" },
+    { value: "nav:albums", label: "Albums", to: "/albums" },
+    { value: "nav:artists", label: "Artists", to: "/artists" },
+    { value: "nav:songs", label: "Songs", to: "/songs" },
+  ],
+} satisfies Record<
+  string,
+  Array<{ value: string; label: string; to: LinkProps["to"] }>
+>;
 
 export default function AppSearch() {
-  const [open, setOpen] = useState(false);
-
+  const navigate = useNavigate();
   useHotkey("Control+K", () => setOpen((prev) => !prev));
+
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState("nav:home");
 
   return (
     <>
-      <InputGroup>
+      <InputGroup onClick={() => setOpen(true)}>
         <InputGroupInput placeholder="Search" />
         <InputGroupAddon align="inline-end">
           <Search />
         </InputGroupAddon>
       </InputGroup>
 
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <Command>
-          <CommandInput placeholder="Search..." />
+      <CommandDialog open={open} onOpenChange={setOpen} className="sm:max-w-lg">
+        <Command
+          loop
+          shouldFilter={false}
+          value={value}
+          onValueChange={setValue}
+        >
+          <CommandInput placeholder="Search Anything..." />
+          <CommandList className="max-h-[40vh] min-h-[20vh]">
+            <CommandSearchMusic
+              onSelect={() => setOpen(false)}
+              setSelected={setValue}
+            />
+
+            <CommandGroup heading="Navigation" value="nav:">
+              {entries.navigation.map((e) => (
+                <CommandItem
+                  key={e.value}
+                  value={e.value}
+                  onSelect={() => {
+                    navigate({ to: e.to });
+                    setOpen(false);
+                  }}
+                >
+                  {e.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+          <div className="flex items-center justify-between border-t px-3 py-2 -mx-1 bg-input/20 -mb-1 text-xs text-muted-foreground">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1">
+                <Kbd>
+                  <ArrowUp />
+                </Kbd>
+                <Kbd>
+                  <ArrowDown />
+                </Kbd>
+                to navigate
+              </span>
+              <span className="flex items-center gap-1">
+                <Kbd>
+                  <CornerDownLeft />
+                </Kbd>
+                select
+              </span>
+            </div>
+            <span className="flex items-center gap-1">
+              <Kbd>esc</Kbd>
+              close
+            </span>
+          </div>
         </Command>
       </CommandDialog>
     </>
+  );
+}
+
+interface CommandSearchMusicProps {
+  onSelect: () => void;
+  setSelected: (value: string) => void;
+}
+
+function CommandSearchMusic({
+  onSelect,
+  setSelected,
+}: CommandSearchMusicProps) {
+  const navigate = useNavigate();
+
+  const search = useCommandState((state) => state.search);
+  const debouncedSearch = useDebounce(search, 300);
+
+  const [searching, setSearching] = useState(false);
+  const [result, setResult] = useState<Array<SearchIndex> | null>(null);
+
+  useEffect(() => {
+    const trimmed = search.trim();
+    if (trimmed === "") {
+      setResult(null);
+      setSearching(false);
+    } else {
+      setSearching(true);
+    }
+  }, [search]);
+
+  useEffect(() => {
+    const trimmed = debouncedSearch.trim();
+    if (trimmed === "") return;
+
+    SearchItems(trimmed)
+      .then((r) => setResult(r))
+      .finally(() => setSearching(false));
+  }, [debouncedSearch]);
+
+  useEffect(() => {
+    const first = albums[0] ?? artists[0] ?? tracks[0];
+    if (first) {
+      setSelected(`${first.item_type}:${first.item_id}:${first.title}`);
+    } else if (search.trim() === "") setSelected("nav:home");
+    else setSelected("");
+  }, [result]);
+
+  const albums = result?.filter((r) => r.item_type === "album") ?? [];
+  const artists = result?.filter((r) => r.item_type === "artist") ?? [];
+  const tracks = result?.filter((r) => r.item_type === "track") ?? [];
+
+  return (
+    <>
+      {searching && (
+        <CommandLoading>
+          <Skeleton className="mx-1 my-2 text-center py-8 rounded-xl">
+            Searching
+          </Skeleton>
+        </CommandLoading>
+      )}
+
+      {!searching && result?.length === 0 && (
+        <CommandEmpty>No results found.</CommandEmpty>
+      )}
+
+      {albums.length > 0 && (
+        <CommandGroup heading={`Albums (${albums.length})`} value="albums:">
+          {albums.map((item) => (
+            <CommandItemResult
+              key={`${item.item_type}:${item.item_id}`}
+              onSelect={() => {
+                navigate({
+                  to: "/albums/$albumId",
+                  params: { albumId: Number(item.item_id) },
+                });
+              }}
+              item={item}
+            />
+          ))}
+        </CommandGroup>
+      )}
+      {artists.length > 0 && (
+        <CommandGroup heading={`Artists (${artists.length})`} value="artists:">
+          {artists.map((item) => (
+            <CommandItemResult
+              key={`${item.item_type}:${item.item_id}`}
+              onSelect={() => {
+                onSelect();
+              }}
+              item={item}
+            />
+          ))}
+        </CommandGroup>
+      )}
+      {tracks.length > 0 && (
+        <CommandGroup heading={`Tracks (${tracks.length})`} value="tracks:">
+          {tracks.map((item) => (
+            <CommandItemResult
+              key={`${item.item_type}:${item.item_id}`}
+              onSelect={() => {
+                onSelect();
+              }}
+              item={item}
+            />
+          ))}
+        </CommandGroup>
+      )}
+    </>
+  );
+}
+
+interface CommandItemResultProps {
+  item: SearchIndex;
+  onSelect: () => void;
+}
+
+function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
+  const playerServerUrl = usePlayer((state) => state.playerServerUrl);
+
+  return (
+    <CommandItem
+      value={`${item.item_type}:${item.item_id}:${item.title}`}
+      onSelect={onSelect}
+      className="h-15"
+    >
+      {item.image_url ? (
+        // TODO: handle if image not save and is from coverart
+        <Image
+          src={`${playerServerUrl}/image/${item.image_url}`}
+          alt=""
+          className="size-12 shrink-0"
+        />
+      ) : (
+        <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
+          <Music2 className="opacity-70 size-5" />
+        </div>
+      )}
+      <div className="min-w-0 w-full">
+        <h1 className="truncate text-lg">{item.title}</h1>
+        {item.item_type !== "artist" && (
+          <h3 className="texts-sm opacity-70">{item.artist_names}</h3>
+        )}
+      </div>
+      {item.item_type !== "artist" && (
+        <CommandShortcut className="flex gap-1">
+          <Button size="icon-sm" variant="outline">
+            <CornerUpRight />
+          </Button>
+          <Button size="icon-sm" variant="outline">
+            <ChevronLast />
+          </Button>
+        </CommandShortcut>
+      )}
+    </CommandItem>
   );
 }

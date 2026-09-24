@@ -7,11 +7,11 @@ export default function SongInfo() {
 
   return (
     <div className="flex gap-2.5 items-center">
-      {song?.img ? (
+      {song?.image || song?.savedImage ? (
         <Image
           className="h-16 aspect-square shrink-0 rounded-2xl"
-          src={song.img}
-          alt={song.name}
+          src={song.savedImage ?? song.image}
+          alt={song.title}
         />
       ) : (
         <div className="h-16 flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
@@ -19,12 +19,12 @@ export default function SongInfo() {
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <h3 className="truncate font-medium">{song?.name}</h3>
+        <h3 className="truncate font-medium">{song?.title}</h3>
         <p className="opacity-70 text-sm truncate">
-          {song?.artist.split(",").join(", ")}
+          {song?.artists?.map((a) => a.name).join(", ")}
         </p>
         <p className="opacity-70 text-sm truncate max-w-[calc(100%-2rem)]">
-          {song?.album}
+          {song?.albumTitle}
         </p>
       </div>
     </div>
