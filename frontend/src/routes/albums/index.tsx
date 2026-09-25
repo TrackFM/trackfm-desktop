@@ -70,7 +70,7 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: Album }) {
           </div>
         )}
 
-        {album.id === current?.id ? (
+        {album.id === current?.albumId ? (
           <Button
             size="icon-lg"
             className="absolute size-12 bottom-2 right-2 rounded-full"

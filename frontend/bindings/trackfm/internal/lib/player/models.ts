@@ -45,6 +45,7 @@ export interface Track {
     "id": number;
     "mbzid"?: string | null;
     "title": string;
+    "albumId": number;
     "albumTitle": string;
     "duration": number;
     "disc": number;

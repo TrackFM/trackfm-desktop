@@ -17,6 +17,7 @@ type trackRef struct {
 	MbzId          *string     `json:"mbzid"`
 	Title          string      `json:"title"`
 	Path           string      `json:"path"`
+	AlbumId        int64       `json:"album_id"`
 	AlbumTitle     string      `json:"album_title"`
 	ThumbnailUrl   string      `json:"thumbnail_url"`
 	SavedThumbnail *string     `json:"saved_thumbnail"`
@@ -78,6 +79,7 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 			Id:         r.Id,
 			MbzId:      r.MbzId,
 			Title:      r.Title,
+			AlbumId:    r.AlbumId,
 			AlbumTitle: r.AlbumTitle,
 			Duration:   r.DurationMs,
 			Artists:    artists,

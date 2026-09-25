@@ -61,7 +61,7 @@ SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thu
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'artists', (
+                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(

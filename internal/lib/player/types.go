@@ -27,6 +27,7 @@ type Track struct {
 	Id         int64    `json:"id"`
 	MbzId      *string  `json:"mbzid,omitempty"`
 	Title      string   `json:"title"`
+	AlbumId    int64    `json:"albumId"`
 	AlbumTitle string   `json:"albumTitle"`
 	Duration   int64    `json:"duration"`
 	DiscNo     int64    `json:"disc"`
