@@ -2,7 +2,6 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { getHours, intervalToDuration } from "date-fns";
 import { GetUrl } from "@services/internal/services/player";
-import type { GetAlbumsRow } from "@services/db/generated";
 import type { ClassValue } from "clsx";
 import { usePlayer } from "@/stores/player";
 
@@ -36,34 +35,14 @@ export function formatTime(seconds: number) {
   return `${hours > 0 ? `${hours}:` : ""}${minutes.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
 }
 
-export async function getCover(album: GetAlbumsRow): Promise<string> {
-  const playerUrl = await GetUrl();
-
-  return album.saved_cover
-    ? `${playerUrl}/image/${album.saved_cover}`
-    : album.cover_url;
-}
-
-export async function getThumbnail(album: GetAlbumsRow) {
-  const playerUrl = await GetUrl();
-
-  return album.saved_thumbnail
-    ? `${playerUrl}/image/${album.saved_thumbnail}`
-    : album.thumbnail_url;
-}
-
 export function shuffleArray<T>(items: Array<T>): Array<T> {
-  const length = items.length;
+  const shuffled = Array.from(items);
+
+  const length = shuffled.length;
   for (let i = length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j] as T, items[i] as T];
+    [shuffled[i], shuffled[j]] = [shuffled[j] as T, shuffled[i] as T];
   }
 
-  return items;
-}
-
-export function buildImageUrl(saved: string, fallback: string) {
-  const playerServerUrl = usePlayer((state) => state.playerServerUrl);
-
-  return saved ? `${playerServerUrl}/image/${saved}` : fallback;
+  return shuffled;
 }

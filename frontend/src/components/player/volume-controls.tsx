@@ -37,7 +37,7 @@ export default function VolumeControls() {
             if (e.deltaY < 0) setVolume(volume + 0.1);
             else setVolume(volume - 0.1);
           }}
-          formatter={(value) => `${value * 100} %`}
+          formatter={(value) => `${(value * 100).toFixed(0)} %`}
         />
       </div>
     </div>

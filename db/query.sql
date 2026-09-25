@@ -134,14 +134,11 @@ WHERE
 SELECT * FROM tracks WHERE id = ?;
 
 -- name: SearchItems :many
-SELECT
-    item_type,
-    item_id,
-    title,
-    image_url,
-    artist_names
-FROM search_index
+SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id
+FROM search_index si
+    LEFT JOIN tracks t ON si.item_type = 'track'
+    AND t.id = si.item_id
 WHERE
-    title MATCH sqlc.arg (query)
-ORDER BY rank
+    si.title MATCH sqlc.arg (query)
+ORDER BY si.rank
 LIMIT 50;

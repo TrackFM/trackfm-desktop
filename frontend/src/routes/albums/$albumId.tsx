@@ -7,13 +7,14 @@ import {
   CornerUpRight,
   FolderOpen,
   Music2,
+  PenLine,
   Play,
   PlayIcon,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { GetAlbum } from "@services/internal/services/player";
-import type { Track } from "@services/internal/lib/player";
+import type { Album, Track } from "@services/internal/lib/player";
 import type { ReactElement } from "react";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
@@ -25,7 +26,6 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
-  ContextMenuLabel,
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
@@ -37,31 +37,18 @@ export const Route = createFileRoute("/albums/$albumId")({
       albumId: z.coerce.number().parse(params.albumId),
     }),
   },
+  validateSearch: z.object({ trackId: z.coerce.number().optional() }),
   component: RouteComponent,
 });
 
 // TODO split in components to avoid lot of rerenders
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { devPlay, current, addToQueue, state } = usePlayer(
-    useShallow((state) => ({
-      current: state.current,
-      playerServerUrl: state.playerServerUrl,
-      devPlay: state.devPlay,
-      addToQueue: state.addToQueue,
-      state: state.state,
-    })),
-  );
 
   const { data: album } = useQuery({
     queryFn: () => GetAlbum(albumId),
     queryKey: [albumId, "tracks"],
   });
-
-  const shuffleNext = useLongPress(
-    () => addToQueue(album?.tracks ?? [], "next", false, true),
-    1000,
-  );
 
   if (!album) return null;
 
@@ -95,70 +82,14 @@ function RouteComponent() {
               <h1 className="line-clamp-2 text-2xl mb-1">
                 {album.artists?.map((a) => a.name).join(", ")}
               </h1>
-              {album.tracks && (
-                <p className="opacity-70">
-                  {album.releaseDate
-                    ? format(parseISO(album.releaseDate), "d MMM yyyy")
-                    : "-"}{" "}
-                  • {album.tracks.length} track
-                  {album.tracks.length > 1 ? "s" : null} •{" "}
-                  {formatTime(
-                    album.tracks.reduce((a, b) => a + b.duration, 0) / 1000,
-                  )}
-                </p>
-              )}
+              <AlbumInfo album={album} />
             </div>
-            <div className="flex gap-2">
-              <Button
-                className="h-10 font-semibold max-w-38 w-full"
-                onClick={() =>
-                  addToQueue(album.tracks ?? [], "next", false, true)
-                }
-              >
-                <Play fill="white" stroke="white" />
-                Play
-              </Button>
-              <Button
-                size="icon"
-                variant="outline"
-                className="size-10"
-                {...shuffleNext}
-              >
-                <CornerUpRight />
-              </Button>
-              <Button size="icon" variant="outline" className="size-10">
-                <ChevronLast />
-              </Button>
-            </div>
+            {album.tracks && <PlayButtons tracks={album.tracks} />}
           </div>
         </div>
 
         <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
-          <div className="space-y-1">
-            <Button
-              className="size-16 rounded-full"
-              size="icon-lg"
-              onClick={() =>
-                addToQueue(album.tracks ?? [], "next", false, true)
-              }
-            >
-              <Play fill="white" stroke="white" className="size-8" />
-            </Button>
-
-            <div className="flex gap-2 justify-center">
-              <Button
-                size="icon-sm"
-                variant="outline"
-                className="rounded-full"
-                {...shuffleNext}
-              >
-                <CornerUpRight />
-              </Button>
-              <Button size="icon-sm" variant="outline" className="rounded-full">
-                <ChevronLast />
-              </Button>
-            </div>
-          </div>
+          {album.tracks && <PlayButtons tracks={album.tracks} variant="mini" />}
 
           <div className="space-y-px">
             <h3 className="text-4xl font-bold">{album.title}</h3>
@@ -168,55 +99,179 @@ function RouteComponent() {
           </div>
         </div>
       </div>
-      <table className="w-full border-separate border-spacing-y-2">
-        <tbody>
-          {album.tracks?.map((t) => (
-            <SongContextMenu
-              track={t}
-              trigger={
-                <tr
-                  key={t.id}
-                  className={cn(
-                    "hover:cursor-pointer hover:bg-secondary data-popup-open:bg-secondary [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md [&>td]:px-2 [&>td]:py-2.5 transition-colors duration-200",
-                    current?.id == t.id && "text-primary",
-                  )}
-                  onClick={() => devPlay(t)}
-                >
-                  <td className="font-mono w-12">
-                    {current?.id == t.id ? (
-                      state === "playing" ? (
-                        <MusicPlaying className="bg-primary" />
-                      ) : (
-                        <PlayIcon className="size-4 fill-primary stroke-primary" />
-                      )
-                    ) : (
-                      t.pos
-                    )}
-                  </td>
 
-                  <td>{t.title}</td>
+      {album.tracks && <TracksTable tracks={album.tracks} />}
 
-                  <td>{t.artists?.map((a) => a.name).join(", ")}</td>
-
-                  <td className="text-right pr-4 whitespace-nowrap">
-                    {formatTime(t.duration / 1000)}
-                  </td>
-                </tr>
-              }
-            />
-          ))}
-        </tbody>
-      </table>
-      {album.tracks && (
-        <p className="opacity-70 text-sm text-end block @xl/app-content:hidden">
-          {album.releaseDate
-            ? format(parseISO(album.releaseDate), "d MMM yyyy")
-            : "-"}{" "}
-          • {album.tracks.length} track{album.tracks.length > 1 ? "s" : null} •{" "}
-          {formatTime(album.tracks.reduce((a, b) => a + b.duration, 0) / 1000)}
-        </p>
-      )}
+      <AlbumInfo
+        album={album}
+        className="text-sm text-end block @xl/app-content:hidden mt-8"
+      />
     </>
+  );
+}
+
+interface PlayButtonProps {
+  tracks: NonNullable<Album["tracks"]>;
+  variant?: "mini" | "full";
+}
+
+function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
+  const addToQueue = usePlayer((state) => state.addToQueue);
+
+  const play = () => addToQueue(tracks, "next", false, "all");
+  const shuffle = useLongPress(
+    () => addToQueue(tracks, "next", true, "all"),
+    1000,
+  );
+
+  const next = () => addToQueue(tracks, "next");
+  const shuffleNext = useLongPress(
+    () => addToQueue(tracks, "next", true),
+    1000,
+  );
+
+  const last = () => addToQueue(tracks, "last");
+  const shuffleLast = useLongPress(
+    () => addToQueue(tracks, "last", true),
+    1000,
+  );
+
+  return variant === "full" ? (
+    <div className="flex gap-2">
+      <Button
+        className="h-10 font-semibold max-w-38 w-full"
+        onClick={play}
+        {...shuffle}
+      >
+        <Play fill="white" stroke="white" />
+        Play
+      </Button>
+      <Button
+        size="icon"
+        variant="outline"
+        className="size-10"
+        onClick={next}
+        {...shuffleNext}
+      >
+        <CornerUpRight />
+      </Button>
+      <Button
+        size="icon"
+        variant="outline"
+        className="size-10"
+        onClick={last}
+        {...shuffleLast}
+      >
+        <ChevronLast />
+      </Button>
+    </div>
+  ) : (
+    <div className="space-y-1">
+      <Button
+        className="size-16 rounded-full"
+        size="icon-lg"
+        onClick={play}
+        {...shuffle}
+      >
+        <Play fill="white" stroke="white" className="size-8" />
+      </Button>
+
+      <div className="flex gap-2 justify-center">
+        <Button
+          size="icon-sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={next}
+          {...shuffleNext}
+        >
+          <CornerUpRight />
+        </Button>
+        <Button
+          size="icon-sm"
+          variant="outline"
+          className="rounded-full"
+          onClick={last}
+          {...shuffleLast}
+        >
+          <ChevronLast />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+interface TracksTableProps {
+  tracks: NonNullable<Album["tracks"]>;
+}
+
+function TracksTable({ tracks }: TracksTableProps) {
+  const { trackId } = Route.useSearch();
+
+  const { current, state, play } = usePlayer(
+    useShallow((state) => ({
+      current: state.current,
+      play: state.play,
+      state: state.state,
+    })),
+  );
+
+  return (
+    <table className="w-full border-separate border-spacing-y-2">
+      <tbody>
+        {tracks.map((t) => (
+          <SongContextMenu
+            track={t}
+            trigger={
+              <tr
+                key={t.id}
+                className={cn(
+                  "hover:cursor-pointer hover:bg-secondary data-popup-open:bg-secondary [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md [&>td]:px-2 [&>td]:py-2.5 transition-colors duration-200",
+                  current?.id == t.id && "text-primary",
+                  trackId === t.id && "bg-secondary",
+                )}
+                onClick={() => play(t)}
+              >
+                <td className="font-mono w-12">
+                  {current?.id == t.id ? (
+                    state === "playing" ? (
+                      <MusicPlaying className="bg-primary" />
+                    ) : (
+                      <PlayIcon className="size-4 fill-primary stroke-primary" />
+                    )
+                  ) : (
+                    t.pos
+                  )}
+                </td>
+
+                <td>{t.title}</td>
+
+                <td>{t.artists?.map((a) => a.name).join(", ")}</td>
+
+                <td className="text-right pr-4 whitespace-nowrap">
+                  {formatTime(t.duration / 1000)}
+                </td>
+              </tr>
+            }
+          />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+interface AlbumInfoProps {
+  album: Album;
+  className?: string;
+}
+
+function AlbumInfo({ album, className }: AlbumInfoProps) {
+  return (
+    <p className={cn("opacity-70", className)}>
+      {album.releaseDate &&
+        `${format(parseISO(album.releaseDate), "d MMM yyyy")} • `}
+      {album.tracks &&
+        `${album.tracks.length} track ${album.tracks.length > 1 ? "s" : ""} • ${formatTime(album.tracks.reduce((a, b) => a + b.duration, 0) / 1000)}`}
+    </p>
   );
 }
 
@@ -233,6 +288,24 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
     <ContextMenu>
       <ContextMenuTrigger render={trigger} />
       <ContextMenuContent>
+        <div className="flex px-1.5 py-1 gap-2 items-center max-w-48">
+          {track.savedImage || track.image ? (
+            <Image
+              src={track.savedImage ?? track.image}
+              alt={track.title}
+              className="rounded-md h-full size-12 shrink-0"
+            />
+          ) : (
+            <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
+              <Music2 className="opacity-70 size-1/6" />
+            </div>
+          )}
+
+          <h3 className="font-medium text-sm line-clamp-2">{track.title}</h3>
+        </div>
+
+        <ContextMenuSeparator />
+
         <ContextMenuGroup>
           <ContextMenuItem>
             <PlayIcon />
@@ -245,9 +318,29 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
             <ChevronLast /> Last
           </ContextMenuItem>
         </ContextMenuGroup>
+
         <ContextMenuSeparator />
+
         <ContextMenuGroup>
-          <ContextMenuLabel>Info</ContextMenuLabel>
+          <ContextMenuItem>
+            <PlayIcon />
+            Play (shuffled)
+          </ContextMenuItem>
+          <ContextMenuItem>
+            <CornerUpRight /> Next (shuffled)
+          </ContextMenuItem>
+          <ContextMenuItem>
+            <ChevronLast /> Last (shuffled)
+          </ContextMenuItem>
+        </ContextMenuGroup>
+
+        <ContextMenuSeparator />
+
+        <ContextMenuGroup>
+          <ContextMenuItem>
+            <PenLine /> Edit Metadata
+          </ContextMenuItem>
+
           <ContextMenuItem onClick={reavealInExplorer}>
             <FolderOpen /> Reveal in file manager
           </ContextMenuItem>

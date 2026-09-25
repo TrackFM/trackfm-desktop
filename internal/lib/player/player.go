@@ -98,8 +98,13 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 	return tracks
 }
 
-func AlbumFromRow(playerBaseUrl string, row generated.GetAlbumsRow) Album {
-	cover := fmt.Sprintf("%s/image/%s", playerBaseUrl, *row.SavedCover)
+func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.GetAlbumsRow) Album {
+	img := *row.SavedCover
+	if thumbnail {
+		img = *row.SavedThumbnail
+	}
+
+	cover := fmt.Sprintf("%s/image/%s", playerBaseUrl, img)
 
 	return Album{
 		Id:          row.ID,
@@ -117,7 +122,7 @@ func AlbumsFromRows(playerBaseUrl string, rows []generated.GetAlbumsRow) []Album
 	albums := make([]Album, 0, len(rows))
 
 	for _, row := range rows {
-		albums = append(albums, AlbumFromRow(playerBaseUrl, row))
+		albums = append(albums, AlbumFromRow(playerBaseUrl, true, row))
 	}
 
 	return albums

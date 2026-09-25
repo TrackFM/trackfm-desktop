@@ -5,6 +5,7 @@ import {
   CornerDownLeft,
   CornerUpRight,
   Music2,
+  Play,
   Search,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -28,7 +29,7 @@ import Image from "./ui/image";
 import { Kbd } from "./ui/kbd";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
-import type { SearchIndex } from "@services/db/generated";
+import type { SearchItemsRow } from "@services/db/generated";
 import type { LinkProps } from "@tanstack/react-router";
 import { usePlayer } from "@/stores/player";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -134,7 +135,7 @@ function CommandSearchMusic({
   const debouncedSearch = useDebounce(search, 300);
 
   const [searching, setSearching] = useState(false);
-  const [result, setResult] = useState<Array<SearchIndex> | null>(null);
+  const [result, setResult] = useState<Array<SearchItemsRow> | null>(null);
 
   useEffect(() => {
     const trimmed = search.trim();
@@ -191,6 +192,7 @@ function CommandSearchMusic({
                   to: "/albums/$albumId",
                   params: { albumId: Number(item.item_id) },
                 });
+                onSelect();
               }}
               item={item}
             />
@@ -216,6 +218,11 @@ function CommandSearchMusic({
             <CommandItemResult
               key={`${item.item_type}:${item.item_id}`}
               onSelect={() => {
+                navigate({
+                  to: "/albums/$albumId",
+                  params: { albumId: Number(item.album_id) },
+                  search: { trackId: item.item_id },
+                });
                 onSelect();
               }}
               item={item}
@@ -228,7 +235,7 @@ function CommandSearchMusic({
 }
 
 interface CommandItemResultProps {
-  item: SearchIndex;
+  item: SearchItemsRow;
   onSelect: () => void;
 }
 
@@ -254,13 +261,16 @@ function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
         </div>
       )}
       <div className="min-w-0 w-full">
-        <h1 className="truncate text-lg">{item.title}</h1>
+        <h1 className="truncate text-lg font-medium">{item.title}</h1>
         {item.item_type !== "artist" && (
           <h3 className="texts-sm opacity-70">{item.artist_names}</h3>
         )}
       </div>
       {item.item_type !== "artist" && (
         <CommandShortcut className="flex gap-1">
+          <Button size="icon-sm" variant="outline">
+            <Play />
+          </Button>
           <Button size="icon-sm" variant="outline">
             <CornerUpRight />
           </Button>

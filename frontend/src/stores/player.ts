@@ -14,26 +14,24 @@ interface Player {
   progress?: number;
   volume: number;
   muted?: boolean;
+  current?: Track;
+  queue: Array<Track>;
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
-  play: () => void;
+  play: (song?: Track) => void;
   pause: () => void;
   next: () => void;
   toggle: () => void;
-  clear: () => void;
-  current?: Track;
-  queue: Array<Track>;
   addToQueue: (
     songs: Array<Track>,
     pos: "next" | "last",
     shuffle?: boolean,
-    clear?: boolean,
+    clear?: "queue" | "all",
   ) => void;
   clearQueue: () => void;
   setVolume: (target: number) => void;
   mute: () => void;
   seek: (time: number) => void;
-  devPlay: (song: Track) => void;
 }
 
 export const usePlayer = create<Player>((set, get) => ({
@@ -61,9 +59,28 @@ export const usePlayer = create<Player>((set, get) => ({
     element.ontimeupdate = () => set({ progress: element.currentTime });
     element.onloadedmetadata = () => set({ duration: element.duration });
   },
-  play: () => {
+  play: (song) => {
     const { playerElement } = get();
     if (!playerElement) return;
+
+    if (song) {
+      playerElement.src = song.source.url;
+      set({ current: song, progress: 0 });
+
+      navigator.mediaSession.metadata = new MediaMetadata({
+        album: song.albumTitle,
+        artist: song.artists?.map((a) => a.name).join(", "),
+        title: song.title,
+        artwork: [
+          {
+            src: song.image,
+            sizes: "250x250",
+            type: "image/jpeg",
+          },
+        ],
+      });
+    }
+
     playerElement.play();
   },
   pause: () => {
@@ -72,17 +89,15 @@ export const usePlayer = create<Player>((set, get) => ({
     playerElement.pause();
   },
   next: () => {
-    const { playerElement, queue } = get();
+    const { playerElement, queue, play } = get();
     if (!playerElement || queue.length === 0) return;
 
     const [next, ...updatedQueue] = queue;
 
     if (!next) return;
 
-    playerElement.src = next.source.url;
-    set({ current: next, queue: updatedQueue, progress: 0 });
-    playerElement.load();
-    playerElement.play();
+    set({ queue: updatedQueue });
+    play(next);
   },
   toggle: () => {
     const { playerElement, state, play, pause, current } = get();
@@ -91,25 +106,18 @@ export const usePlayer = create<Player>((set, get) => ({
     if (state !== "playing") play();
     else pause();
   },
-  clear: () => {
-    const { playerElement, state } = get();
-    if (!playerElement || state === "ended") return;
-    stop();
-    set({ current: undefined });
-  },
-  addToQueue: (songs, pos, shuffle = false, clear = false) => {
-    const { queue, current, next, clearQueue } = get();
-
-    if (clear) clearQueue();
+  addToQueue: (songs, pos, shuffle = false, clear) => {
+    const { queue: currentQueue, current, next } = get();
 
     const toAdd = shuffle ? shuffleArray(songs) : songs;
+    const baseQueue = clear ? [] : currentQueue;
 
-    if (queue.length !== 0) {
-      if (pos === "next") set({ queue: [...toAdd, ...queue] });
-      else set({ queue: [...queue, ...toAdd] });
-    } else set({ queue: toAdd });
+    const newQueue =
+      pos === "next" ? [...toAdd, ...baseQueue] : [...baseQueue, ...toAdd];
 
-    if (!current) next();
+    set({ queue: newQueue, current: clear === "all" ? undefined : current });
+
+    if (!current || clear === "all") next();
   },
   clearQueue: () => set({ queue: [] }),
   setVolume: (vol) => {
@@ -131,35 +139,5 @@ export const usePlayer = create<Player>((set, get) => ({
     if (!playerElement || !current) return;
     playerElement.currentTime = time;
     set({ progress: time });
-  },
-  devPlay: async (song) => {
-    const { playerElement } = get();
-    console.log(song);
-    if (!playerElement) return;
-
-    playerElement.src = song.source.url;
-    playerElement.load();
-
-    navigator.mediaSession.metadata = new MediaMetadata({
-      album: song.albumTitle,
-      artist: song.artists?.map((a) => a.name).join(", "),
-      title: song.title,
-      artwork: [
-        {
-          src: song.image,
-          sizes: "120x120",
-          type: "image/jpg",
-        },
-      ],
-    });
-
-    // convert to s, cause progress is in s
-    set({ current: song, progress: 0 });
-
-    try {
-      await playerElement.play();
-    } catch (error) {
-      console.error("Playback failed:", error);
-    }
   },
 }));

@@ -143,7 +143,7 @@ func (p *Player) GetAlbums() []playerLib.Album {
 	albums := make([]playerLib.Album, 0, len(data))
 
 	for _, a := range data {
-		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), a))
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 	}
 
 	return albums

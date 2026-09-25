@@ -241,34 +241,41 @@ func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
 }
 
 const searchItems = `-- name: SearchItems :many
-SELECT
-    item_type,
-    item_id,
-    title,
-    image_url,
-    artist_names
-FROM search_index
+SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id
+FROM search_index si
+    LEFT JOIN tracks t ON si.item_type = 'track'
+    AND t.id = si.item_id
 WHERE
-    title MATCH ?1
-ORDER BY rank
+    si.title MATCH ?1
+ORDER BY si.rank
 LIMIT 50
 `
 
-func (q *Queries) SearchItems(ctx context.Context, query string) ([]SearchIndex, error) {
+type SearchItemsRow struct {
+	ItemType    string `json:"item_type"`
+	ItemID      string `json:"item_id"`
+	Title       string `json:"title"`
+	ImageUrl    string `json:"image_url"`
+	ArtistNames string `json:"artist_names"`
+	AlbumID     *int64 `json:"album_id"`
+}
+
+func (q *Queries) SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error) {
 	rows, err := q.db.QueryContext(ctx, searchItems, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []SearchIndex
+	var items []SearchItemsRow
 	for rows.Next() {
-		var i SearchIndex
+		var i SearchItemsRow
 		if err := rows.Scan(
 			&i.ItemType,
 			&i.ItemID,
 			&i.Title,
 			&i.ImageUrl,
 			&i.ArtistNames,
+			&i.AlbumID,
 		); err != nil {
 			return nil, err
 		}

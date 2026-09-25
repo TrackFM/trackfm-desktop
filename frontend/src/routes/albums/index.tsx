@@ -51,7 +51,6 @@ function RouteComponent() {
 
 const AlbumLink = memo(function AlbumLink({ album }: { album: Album }) {
   const current = usePlayer((state) => state.current);
-
   return (
     <Link
       to="/albums/$albumId"

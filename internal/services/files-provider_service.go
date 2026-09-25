@@ -437,7 +437,7 @@ func (f *FilesProvider) RevealTrackInExplorer(path string) error {
 	return f.app.Env.OpenFileManager(path, true)
 }
 
-func (f *FilesProvider) SearchItems(search string) ([]generated.SearchIndex, error) {
+func (f *FilesProvider) SearchItems(search string) ([]generated.SearchItemsRow, error) {
 	if strings.TrimSpace(search) == "" {
 		return nil, nil
 	}

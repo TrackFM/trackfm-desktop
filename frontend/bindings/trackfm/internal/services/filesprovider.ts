@@ -21,6 +21,6 @@ export function ScanFolder(id: string, folderPath: string): $CancellablePromise<
     return $Call.ByID(3301036495, id, folderPath);
 }
 
-export function SearchItems(search: string): $CancellablePromise<generated$0.SearchIndex[] | null> {
+export function SearchItems(search: string): $CancellablePromise<generated$0.SearchItemsRow[] | null> {
     return $Call.ByID(714482810, search);
 }

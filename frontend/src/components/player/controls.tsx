@@ -16,7 +16,7 @@ import { usePlayer } from "@/stores/player";
 import { formatTime } from "@/lib/utils";
 
 export default function PlayerControls() {
-  const { state, toggle, progress, song, next, seek, duration } = usePlayer(
+  const { state, toggle, progress, next, seek, duration } = usePlayer(
     useShallow((state) => ({
       state: state.state,
       toggle: state.toggle,
