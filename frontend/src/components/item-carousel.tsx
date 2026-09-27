@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Virtuoso } from "react-virtuoso";
-import { ButtonGroup } from "./ui/button-group";
 import { Button } from "./ui/button";
 import type { VirtuosoHandle, VirtuosoProps } from "react-virtuoso";
 

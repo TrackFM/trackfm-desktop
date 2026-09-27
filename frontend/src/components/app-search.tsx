@@ -248,18 +248,14 @@ function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
       onSelect={onSelect}
       className="h-15"
     >
-      {item.image_url ? (
-        // TODO: handle if image not save and is from coverart
-        <Image
-          src={`${playerServerUrl}/image/${item.image_url}`}
-          alt=""
-          className="size-12 shrink-0"
-        />
-      ) : (
-        <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
-          <Music2 className="opacity-70 size-5" />
-        </div>
-      )}
+      <Image
+        // TODO: aa
+        src={`${playerServerUrl}/image/${item.image_url}`}
+        alt=""
+        className="size-12"
+      >
+        <Music2 className="opacity-70 size-5" />
+      </Image>
       <div className="min-w-0 w-full">
         <h1 className="truncate text-lg font-medium">{item.title}</h1>
         {item.item_type !== "artist" && (

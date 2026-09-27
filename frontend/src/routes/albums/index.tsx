@@ -1,17 +1,17 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { memo } from "react";
 import { VirtuosoGrid } from "react-virtuoso";
 import { useQuery } from "@tanstack/react-query";
-import { Music2, Play } from "lucide-react";
-import { format } from "date-fns";
 import { GetAlbums } from "@services/internal/services/player";
-import type { Album } from "@services/internal/lib/player";
-import Image from "@/components/ui/image";
+import { format } from "date-fns";
+import { Music2, Play } from "lucide-react";
+import { memo } from "react";
+import type { Album } from "@services/internal/lib/player/models";
 import { Skeleton } from "@/components/ui/skeleton";
-import { usePlayer } from "@/stores/player";
-import { Button } from "@/components/ui/button";
-import MusicPlaying from "@/components/music-playing";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
+import MusicPlaying from "@/components/music-playing";
+import { usePlayer } from "@/stores/player";
+import Image from "@/components/ui/image";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/albums/")({
   component: RouteComponent,
@@ -41,7 +41,7 @@ function RouteComponent() {
           totalCount={albums.length}
           listClassName="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
           itemContent={(index) =>
-            albums[index] && <AlbumLink album={albums[index]} />
+            albums[index] && <AlbumItem album={albums[index]} />
           }
         />
       )}
@@ -49,7 +49,7 @@ function RouteComponent() {
   );
 }
 
-const AlbumLink = memo(function AlbumLink({ album }: { album: Album }) {
+const AlbumItem = memo(function AlbumLink({ album }: { album: Album }) {
   const current = usePlayer((state) => state.current);
   return (
     <Link
@@ -58,17 +58,15 @@ const AlbumLink = memo(function AlbumLink({ album }: { album: Album }) {
       params={{ albumId: album.id }}
     >
       <div className="relative aspect-square w-full">
-        {album.savedImage || album.image ? (
-          <Image
-            src={album.savedImage ?? album.image}
-            alt={album.title}
-            className="rounded-md h-full"
-          />
-        ) : (
-          <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
+        <Image
+          src={album.savedImage ?? album.image}
+          alt={album.title}
+          className="h-full"
+        >
+          <div className="flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
             <Music2 className="opacity-70 size-1/6" />
           </div>
-        )}
+        </Image>
 
         {album.id === current?.albumId ? (
           <Button

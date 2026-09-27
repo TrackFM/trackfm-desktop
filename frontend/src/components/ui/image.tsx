@@ -13,7 +13,9 @@ export default function Image({ src, alt, className, children }: ImageProps) {
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
 
   return (
-    <div className={cn("relative rounded-xl overflow-hidden", className)}>
+    <div
+      className={cn("relative rounded-xl overflow-hidden size-full", className)}
+    >
       {src ? (
         <>
           <img
@@ -23,7 +25,7 @@ export default function Image({ src, alt, className, children }: ImageProps) {
             decoding="async"
             onLoad={() => setImgLoaded(true)}
             className={cn(
-              "h-full w-full object-cover select-none [-webkit-user-drag:none]",
+              "absolute inset-0 h-full w-full object-cover select-none [-webkit-user-drag:none]",
               "transition-opacity duration-200",
               imgLoaded ? "opacity-100" : "opacity-0",
             )}
@@ -33,7 +35,9 @@ export default function Image({ src, alt, className, children }: ImageProps) {
           )}
         </>
       ) : (
-        children
+        <div className="absolute inset-0 flex items-center justify-center bg-card/80">
+          {children}
+        </div>
       )}
     </div>
   );

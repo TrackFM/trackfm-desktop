@@ -6,8 +6,6 @@
     "module": "ESNext",
     "skipLibCheck": true,
 
-    "allowJs": true,
-
     "paths": {
       "@/*": ["./src/*"],
       "@services/*": ["./bindings/trackfm/*"]
