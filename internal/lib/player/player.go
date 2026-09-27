@@ -73,7 +73,10 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 			})
 		}
 
-		thumbnail := fmt.Sprintf("%s/image/%s", playerBaseUrl, *r.SavedThumbnail)
+		thumbnail := ""
+		if *r.SavedThumbnail != "" {
+			thumbnail = fmt.Sprintf("%s/image/%s", playerBaseUrl, *r.SavedThumbnail)
+		}
 
 		tracks = append(tracks, Track{
 			Id:         r.Id,
@@ -106,7 +109,10 @@ func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.GetAlbumsR
 		img = *row.SavedThumbnail
 	}
 
-	cover := fmt.Sprintf("%s/image/%s", playerBaseUrl, img)
+	cover := ""
+	if img != "" {
+		cover = fmt.Sprintf("%s/image/%s", playerBaseUrl, img)
+	}
 
 	return Album{
 		Id:          row.ID,
@@ -131,7 +137,11 @@ func AlbumsFromRows(playerBaseUrl string, rows []generated.GetAlbumsRow) []Album
 }
 
 func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow) Album {
-	cover := fmt.Sprintf("%s/image/%s", playerBaseUrl, *row.SavedCover)
+
+	cover := ""
+	if *row.SavedCover != "" {
+		cover = fmt.Sprintf("%s/image/%s", playerBaseUrl, *row.SavedCover)
+	}
 
 	return Album{
 		Id:          row.ID,

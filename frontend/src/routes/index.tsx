@@ -1,15 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { GetAlbums } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
-import React, { useMemo, useRef, useState } from "react";
-import { Virtuoso } from "react-virtuoso";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ListRange, VirtuosoHandle } from "react-virtuoso";
+import React, { useMemo } from "react";
+import { Music2 } from "lucide-react";
 import { greeter, shuffleArray } from "@/lib/utils";
 import { useSession } from "@/stores/session";
 import Image from "@/components/ui/image";
-import { Button } from "@/components/ui/button";
-import { ButtonGroup } from "@/components/ui/button-group";
+import ItemCarousel from "@/components/item-carousel";
 
 export const Route = createFileRoute("/")({
   component: PageComponent,
@@ -32,8 +29,6 @@ function PageComponent() {
 }
 
 function AlbumCarousel() {
-  const virtuosoRef = useRef<VirtuosoHandle>(null);
-
   const {
     data: albums,
     isLoading,
@@ -43,7 +38,6 @@ function AlbumCarousel() {
     queryFn: GetAlbums,
   });
 
-  const [range, setRange] = useState<ListRange>({ startIndex: 0, endIndex: 0 });
   const items = useMemo(() => shuffleArray(albums ?? []), [albums]);
 
   const ItemComponent = useMemo(
@@ -54,63 +48,26 @@ function AlbumCarousel() {
     [],
   );
 
-  const scroll = (dir: "backward" | "forward") => {
-    const { startIndex, endIndex } = range;
-    const visibleCount = endIndex - startIndex - 1;
-
-    virtuosoRef.current?.scrollToIndex({
-      index:
-        dir === "forward"
-          ? startIndex + visibleCount
-          : startIndex - visibleCount,
-      align: "start",
-      behavior: "smooth",
-    });
-  };
-
   return (
-    <div className="space-y-2">
-      <div className="flex justify-between items-center">
-        <h3>Test</h3>
-        <ButtonGroup>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => scroll("backward")}
-            disabled={range.startIndex === 0}
-          >
-            <ChevronLeft />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => scroll("forward")}
-            disabled={range.endIndex === items.length - 1}
-          >
-            <ChevronRight />
-          </Button>
-        </ButtonGroup>
-      </div>
-
-      <Virtuoso
-        ref={virtuosoRef}
-        className="-mr-3 h-48 overflow-y-hidden hide-scrollbar snap-x snap-mandatory"
-        data={items}
-        totalCount={items.length}
-        computeItemKey={(_, album) => album.id}
-        horizontalDirection
-        rangeChanged={(value) => setRange(value)}
-        components={{
-          Item: ItemComponent,
-        }}
-        itemContent={(_, album) => (
-          <Image
-            src={album.savedImage ?? album.image}
-            alt={album.title}
-            className="size-48"
-          />
-        )}
-      />
-    </div>
+    <ItemCarousel
+      title="Albums"
+      className="-mr-3 h-48 overflow-y-hidden hide-scrollbar"
+      components={{ Item: ItemComponent }}
+      data={items}
+      totalCount={items.length}
+      computeItemKey={(_, album) => album.id}
+      defaultItemHeight={204}
+      itemContent={(_, album) => (
+        <Image
+          src={album.savedImage ?? album.image}
+          alt={album.title}
+          className="size-48"
+        >
+          <div className="flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
+            <Music2 className="opacity-70 size-7" />
+          </div>
+        </Image>
+      )}
+    />
   );
 }

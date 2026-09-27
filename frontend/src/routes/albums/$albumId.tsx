@@ -289,17 +289,15 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
       <ContextMenuTrigger render={trigger} />
       <ContextMenuContent>
         <div className="flex px-1.5 py-1 gap-2 items-center max-w-48">
-          {track.savedImage || track.image ? (
-            <Image
-              src={track.savedImage ?? track.image}
-              alt={track.title}
-              className="rounded-md h-full size-12 shrink-0"
-            />
-          ) : (
-            <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
-              <Music2 className="opacity-70 size-1/6" />
+          <Image
+            src={track.savedImage ?? track.image}
+            alt={track.title}
+            className="rounded-md h-full size-12 shrink-0"
+          >
+            <div className="flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
+              <Music2 className="opacity-70 size-5" />
             </div>
-          )}
+          </Image>
 
           <h3 className="font-medium text-sm line-clamp-2">{track.title}</h3>
         </div>
