@@ -6,27 +6,4 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as services$0 from "../../../../../trackfm/internal/services/models.js";
-
-function configure() {
-    Object.freeze(Object.assign($Create.Events, {
-        "scan:folder:error": $$createType0,
-        "settings:updated": $$createType1,
-        "task:end": $$createType2,
-        "task:error": $$createType2,
-        "task:group:create": $$createType3,
-        "task:group:ended": $$createType3,
-        "task:queued": $$createType2,
-        "task:start": $$createType2,
-    }));
-}
-
-// Private type creation functions
-const $$createType0 = services$0.FolderScanErrorEventData.createFrom;
-const $$createType1 = services$0.SettingsData.createFrom;
-const $$createType2 = services$0.TaskEventData.createFrom;
-const $$createType3 = services$0.GroupEventData.createFrom;
-
-configure();
+Object.freeze($Create.Events);

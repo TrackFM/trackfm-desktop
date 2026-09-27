@@ -70,21 +70,7 @@ VALUES (?, ?)
 ON CONFLICT (album_id, artist_id) DO NOTHING;
 
 -- name: GetAlbums :many
-SELECT a.*, CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object('id', ar.id, 'name', ar.name)
-                    )
-                FROM album_artists aa
-                    JOIN artists ar ON ar.id = aa.artist_id
-                WHERE
-                    aa.album_id = a.id
-            ), '[]'
-        ) AS TEXT
-    ) AS artists
-FROM albums a
-ORDER BY a.released_date DESC;
+SELECT * FROM album_with_artists ORDER BY released_date DESC;
 
 -- name: GetAlbumById :one
 SELECT a.*, CAST(
@@ -142,3 +128,33 @@ WHERE
     si.title MATCH sqlc.arg (query)
 ORDER BY si.rank
 LIMIT 50;
+
+-- name: GetNewReleases :many
+SELECT *
+FROM album_with_artists
+WHERE
+    released_date IS NOT NULL
+ORDER BY released_date DESC
+LIMIT 50;
+
+-- name: UpdatePlayCount :exec
+UPDATE tracks
+SET
+    play_count = play_count + 1,
+    last_played_at = CURRENT_TIMESTAMP
+WHERE
+    id = ?;
+
+-- name: GetMostPlayedAlbums :many
+SELECT *
+FROM album_with_artists
+WHERE
+    id IN (
+        SELECT DISTINCT
+            t.album_id
+        FROM tracks t
+        WHERE
+            t.play_count > 0
+        ORDER BY t.play_count DESC, t.last_played_at DESC
+        LIMIT 50
+    );

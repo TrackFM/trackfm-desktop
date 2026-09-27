@@ -321,21 +321,6 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
 
         <ContextMenuGroup>
           <ContextMenuItem>
-            <PlayIcon />
-            Play (shuffled)
-          </ContextMenuItem>
-          <ContextMenuItem>
-            <CornerUpRight /> Next (shuffled)
-          </ContextMenuItem>
-          <ContextMenuItem>
-            <ChevronLast /> Last (shuffled)
-          </ContextMenuItem>
-        </ContextMenuGroup>
-
-        <ContextMenuSeparator />
-
-        <ContextMenuGroup>
-          <ContextMenuItem>
             <PenLine /> Edit Metadata
           </ContextMenuItem>
 

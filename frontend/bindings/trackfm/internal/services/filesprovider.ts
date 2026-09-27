@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -21,12 +21,6 @@ export function ScanFolder(id: string, folderPath: string): $CancellablePromise<
     return $Call.ByID(3301036495, id, folderPath);
 }
 
-export function SearchItems(search: string): $CancellablePromise<generated$0.SearchItemsRow[]> {
-    return $Call.ByID(714482810, search).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function SearchItems(search: string): $CancellablePromise<generated$0.SearchItemsRow[] | null> {
+    return $Call.ByID(714482810, search);
 }
-
-// Private type creation functions
-const $$createType0 = generated$0.SearchItemsRow.createFrom;
-const $$createType1 = $Create.Array($$createType0);

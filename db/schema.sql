@@ -287,3 +287,19 @@ BEGIN
     WHERE item_type = 'track'
       AND item_id = old.track_id;
 END;
+
+CREATE VIEW IF NOT EXISTS album_with_artists AS
+SELECT a.*, CAST(
+        COALESCE(
+            (
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM album_artists aa
+                    JOIN artists ar ON ar.id = aa.artist_id
+                WHERE
+                    aa.album_id = a.id
+            ), '[]'
+        ) AS TEXT
+    ) AS artists
+FROM albums a;

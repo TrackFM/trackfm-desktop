@@ -14,7 +14,7 @@ export default function Image({ src, alt, className, children }: ImageProps) {
 
   return (
     <div
-      className={cn("relative rounded-xl overflow-hidden size-full", className)}
+      className={cn("relative rounded-xl overflow-hidden size-full shrink-0", className)}
     >
       {src ? (
         <>

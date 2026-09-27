@@ -38,3 +38,11 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 
 	return id, nil
 }
+
+func GetNewReleases(db *generated.Queries, ctx context.Context) ([]generated.AlbumWithArtist, error) {
+	return db.GetNewReleases(ctx)
+}
+
+func GetMostPlayedAlbums(db *generated.Queries, ctx context.Context) ([]generated.AlbumWithArtist, error) {
+	return db.GetMostPlayedAlbums(ctx)
+}

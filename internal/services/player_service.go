@@ -158,3 +158,39 @@ func (p *Player) GetAlbum(albumId int64) playerLib.Album {
 
 	return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
 }
+
+func (p *Player) PlayTrack(id int64) error {
+	return p.db.UpdatePlayCount(p.ctx, id)
+}
+
+func (p *Player) GetRecentReleases() []playerLib.Album {
+	data, err := p.db.GetNewReleases(p.ctx)
+	if err != nil {
+		return []playerLib.Album{}
+	}
+
+	albums := make([]playerLib.Album, 0, len(data))
+
+	for _, a := range data {
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	}
+
+	return albums
+
+}
+
+func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
+	data, err := p.db.GetMostPlayedAlbums(p.ctx)
+	if err != nil {
+		return []playerLib.Album{}
+	}
+
+	albums := make([]playerLib.Album, 0, len(data))
+
+	for _, a := range data {
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	}
+
+	return albums
+
+}

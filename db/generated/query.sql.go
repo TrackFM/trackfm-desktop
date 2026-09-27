@@ -122,45 +122,18 @@ func (q *Queries) GetAlbumById(ctx context.Context, id int64) (GetAlbumByIdRow, 
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object('id', ar.id, 'name', ar.name)
-                    )
-                FROM album_artists aa
-                    JOIN artists ar ON ar.id = aa.artist_id
-                WHERE
-                    aa.album_id = a.id
-            ), '[]'
-        ) AS TEXT
-    ) AS artists
-FROM albums a
-ORDER BY a.released_date DESC
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists FROM album_with_artists ORDER BY released_date DESC
 `
 
-type GetAlbumsRow struct {
-	ID             int64   `json:"id"`
-	Mbzid          *string `json:"mbzid"`
-	Path           string  `json:"path"`
-	Title          string  `json:"title"`
-	ThumbnailUrl   string  `json:"thumbnail_url"`
-	CoverUrl       string  `json:"cover_url"`
-	SavedThumbnail *string `json:"saved_thumbnail"`
-	SavedCover     *string `json:"saved_cover"`
-	ReleasedDate   *string `json:"released_date"`
-	Artists        string  `json:"artists"`
-}
-
-func (q *Queries) GetAlbums(ctx context.Context) ([]GetAlbumsRow, error) {
+func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 	rows, err := q.db.QueryContext(ctx, getAlbums)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetAlbumsRow
+	var items []AlbumWithArtist
 	for rows.Next() {
-		var i GetAlbumsRow
+		var i AlbumWithArtist
 		if err := rows.Scan(
 			&i.ID,
 			&i.Mbzid,
@@ -204,6 +177,98 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 			&i.Mbzid,
 			&i.Name,
 			&i.ImageUrl,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getMostPlayedAlbums = `-- name: GetMostPlayedAlbums :many
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists
+FROM album_with_artists
+WHERE
+    id IN (
+        SELECT DISTINCT
+            t.album_id
+        FROM tracks t
+        WHERE
+            t.play_count > 0
+        ORDER BY t.play_count DESC, t.last_played_at DESC
+        LIMIT 50
+    )
+`
+
+func (q *Queries) GetMostPlayedAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
+	rows, err := q.db.QueryContext(ctx, getMostPlayedAlbums)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AlbumWithArtist
+	for rows.Next() {
+		var i AlbumWithArtist
+		if err := rows.Scan(
+			&i.ID,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.ThumbnailUrl,
+			&i.CoverUrl,
+			&i.SavedThumbnail,
+			&i.SavedCover,
+			&i.ReleasedDate,
+			&i.Artists,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getNewReleases = `-- name: GetNewReleases :many
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists
+FROM album_with_artists
+WHERE
+    released_date IS NOT NULL
+ORDER BY released_date DESC
+LIMIT 50
+`
+
+func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error) {
+	rows, err := q.db.QueryContext(ctx, getNewReleases)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AlbumWithArtist
+	for rows.Next() {
+		var i AlbumWithArtist
+		if err := rows.Scan(
+			&i.ID,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.ThumbnailUrl,
+			&i.CoverUrl,
+			&i.SavedThumbnail,
+			&i.SavedCover,
+			&i.ReleasedDate,
+			&i.Artists,
 		); err != nil {
 			return nil, err
 		}
@@ -288,6 +353,20 @@ func (q *Queries) SearchItems(ctx context.Context, query string) ([]SearchItemsR
 		return nil, err
 	}
 	return items, nil
+}
+
+const updatePlayCount = `-- name: UpdatePlayCount :exec
+UPDATE tracks
+SET
+    play_count = play_count + 1,
+    last_played_at = CURRENT_TIMESTAMP
+WHERE
+    id = ?
+`
+
+func (q *Queries) UpdatePlayCount(ctx context.Context, id int64) error {
+	_, err := q.db.ExecContext(ctx, updatePlayCount, id)
+	return err
 }
 
 const upsertAlbum = `-- name: UpsertAlbum :one

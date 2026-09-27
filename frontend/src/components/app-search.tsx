@@ -249,7 +249,6 @@ function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
       className="h-15"
     >
       <Image
-        // TODO: aa
         src={`${playerServerUrl}/image/${item.image_url}`}
         alt=""
         className="size-12"

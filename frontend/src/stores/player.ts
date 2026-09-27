@@ -1,4 +1,4 @@
-import { GetUrl } from "@services/internal/services/player";
+import { GetUrl, PlayTrack } from "@services/internal/services/player";
 import { create } from "zustand";
 import type { Track } from "@services/internal/lib/player";
 import { shuffleArray } from "@/lib/utils";
@@ -66,6 +66,10 @@ export const usePlayer = create<Player>((set, get) => ({
     if (song) {
       playerElement.src = song.source.url;
       set({ current: song, progress: 0 });
+
+      PlayTrack(song.id)
+        .then(() => console.log("ok"))
+        .catch((e) => console.log(e));
 
       navigator.mediaSession.metadata = new MediaMetadata({
         album: song.albumTitle,

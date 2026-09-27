@@ -14,7 +14,7 @@ export {
     SettingsService
 };
 
-export {
+export type {
     FolderScanErrorEventData,
     GroupEventData,
     MetadataSettings,

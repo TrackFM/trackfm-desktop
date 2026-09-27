@@ -25,6 +25,19 @@ type AlbumArtist struct {
 	ArtistID *int64 `json:"artist_id"`
 }
 
+type AlbumWithArtist struct {
+	ID             int64   `json:"id"`
+	Mbzid          *string `json:"mbzid"`
+	Path           string  `json:"path"`
+	Title          string  `json:"title"`
+	ThumbnailUrl   string  `json:"thumbnail_url"`
+	CoverUrl       string  `json:"cover_url"`
+	SavedThumbnail *string `json:"saved_thumbnail"`
+	SavedCover     *string `json:"saved_cover"`
+	ReleasedDate   *string `json:"released_date"`
+	Artists        string  `json:"artists"`
+}
+
 type Artist struct {
 	ID       int64   `json:"id"`
 	Mbzid    *string `json:"mbzid"`

@@ -1,5 +1,9 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { GetAlbums } from "@services/internal/services/player";
+import {
+  GetAlbums,
+  GetMostPlayedAlbums,
+  GetRecentReleases,
+} from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
 import React, { useMemo } from "react";
 import { ChevronLast, CornerUpRight, Music2, Play } from "lucide-react";
@@ -20,8 +24,8 @@ export const Route = createFileRoute("/")({
 function PageComponent() {
   const session = useSession((state) => state.data);
   return (
-    <div className="flex flex-col mt-4 gap-4">
-      <div className="space-y-1">
+    <div className="flex flex-col mt-4 gap-12">
+      <div className="space-y-1 mb-4">
         <h3 className="text-3xl font-bold mb-2">
           {greeter(session?.user.name)}
         </h3>
@@ -29,7 +33,77 @@ function PageComponent() {
       </div>
 
       <AlbumCarousel />
+      <RecentlyPlayedCarousel />
+      <MostPlayedCarousel />
     </div>
+  );
+}
+
+function RecentlyPlayedCarousel() {
+  const {
+    data: albums,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["recent-albums"],
+    queryFn: GetRecentReleases,
+  });
+
+  const ItemComponent = useMemo(
+    () =>
+      React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
+        (props, ref) => <div {...props} ref={ref} className="pr-3" />,
+      ),
+    [],
+  );
+
+  const items = albums ?? [];
+
+  return (
+    <ItemCarousel
+      title="Recent Releases"
+      className="-mr-3 h-48  hide-scrollbar"
+      components={{ Item: ItemComponent }}
+      data={items}
+      totalCount={items.length}
+      computeItemKey={(_, album) => album.id}
+      defaultItemHeight={204}
+      itemContent={(_, album) => <AlbumLink album={album} />}
+    />
+  );
+}
+
+function MostPlayedCarousel() {
+  const {
+    data: albums,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["most-played-albums"],
+    queryFn: GetMostPlayedAlbums,
+  });
+
+  const ItemComponent = useMemo(
+    () =>
+      React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
+        (props, ref) => <div {...props} ref={ref} className="pr-3" />,
+      ),
+    [],
+  );
+
+  const items = albums ?? [];
+
+  return (
+    <ItemCarousel
+      title="Most Played Albums"
+      className="-mr-3 h-48  hide-scrollbar"
+      components={{ Item: ItemComponent }}
+      data={items}
+      totalCount={items.length}
+      computeItemKey={(_, album) => album.id}
+      defaultItemHeight={204}
+      itemContent={(_, album) => <AlbumLink album={album} />}
+    />
   );
 }
 
@@ -43,8 +117,6 @@ function AlbumCarousel() {
     queryFn: GetAlbums,
   });
 
-  const items = useMemo(() => shuffleArray(albums ?? []), [albums]);
-
   const ItemComponent = useMemo(
     () =>
       React.forwardRef<HTMLDivElement, React.ComponentProps<"div">>(
@@ -52,6 +124,8 @@ function AlbumCarousel() {
       ),
     [],
   );
+
+  const items = useMemo(() => shuffleArray(albums ?? []), [albums]);
 
   return (
     <ItemCarousel
