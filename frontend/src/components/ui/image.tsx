@@ -20,7 +20,7 @@ export default function Image({ src, alt, className }: ImageProps) {
         decoding="async"
         onLoad={() => setImgLoaded(true)}
         className={cn(
-          "h-full w-full object-cover rounded",
+          "h-full w-full object-cover rounded select-none [-webkit-user-drag:none]",
           "transition-opacity duration-200",
           imgLoaded ? "opacity-100" : "opacity-0",
         )}
