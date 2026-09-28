@@ -20,6 +20,10 @@ export function GetAlbums(): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(529463057);
 }
 
+export function GetArtistAlbums(artistId: number, excludedAlbumId: number): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(3631748350, artistId, excludedAlbumId);
+}
+
 export function GetMostPlayedAlbums(): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(3873655065);
 }

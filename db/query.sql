@@ -158,3 +158,16 @@ WHERE
         ORDER BY t.play_count DESC, t.last_played_at DESC
         LIMIT 50
     );
+
+-- name: GetAlbumsFromArtist :many
+SELECT *
+FROM album_with_artists
+WHERE
+    id IN (
+        SELECT aa.album_id
+        FROM album_artists aa
+        WHERE
+            aa.artist_id = sqlc.arg (artist_id)
+    )
+    AND id != sqlc.arg (exclude_album_id)
+ORDER BY released_date DESC;

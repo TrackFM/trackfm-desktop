@@ -5,10 +5,10 @@ import {
   GetRecentReleases,
 } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import { greeter, shuffleArray } from "@/lib/utils";
 import { useSession } from "@/stores/session";
-import ItemCarousel from "@/components/item-carousel";
+import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
 
 export const Route = createFileRoute("/")({
@@ -18,8 +18,8 @@ export const Route = createFileRoute("/")({
 function PageComponent() {
   const session = useSession((state) => state.data);
   return (
-    <div className="flex flex-col mt-4 gap-12">
-      <div className="space-y-1 mb-4">
+    <div className="flex flex-col mt-8 gap-12">
+      <div className="space-y-1">
         <h3 className="text-5xl font-bold mb-2">
           {greeter(session?.user.name)}
         </h3>
@@ -27,10 +27,11 @@ function PageComponent() {
           What are we listening to ?
         </p>
       </div>
-
-      <AlbumCarousel />
-      <RecentlyPlayedCarousel />
-      <MostPlayedCarousel />
+      <div className="space-y-8">
+        <AlbumCarousel />
+        <RecentlyPlayedCarousel />
+        <MostPlayedCarousel />
+      </div>
     </div>
   );
 }
@@ -51,7 +52,7 @@ function AlbumCarousel() {
     <ItemCarousel
       title="Explore from your library"
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
-      components={{ Item: ItemComponent }}
+      components={{ Item: AlbumItemComponent }}
       data={items}
       totalCount={items.length}
       computeItemKey={(_, album) => album.id}
@@ -83,7 +84,7 @@ function RecentlyPlayedCarousel() {
     <ItemCarousel
       title="Recent Releases"
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
-      components={{ Item: ItemComponent }}
+      components={{ Item: AlbumItemComponent }}
       data={items}
       totalCount={items.length}
       computeItemKey={(_, album) => album.id}
@@ -115,7 +116,7 @@ function MostPlayedCarousel() {
     <ItemCarousel
       title="Most Played Albums"
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
-      components={{ Item: ItemComponent }}
+      components={{ Item: AlbumItemComponent }}
       data={items}
       totalCount={items.length}
       computeItemKey={(_, album) => album.id}
@@ -130,11 +131,6 @@ function MostPlayedCarousel() {
     />
   );
 }
-
-const ItemComponent = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentProps<"div">
->((props, ref) => <div {...props} ref={ref} className="pr-3 align-top" />);
 
 // function AlbumLink({ album }: { album: Album }) {
 //   const current = usePlayer((state) => state.current);

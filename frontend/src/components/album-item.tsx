@@ -83,7 +83,7 @@ export const AlbumItem = memo(function AlbumLink({
               )}
               {!hideFields.has("artists") && (
                 <p className="text-sm opacity-80 truncate">
-                  {album.artists.map((a) => a.name).join(", ")}
+                  {album.artists?.map((a) => a.name).join(", ")}
                 </p>
               )}
               {!hideFields.has("releaseDate") && album.releaseDate && (
@@ -153,7 +153,7 @@ export const AlbumItem = memo(function AlbumLink({
           )}
           {!hideFields.has("artists") && (
             <p className="text-sm truncate opacity-70">
-              {album.artists.map((a) => a.name).join(", ")}
+              {album.artists?.map((a) => a.name).join(", ")}
             </p>
           )}
           {!hideFields.has("releaseDate") && album.releaseDate && (

@@ -40,7 +40,3 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 
 	return nil
 }
-
-func UpdateTrack(db *generated.Queries, ctx context.Context, id int64) error {
-	return db.UpdatePlayCount(ctx, id)
-}

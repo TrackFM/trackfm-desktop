@@ -8,6 +8,7 @@ import { ScrollArea } from "../ui/scroll-area";
 import MusicPlaying from "../music-playing";
 import { Separator } from "../ui/separator";
 import { Button } from "../ui/button";
+import { Badge } from "../ui/badge";
 import type { Track } from "@services/internal/lib/player";
 import type { ReactNode } from "react";
 import { usePlayer } from "@/stores/player";
@@ -29,7 +30,12 @@ export default function QueuePanel() {
         <h1 className="text-lg font-semibold">Queue</h1>
         {current && <CurrentSong track={current} />}
         <div className="flex justify-between items-center">
-          <span className="text-sm">Next ({queue.length})</span>
+          <span className="text-sm inline-flex items-center gap-1.5">
+            Next
+            <Badge variant="outline" className="rounded">
+              {queue.length}
+            </Badge>
+          </span>
           <Button
             variant="secondary"
             size="sm"

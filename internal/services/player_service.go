@@ -194,3 +194,18 @@ func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
 	return albums
 
 }
+
+func (p *Player) GetArtistAlbums(artistId, excludedAlbumId int64) []playerLib.Album {
+	data, err := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
+	if err != nil {
+		return []playerLib.Album{}
+	}
+
+	albums := make([]playerLib.Album, 0, len(data))
+
+	for _, a := range data {
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	}
+
+	return albums
+}

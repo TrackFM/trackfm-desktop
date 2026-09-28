@@ -95,3 +95,8 @@ export default function ItemCarousel<TData, TContext>({
     </div>
   );
 }
+
+export const AlbumItemComponent = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentProps<"div">
+>((props, ref) => <div {...props} ref={ref} className="pr-3 align-top" />);

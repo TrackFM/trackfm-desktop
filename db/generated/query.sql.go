@@ -159,6 +159,59 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 	return items, nil
 }
 
+const getAlbumsFromArtist = `-- name: GetAlbumsFromArtist :many
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists
+FROM album_with_artists
+WHERE
+    id IN (
+        SELECT aa.album_id
+        FROM album_artists aa
+        WHERE
+            aa.artist_id = ?1
+    )
+    AND id != ?2
+ORDER BY released_date DESC
+`
+
+type GetAlbumsFromArtistParams struct {
+	ArtistID       *int64 `json:"artist_id"`
+	ExcludeAlbumID int64  `json:"exclude_album_id"`
+}
+
+func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error) {
+	rows, err := q.db.QueryContext(ctx, getAlbumsFromArtist, arg.ArtistID, arg.ExcludeAlbumID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AlbumWithArtist
+	for rows.Next() {
+		var i AlbumWithArtist
+		if err := rows.Scan(
+			&i.ID,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.ThumbnailUrl,
+			&i.CoverUrl,
+			&i.SavedThumbnail,
+			&i.SavedCover,
+			&i.ReleasedDate,
+			&i.Artists,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getArtists = `-- name: GetArtists :many
 SELECT id, mbzid, name, image_url FROM artists ORDER BY name
 `

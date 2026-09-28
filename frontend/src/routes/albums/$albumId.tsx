@@ -13,8 +13,8 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import { GetAlbum } from "@services/internal/services/player";
-import type { Album, Track } from "@services/internal/lib/player";
+import { GetAlbum, GetArtistAlbums } from "@services/internal/services/player";
+import type { Album, Artist, Track } from "@services/internal/lib/player";
 import type { ReactElement } from "react";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useLongPress } from "@/hooks/use-long-press";
+import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
+import { AlbumItem } from "@/components/album-item";
 
 export const Route = createFileRoute("/albums/$albumId")({
   params: {
@@ -100,6 +102,12 @@ function RouteComponent() {
         album={album}
         className="text-sm text-end block @xl/app-content:hidden mt-8"
       />
+
+      <div className="w-full mt-12">
+        {album.artists?.map((a) => (
+          <MoreFromArtistCarousel artist={a} excludedAlbumId={album.id} />
+        ))}
+      </div>
     </>
   );
 }
@@ -322,5 +330,37 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
         </ContextMenuGroup>
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+interface MoreFromArtistCarouselProps {
+  excludedAlbumId?: number;
+  artist: Artist;
+}
+
+function MoreFromArtistCarousel({
+  artist,
+  excludedAlbumId = -1,
+}: MoreFromArtistCarouselProps) {
+  const { data: albums } = useQuery({
+    queryKey: ["artist-albums", artist.id, excludedAlbumId],
+    queryFn: () => GetArtistAlbums(artist.id, excludedAlbumId),
+  });
+
+  const items = albums ?? [];
+
+  return (
+    <ItemCarousel
+      title={`More from ${artist.name}`}
+      className="-mr-3 h-68 hide-scrollbar overflow-y-hidden"
+      components={{ Item: AlbumItemComponent }}
+      data={items}
+      totalCount={items.length}
+      computeItemKey={(_, album) => album.id}
+      defaultItemHeight={204}
+      itemContent={(_, album) => (
+        <AlbumItem album={album} className="size-48" />
+      )}
+    />
   );
 }
