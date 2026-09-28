@@ -10,7 +10,7 @@ interface Session extends BetterAuthUseSession {
 export const useSession = create<Session>((set) => ({
   data: null,
   error: null,
-  isPending: false,
+  isPending: true,
   isRefetching: false,
   refetch: async () => {},
   setSession: (data) => set({ ...data }),

@@ -8,7 +8,7 @@ import {
   Play,
   Search,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import { SearchItems } from "@services/internal/services/filesprovider";
@@ -30,21 +30,9 @@ import { Kbd } from "./ui/kbd";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import type { SearchItemsRow } from "@services/db/generated";
-import type { LinkProps } from "@tanstack/react-router";
 import { usePlayer } from "@/stores/player";
 import { useDebounce } from "@/hooks/use-debounce";
-
-const entries = {
-  navigation: [
-    { value: "nav:home", label: "Home", to: "/" },
-    { value: "nav:albums", label: "Albums", to: "/albums" },
-    { value: "nav:artists", label: "Artists", to: "/artists" },
-    { value: "nav:songs", label: "Songs", to: "/songs" },
-  ],
-} satisfies Record<
-  string,
-  Array<{ value: string; label: string; to: LinkProps["to"] }>
->;
+import { tryCatch } from "@/lib/utils";
 
 export default function AppSearch() {
   const navigate = useNavigate();
@@ -52,6 +40,60 @@ export default function AppSearch() {
 
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState("nav:home");
+
+  const entries = useMemo(
+    () =>
+      ({
+        navigation: [
+          {
+            value: "nav:home",
+            label: "Home",
+            action: () => navigate({ to: "/" }),
+          },
+          {
+            value: "nav:albums",
+            label: "Albums",
+            action: () => navigate({ to: "/albums" }),
+          },
+          {
+            value: "nav:artists",
+            label: "Artists",
+            action: () => navigate({ to: "/artists" }),
+          },
+          {
+            value: "nav:songs",
+            label: "Songs",
+            action: () => navigate({ to: "/songs" }),
+          },
+        ],
+        player: [
+          {
+            value: "player:toggle",
+            label: "Play / Pause",
+            action: () => navigate({ to: "/" }),
+          },
+          {
+            value: "player:next",
+            label: "Next",
+            action: () => navigate({ to: "/" }),
+          },
+          {
+            value: "player:last",
+            label: "Last",
+            action: () => navigate({ to: "/" }),
+          },
+          {
+            value: "player:loop",
+            label: "Loop",
+            action: () => navigate({ to: "/" }),
+          },
+        ],
+      }) satisfies Record<
+        string,
+        Array<{ value: string; label: string; action: () => void }>
+      >,
+    [],
+  );
 
   return (
     <>
@@ -82,7 +124,22 @@ export default function AppSearch() {
                   key={e.value}
                   value={e.value}
                   onSelect={() => {
-                    navigate({ to: e.to });
+                    e.action();
+                    setOpen(false);
+                  }}
+                >
+                  {e.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+
+            <CommandGroup heading="Player Actions" value="player:">
+              {entries.player.map((e) => (
+                <CommandItem
+                  key={e.value}
+                  value={e.value}
+                  onSelect={() => {
+                    e.action();
                     setOpen(false);
                   }}
                 >
@@ -151,9 +208,13 @@ function CommandSearchMusic({
     const trimmed = debouncedSearch.trim();
     if (trimmed === "") return;
 
-    SearchItems(trimmed)
-      .then((r) => setResult(r))
-      .finally(() => setSearching(false));
+    const searchItems = async () => {
+      const { data } = await tryCatch(SearchItems(trimmed));
+      if (data) setResult(data);
+      setSearching(false);
+    };
+
+    searchItems();
   }, [debouncedSearch]);
 
   useEffect(() => {

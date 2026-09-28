@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Skeleton } from "../ui/skeleton";
 import { Button } from "../ui/button";
 import { useSession } from "@/stores/session";
+import { tryCatch } from "@/lib/utils";
 
 export default function UserProfile() {
   const { session, isPending, refetch } = useSession(
@@ -23,13 +24,10 @@ export default function UserProfile() {
     const unsub = Events.On("auth:success", () => refetch());
 
     const getAuthUrl = async () => {
-      try {
-        const url = await GenerateAuthUrl();
-        setAuthUrl(url);
-      } catch (err) {
-        console.error(err);
-      }
+      const { data } = await tryCatch(GenerateAuthUrl());
+      if (data) setAuthUrl(data);
     };
+
     getAuthUrl();
 
     return () => unsub();

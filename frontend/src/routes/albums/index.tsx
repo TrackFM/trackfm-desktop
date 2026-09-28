@@ -1,17 +1,10 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { VirtuosoGrid } from "react-virtuoso";
 import { useQuery } from "@tanstack/react-query";
 import { GetAlbums } from "@services/internal/services/player";
-import { format } from "date-fns";
-import { Music2, Play } from "lucide-react";
-import { memo } from "react";
-import type { Album } from "@services/internal/lib/player/models";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
-import MusicPlaying from "@/components/music-playing";
-import { usePlayer } from "@/stores/player";
-import Image from "@/components/ui/image";
-import { Button } from "@/components/ui/button";
+import { AlbumItem } from "@/components/album-item";
 
 export const Route = createFileRoute("/albums/")({
   component: RouteComponent,
@@ -48,57 +41,6 @@ function RouteComponent() {
     </div>
   );
 }
-
-const AlbumItem = memo(function AlbumLink({ album }: { album: Album }) {
-  const current = usePlayer((state) => state.current);
-  return (
-    <Link
-      to="/albums/$albumId"
-      className="text-2xl block space-y-2 group/album-link"
-      params={{ albumId: album.id }}
-    >
-      <div className="relative aspect-square w-full">
-        <Image
-          src={album.savedImage ?? album.image}
-          alt={album.title}
-          className="h-full"
-        >
-          <div className="flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
-            <Music2 className="opacity-70 size-1/6" />
-          </div>
-        </Image>
-
-        {album.id === current?.albumId ? (
-          <Button
-            size="icon-lg"
-            className="absolute size-12 bottom-2 right-2 rounded-full"
-          >
-            <MusicPlaying />
-          </Button>
-        ) : (
-          <Button
-            size="icon-lg"
-            className="rounded-full size-12 duration-200 absolute bottom-2 right-2 transition-opacity opacity-0 group-hover/album-link:opacity-100"
-          >
-            <Play className="size-6" fill="white" stroke="white" />
-          </Button>
-        )}
-      </div>
-
-      <div className="space-y-1">
-        <p className="text-lg truncate">{album.title}</p>
-        <p className="text-sm truncate opacity-70">
-          {album.artists?.map((a) => a.name).join(", ")}
-        </p>
-        {album.releaseDate && (
-          <p className="text-xs line-clamp-1 opacity-70">
-            {format(album.releaseDate, "yyyy")}
-          </p>
-        )}
-      </div>
-    </Link>
-  );
-});
 
 function AlbumsSkeletonGrid() {
   return (

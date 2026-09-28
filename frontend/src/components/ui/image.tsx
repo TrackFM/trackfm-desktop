@@ -14,7 +14,10 @@ export default function Image({ src, alt, className, children }: ImageProps) {
 
   return (
     <div
-      className={cn("relative rounded-xl overflow-hidden size-full shrink-0", className)}
+      className={cn(
+        "relative rounded-xl overflow-hidden size-full shrink-0",
+        className,
+      )}
     >
       {src ? (
         <>
@@ -25,7 +28,7 @@ export default function Image({ src, alt, className, children }: ImageProps) {
             decoding="async"
             onLoad={() => setImgLoaded(true)}
             className={cn(
-              "absolute inset-0 h-full w-full object-cover select-none [-webkit-user-drag:none]",
+              "absolute inset-0 size-full object-cover select-none [-webkit-user-drag:none]",
               "transition-opacity duration-200",
               imgLoaded ? "opacity-100" : "opacity-0",
             )}

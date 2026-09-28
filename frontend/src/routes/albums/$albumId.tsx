@@ -60,19 +60,13 @@ function RouteComponent() {
           style={{ backgroundImage: `url(${album.savedImage ?? album.image})` }}
         />
         <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
-          <div className="size-64 ml-3 shrink-0">
-            {album.savedImage || album.image ? (
-              <Image
-                src={album.savedImage ?? album.image}
-                alt={album.title}
-                className="rounded-md h-full"
-              />
-            ) : (
-              <div className="h-full flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded">
-                <Music2 className="opacity-70 size-1/6" />
-              </div>
-            )}
-          </div>
+          <Image
+            src={album.savedImage ?? album.image}
+            alt={album.title}
+            className="size-64 ml-3"
+          >
+            <Music2 className="opacity-70 size-1/6" />
+          </Image>
 
           <div className="flex flex-col gap-4">
             <div className="flex flex-col justify-end flex-1">
@@ -118,21 +112,21 @@ interface PlayButtonProps {
 function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
   const addToQueue = usePlayer((state) => state.addToQueue);
 
-  const play = () => addToQueue(tracks, "next", false, "all");
+  const play = async () => await addToQueue(tracks, "next", false, "all");
   const shuffle = useLongPress(
-    () => addToQueue(tracks, "next", true, "all"),
+    async () => await addToQueue(tracks, "next", true, "all"),
     1000,
   );
 
-  const next = () => addToQueue(tracks, "next");
+  const next = async () => await addToQueue(tracks, "next");
   const shuffleNext = useLongPress(
-    () => addToQueue(tracks, "next", true),
+    async () => await addToQueue(tracks, "next", true),
     1000,
   );
 
-  const last = () => addToQueue(tracks, "last");
+  const last = async () => await addToQueue(tracks, "last");
   const shuffleLast = useLongPress(
-    () => addToQueue(tracks, "last", true),
+    async () => await addToQueue(tracks, "last", true),
     1000,
   );
 
@@ -270,7 +264,7 @@ function AlbumInfo({ album, className }: AlbumInfoProps) {
       {album.releaseDate &&
         `${format(parseISO(album.releaseDate), "d MMM yyyy")} • `}
       {album.tracks &&
-        `${album.tracks.length} track ${album.tracks.length > 1 ? "s" : ""} • ${formatTime(album.tracks.reduce((a, b) => a + b.duration, 0) / 1000)}`}
+        `${album.tracks.length} track${album.tracks.length > 1 ? "s" : ""} • ${formatTime(album.tracks.reduce((a, b) => a + b.duration, 0) / 1000)}`}
     </p>
   );
 }
@@ -292,11 +286,9 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
           <Image
             src={track.savedImage ?? track.image}
             alt={track.title}
-            className="rounded-md h-full size-12 shrink-0"
+            className="size-12 rounded-md"
           >
-            <div className="flex items-center bg-card/80 justify-center aspect-square shrink-0 rounded-2xl">
-              <Music2 className="opacity-70 size-5" />
-            </div>
+            <Music2 className="opacity-70 size-5" />
           </Image>
 
           <h3 className="font-medium text-sm line-clamp-2">{track.title}</h3>

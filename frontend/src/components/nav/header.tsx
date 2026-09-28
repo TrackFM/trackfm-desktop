@@ -80,7 +80,7 @@ export default function Header() {
             onClick={() => togglePanel("queue")}
           >
             <List />
-            {isQueued && <Indicator side="right"/>}
+            {isQueued && <Indicator side="right" />}
           </Button>
         </ButtonGroup>
       </div>

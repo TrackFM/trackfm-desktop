@@ -2,6 +2,7 @@ import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { getHours, intervalToDuration } from "date-fns";
 import { GetUrl } from "@services/internal/services/player";
+import { Terser } from "vite";
 import type { ClassValue } from "clsx";
 import { usePlayer } from "@/stores/player";
 
@@ -45,4 +46,27 @@ export function shuffleArray<T>(items: Array<T>): Array<T> {
   }
 
   return shuffled;
+}
+
+type Success<T> = {
+  data: T;
+  error: null;
+};
+
+type Failure<TError> = {
+  data: null;
+  error: TError;
+};
+
+type Result<TData, TError = Error> = Success<TData> | Failure<TError>;
+
+export async function tryCatch<TData, TError = Error>(
+  promise: Promise<TData>,
+): Promise<Result<TData, TError>> {
+  try {
+    const data = await promise;
+    return { data, error: null };
+  } catch (error) {
+    return { data: null, error: error as TError };
+  }
 }

@@ -1,7 +1,11 @@
-import { GetUrl, PlayTrack } from "@services/internal/services/player";
+import {
+  GetAlbum,
+  GetUrl,
+  PlayTrack,
+} from "@services/internal/services/player";
 import { create } from "zustand";
 import type { Track } from "@services/internal/lib/player";
-import { shuffleArray } from "@/lib/utils";
+import { shuffleArray, tryCatch } from "@/lib/utils";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
 
@@ -22,12 +26,13 @@ interface Player {
   pause: () => void;
   next: () => void;
   toggle: () => void;
+  // from albumId & fetch ?
   addToQueue: (
-    songs: Array<Track>,
+    source: Array<Track> | number,
     pos: "next" | "last",
     shuffle?: boolean,
     clear?: "queue" | "all",
-  ) => void;
+  ) => Promise<void>;
   clearQueue: () => void;
   setVolume: (target: number) => void;
   mute: () => void;
@@ -67,9 +72,7 @@ export const usePlayer = create<Player>((set, get) => ({
       playerElement.src = song.source.url;
       set({ current: song, progress: 0 });
 
-      PlayTrack(song.id)
-        .then(() => console.log("ok"))
-        .catch((e) => console.log(e));
+      PlayTrack(song.id);
 
       navigator.mediaSession.metadata = new MediaMetadata({
         album: song.albumTitle,
@@ -110,10 +113,20 @@ export const usePlayer = create<Player>((set, get) => ({
     if (state !== "playing") play();
     else pause();
   },
-  addToQueue: (songs, pos, shuffle = false, clear) => {
+  addToQueue: async (songs, pos, shuffle = false, clear) => {
     const { queue: currentQueue, current, next } = get();
 
-    const toAdd = shuffle ? shuffleArray(songs) : songs;
+    let songList: Array<Track> = [];
+    if (typeof songs === "number") {
+      const { data } = await tryCatch(GetAlbum(songs));
+      if (data && data.tracks) songList = data.tracks;
+    } else {
+      songList = songs;
+    }
+
+    if (songList.length === 0) return;
+
+    const toAdd = shuffle ? shuffleArray(songList) : songList;
     const baseQueue = clear ? [] : currentQueue;
 
     const newQueue =

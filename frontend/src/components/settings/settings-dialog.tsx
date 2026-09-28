@@ -39,7 +39,7 @@ export default function SettingsDialog() {
       >
         <Settings2 />
       </DialogTrigger>
-      <DialogContent className="w-full sm:max-w-2xl h-[80vh] max-h-[calc(100%-3rem)] flex flex-col">
+      <DialogContent className="w-full sm:max-w-4xl h-[80vh] max-h-[calc(100%-3rem)] flex flex-col">
         <DialogHeader>
           <div className="flex justify-between items-center pr-6">
             <DialogTitle className="text-4xl font-semibold">
