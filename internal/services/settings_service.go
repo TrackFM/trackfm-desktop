@@ -18,7 +18,7 @@ type MusicSource struct {
 	Name       string          `json:"name"`
 	Url        string          `json:"url,omitempty"`
 	Username   string          `json:"username,omitempty"`
-	KeyringKey string          `json:"keyrinKey,omitempty"`
+	KeyringKey string          `json:"keyringKey,omitempty"`
 }
 
 type PlayerSettings struct {

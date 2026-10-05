@@ -14,6 +14,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { GetAlbum, GetArtistAlbums } from "@services/internal/services/player";
+import { Provider } from "@services/internal/lib/player";
 import type { Album, Artist, Track } from "@services/internal/lib/player";
 import type { ReactElement } from "react";
 import { usePlayer } from "@/stores/player";
@@ -34,23 +35,24 @@ import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
 
 export const Route = createFileRoute("/albums/$albumId")({
-  params: {
-    parse: (params) => ({
-      albumId: z.coerce.number().parse(params.albumId),
-    }),
-  },
-  validateSearch: z.object({ trackId: z.coerce.number().optional() }),
+  validateSearch: z.object({
+    trackId: z.string().optional(),
+    provider: z.enum(Provider),
+  }),
   component: RouteComponent,
 });
 
 // TODO split in components to avoid lot of rerenders
 function RouteComponent() {
   const { albumId } = Route.useParams();
+  const { provider } = Route.useSearch();
 
   const { data: album } = useQuery({
-    queryFn: () => GetAlbum(albumId),
+    queryFn: () => GetAlbum(provider, albumId),
     queryKey: [albumId, "tracks"],
   });
+
+  console.log(album);
 
   if (!album) return null;
 
@@ -120,21 +122,27 @@ interface PlayButtonProps {
 function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
   const addToQueue = usePlayer((state) => state.addToQueue);
 
-  const play = async () => await addToQueue(tracks, "next", false, "all");
+  const play = async () =>
+    await addToQueue({ type: "tracks", tracks: tracks }, "next", false, "all");
   const shuffle = useLongPress(
-    async () => await addToQueue(tracks, "next", true, "all"),
+    async () =>
+      await addToQueue({ type: "tracks", tracks: tracks }, "next", true, "all"),
     1000,
   );
 
-  const next = async () => await addToQueue(tracks, "next");
+  const next = async () =>
+    await addToQueue({ type: "tracks", tracks: tracks }, "next");
   const shuffleNext = useLongPress(
-    async () => await addToQueue(tracks, "next", true),
+    async () =>
+      await addToQueue({ type: "tracks", tracks: tracks }, "next", true),
     1000,
   );
 
-  const last = async () => await addToQueue(tracks, "last");
+  const last = async () =>
+    await addToQueue({ type: "tracks", tracks: tracks }, "last");
   const shuffleLast = useLongPress(
-    async () => await addToQueue(tracks, "last", true),
+    async () =>
+      await addToQueue({ type: "tracks", tracks: tracks }, "last", true),
     1000,
   );
 
@@ -334,13 +342,13 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
 }
 
 interface MoreFromArtistCarouselProps {
-  excludedAlbumId?: number;
+  excludedAlbumId?: string;
   artist: Artist;
 }
 
 function MoreFromArtistCarousel({
   artist,
-  excludedAlbumId = -1,
+  excludedAlbumId = "",
 }: MoreFromArtistCarouselProps) {
   const { data: albums } = useQuery({
     queryKey: ["artist-albums", artist.id, excludedAlbumId],

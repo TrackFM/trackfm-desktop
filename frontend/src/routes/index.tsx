@@ -17,6 +17,7 @@ export const Route = createFileRoute("/")({
 
 function PageComponent() {
   const session = useSession((state) => state.data);
+
   return (
     <div className="flex flex-col mt-8 gap-12">
       <div className="space-y-1">
@@ -44,17 +45,22 @@ function AlbumCarousel() {
   } = useQuery({
     queryKey: ["albums"],
     queryFn: GetAlbums,
+    staleTime: Infinity,
+    refetchOnMount: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    select: (data) => shuffleArray(data ?? []),
   });
 
-  const items = useMemo(() => shuffleArray(albums ?? []), [albums]);
+  if (albums?.length === 0) return null;
 
   return (
     <ItemCarousel
       title="Explore from your library"
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
-      data={items}
-      totalCount={items.length}
+      data={albums}
+      totalCount={albums?.length}
       computeItemKey={(_, album) => album.id}
       defaultItemHeight={204}
       itemContent={(_, album) => (
@@ -79,6 +85,8 @@ function RecentlyPlayedCarousel() {
   });
 
   const items = albums ?? [];
+
+  if (items.length === 0) return null;
 
   return (
     <ItemCarousel
@@ -111,6 +119,8 @@ function MostPlayedCarousel() {
   });
 
   const items = albums ?? [];
+
+  if (items.length === 0) return null;
 
   return (
     <ItemCarousel

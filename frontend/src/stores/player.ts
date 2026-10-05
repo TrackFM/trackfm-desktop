@@ -4,10 +4,14 @@ import {
   PlayTrack,
 } from "@services/internal/services/player";
 import { create } from "zustand";
-import type { Track } from "@services/internal/lib/player";
+import type { Provider, Track } from "@services/internal/lib/player";
 import { shuffleArray, tryCatch } from "@/lib/utils";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended";
+
+type QueueSource =
+  | { type: "tracks"; tracks: Array<Track> }
+  | { type: "album"; provider: Provider; id: string };
 
 interface Player {
   playerElement: HTMLAudioElement | null;
@@ -28,7 +32,7 @@ interface Player {
   toggle: () => void;
   // from albumId & fetch ?
   addToQueue: (
-    source: Array<Track> | number,
+    source: QueueSource,
     pos: "next" | "last",
     shuffle?: boolean,
     clear?: "queue" | "all",
@@ -113,15 +117,15 @@ export const usePlayer = create<Player>((set, get) => ({
     if (state !== "playing") play();
     else pause();
   },
-  addToQueue: async (songs, pos, shuffle = false, clear) => {
+  addToQueue: async (src, pos, shuffle = false, clear) => {
     const { queue: currentQueue, current, next } = get();
 
     let songList: Array<Track> = [];
-    if (typeof songs === "number") {
-      const { data } = await tryCatch(GetAlbum(songs));
+
+    if (src.type === "tracks") songList = src.tracks;
+    else {
+      const { data } = await tryCatch(GetAlbum(src.provider, src.id));
       if (data && data.tracks) songList = data.tracks;
-    } else {
-      songList = songs;
     }
 
     if (songList.length === 0) return;

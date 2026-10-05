@@ -9,7 +9,7 @@ import (
 )
 
 type Album struct {
-	ID             int64   `json:"id"`
+	ID             string  `json:"id"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -21,12 +21,12 @@ type Album struct {
 }
 
 type AlbumArtist struct {
-	AlbumID  *int64 `json:"album_id"`
-	ArtistID *int64 `json:"artist_id"`
+	AlbumID  *string `json:"album_id"`
+	ArtistID *string `json:"artist_id"`
 }
 
 type AlbumWithArtist struct {
-	ID             int64   `json:"id"`
+	ID             string  `json:"id"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -39,7 +39,7 @@ type AlbumWithArtist struct {
 }
 
 type Artist struct {
-	ID       int64   `json:"id"`
+	ID       string  `json:"id"`
 	Mbzid    *string `json:"mbzid"`
 	Name     string  `json:"name"`
 	ImageUrl string  `json:"image_url"`
@@ -54,19 +54,24 @@ type SearchIndex struct {
 }
 
 type Track struct {
-	ID           int64      `json:"id"`
+	ID           string     `json:"id"`
 	Mbzid        *string    `json:"mbzid"`
 	Path         string     `json:"path"`
 	Title        string     `json:"title"`
-	AlbumID      int64      `json:"album_id"`
+	AlbumID      string     `json:"album_id"`
 	DiscNo       int64      `json:"disc_no"`
 	TrackNo      int64      `json:"track_no"`
 	DurationMs   int64      `json:"duration_ms"`
+	Bitrate      int64      `json:"bitrate"`
+	SampleRate   int64      `json:"sample_rate"`
+	Channels     int64      `json:"channels"`
+	Format       string     `json:"format"`
+	Codec        string     `json:"codec"`
 	PlayCount    int64      `json:"play_count"`
 	LastPlayedAt *time.Time `json:"last_played_at"`
 }
 
 type TrackArtist struct {
-	TrackID  *int64 `json:"track_id"`
-	ArtistID *int64 `json:"artist_id"`
+	TrackID  *string `json:"track_id"`
+	ArtistID *string `json:"artist_id"`
 }

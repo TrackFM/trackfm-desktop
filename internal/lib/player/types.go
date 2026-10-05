@@ -9,13 +9,13 @@ const (
 )
 
 type Source struct {
-	Type Provider `json:"name"`
+	Type Provider `json:"type"`
 	Url  string   `json:"url"`
 	Uri  string   `json:"uri"`
 }
 
 type Artist struct {
-	Id         int64   `json:"id"`
+	Id         string  `json:"id"`
 	MbzId      *string `json:"mbzid,omitempty"`
 	Name       string  `json:"name"`
 	Image      string  `json:"image"`
@@ -24,10 +24,10 @@ type Artist struct {
 
 type Track struct {
 	Source     Source   `json:"source"`
-	Id         int64    `json:"id"`
+	Id         string   `json:"id"`
 	MbzId      *string  `json:"mbzid,omitempty"`
 	Title      string   `json:"title"`
-	AlbumId    int64    `json:"albumId"`
+	AlbumId    string   `json:"albumId"`
 	AlbumTitle string   `json:"albumTitle"`
 	Duration   int64    `json:"duration"`
 	DiscNo     int64    `json:"disc"`
@@ -38,7 +38,8 @@ type Track struct {
 }
 
 type Album struct {
-	Id          int64    `json:"id"`
+	Source      Source   `json:"source"`
+	Id          string   `json:"id"`
 	MbzId       *string  `json:"mbzid,omitempty"`
 	Title       string   `json:"title"`
 	Artists     []Artist `json:"artists"`
@@ -46,4 +47,24 @@ type Album struct {
 	ReleaseDate *string  `json:"releaseDate,omitempty"`
 	Image       string   `json:"image"`
 	SavedImage  *string  `json:"savedImage,omitempty"`
+}
+
+type artistDB struct {
+	Id   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type trackDB struct {
+	Id             string     `json:"id"`
+	MbzId          *string    `json:"mbzid"`
+	Title          string     `json:"title"`
+	Path           string     `json:"path"`
+	AlbumId        string     `json:"album_id"`
+	AlbumTitle     string     `json:"album_title"`
+	ThumbnailUrl   string     `json:"thumbnail_url"`
+	SavedThumbnail *string    `json:"saved_thumbnail"`
+	DiscNo         int64      `json:"disc_no"`
+	TrackNo        int64      `json:"track_no"`
+	DurationMs     int64      `json:"duration_ms"`
+	Artists        []artistDB `json:"artists"`
 }

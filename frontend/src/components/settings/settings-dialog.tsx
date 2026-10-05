@@ -1,6 +1,12 @@
 import { Settings2 } from "lucide-react";
 import { ResetSettings } from "@services/internal/services/settingsservice";
 import { AddFolder } from "@services/internal/services/filesprovider";
+import {
+  AddJellyfinServer,
+  GetJellyfinServerAlbums,
+  GetJellyfinServerStatus,
+} from "@services/internal/services/jellyfinprovider";
+import { useEffect } from "react";
 import { Button } from "../ui/button";
 import {
   Dialog,
@@ -22,6 +28,8 @@ import {
   PlayerServerBindField,
   PlayerServerPortField,
 } from "./fields/advanced";
+import { tryCatch } from "@/lib/utils";
+import { useSettings } from "@/stores/settings";
 
 export default function SettingsDialog() {
   const resetSettings = () => {
@@ -57,6 +65,7 @@ export default function SettingsDialog() {
           <TabsList variant="primary" className="gap-1">
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="playback">Playback</TabsTrigger>
+            <TabsTrigger value="sources">Sources</TabsTrigger>
             <TabsTrigger value="advanced">Advanced</TabsTrigger>
           </TabsList>
 
@@ -69,6 +78,9 @@ export default function SettingsDialog() {
             value="playback"
             className="flex-1 min-h-0"
           ></TabsContent>
+          <TabsContent value="sources">
+            <SourcesSettings />
+          </TabsContent>
           <TabsContent value="advanced" className="flex-1 min-h-0">
             <AdvancedSettings />
           </TabsContent>
@@ -88,6 +100,28 @@ function GeneralSettings() {
       });
     });
   };
+
+  const setJellyfinServer = () => {
+    AddJellyfinServer(
+      "Helgen",
+      "https://jellyfin.douru.fr",
+      "demo",
+      "ED021205",
+    ).catch((err: Error) =>
+      toast.add({ type: "error", title: "Error", description: err.message }),
+    );
+  };
+
+  useEffect(() => {
+    const status = async () => {
+      const { data } = await tryCatch(GetJellyfinServerStatus("helgen"));
+      console.log(data);
+      console.log(await tryCatch(GetJellyfinServerAlbums("helgen")));
+    };
+
+    status();
+  }, []);
+
   return (
     <ScrollArea className="h-full">
       <div className="pr-3 space-y-5">
@@ -95,6 +129,7 @@ function GeneralSettings() {
         <div className="space-y-2">
           <PrimaryColorField />
         </div>
+        <Button onClick={setJellyfinServer}>SetJellyfinServer</Button>
 
         <Button onClick={handleLocalFolderSelect}>Select Music Folder</Button>
 
@@ -102,6 +137,46 @@ function GeneralSettings() {
         <div className="space-y-2">
           <MetadataSeparatorField />
           <MetadataCacheImageField />
+        </div>
+      </div>
+    </ScrollArea>
+  );
+}
+
+function SourcesSettings() {
+  const sources = useSettings((state) => state.settings.sources);
+
+  const setJellyfinServer = () => {
+    AddJellyfinServer(
+      "Helgen",
+      "https://jellyfin.douru.fr",
+      "demo",
+      "ED021205",
+    ).catch((err: Error) =>
+      toast.add({ type: "error", title: "Error", description: err.message }),
+    );
+  };
+
+  useEffect(() => {
+    const status = async () => {
+      const { data } = await tryCatch(GetJellyfinServerStatus("helgen"));
+      console.log(data);
+    };
+
+    status();
+  }, []);
+
+  return (
+    <ScrollArea className="h-full">
+      <div className="pr-3 space-y-5">
+        <h3 className="text-xl font-semibold mb-2.5">Sources</h3>
+        <div className="space-y-2">
+          {sources.map((s) => (
+            <div>
+              <h3>{s.name}</h3>
+              <h3>{s.provider}</h3>
+            </div>
+          ))}
         </div>
       </div>
     </ScrollArea>

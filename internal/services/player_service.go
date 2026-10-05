@@ -19,6 +19,7 @@ type Player struct {
 	app      *application.App
 	db       *generated.Queries
 	settings *SettingsService
+	jellfyin *JellyfinProvider
 
 	bind string
 	port string
@@ -27,12 +28,12 @@ type Player struct {
 }
 
 // TODO: ws to control player on the frontend with events
-
-func NewPlayerService(app *application.App, db *generated.Queries, settingsService *SettingsService, ctx context.Context) *Player {
+func NewPlayerService(app *application.App, db *generated.Queries, settingsService *SettingsService, jellyfinProvider *JellyfinProvider, ctx context.Context) *Player {
 	return &Player{
 		app,
 		db,
 		settingsService,
+		jellyfinProvider,
 
 		"127.0.0.1",
 		"",
@@ -72,19 +73,13 @@ func (p *Player) Serve() {
 
 func (p *Player) audioHandler() http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		trackIdStr, ok := strings.CutPrefix(r.URL.Path, "/audio/")
+		trackId, ok := strings.CutPrefix(r.URL.Path, "/audio/")
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
 
-		trackId, err := strconv.Atoi(trackIdStr)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-
-		track, err := p.db.GetTrackById(p.ctx, int64(trackId))
+		track, err := p.db.GetTrackById(p.ctx, trackId)
 		if err != nil {
 			http.NotFound(w, r)
 			return
@@ -135,38 +130,56 @@ func (p *Player) imageHandler() http.HandlerFunc {
 }
 
 func (p *Player) GetAlbums() []playerLib.Album {
-	data, err := p.db.GetAlbums(p.ctx)
+	fsAlbums, err := p.db.GetAlbums(p.ctx)
 	if err != nil {
-		return []playerLib.Album{}
+		return nil
 	}
 
-	albums := make([]playerLib.Album, 0, len(data))
+	baseUrl, jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbums("helgen")
 
-	for _, a := range data {
+	albums := make([]playerLib.Album, 0, len(fsAlbums)+len(jellyfinAlbums))
+
+	for _, a := range fsAlbums {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	}
+
+	for _, a := range jellyfinAlbums {
+		albums = append(albums, playerLib.JellyfinDataToAlbum(baseUrl, "", a))
 	}
 
 	return albums
 }
 
-// this will return from every sources to the normalize player album type
-func (p *Player) GetAlbum(albumId int64) playerLib.Album {
-	data, err := p.db.GetAlbumById(p.ctx, albumId)
-	if err != nil {
+func (p *Player) GetAlbum(provider playerLib.Provider, albumId string) playerLib.Album {
+	switch provider {
+	case playerLib.Files:
+		data, err := p.db.GetAlbumById(p.ctx, albumId)
+		if err != nil {
+			return playerLib.Album{}
+		}
+
+		return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
+	case playerLib.Jellyfin:
+		baseUrl, jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbumTracks("helgen", albumId)
+		if err != nil {
+			return playerLib.Album{}
+		}
+
+		return playerLib.JellyfinDataToAlbumWithTracks(baseUrl, "", jellyfinAlbums)
+	default:
+		fmt.Println("a")
 		return playerLib.Album{}
 	}
-
-	return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
 }
 
-func (p *Player) PlayTrack(id int64) error {
+func (p *Player) PlayTrack(id string) error {
 	return p.db.UpdatePlayCount(p.ctx, id)
 }
 
 func (p *Player) GetRecentReleases() []playerLib.Album {
 	data, err := p.db.GetNewReleases(p.ctx)
 	if err != nil {
-		return []playerLib.Album{}
+		return nil
 	}
 
 	albums := make([]playerLib.Album, 0, len(data))
@@ -176,13 +189,12 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 	}
 
 	return albums
-
 }
 
 func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
 	data, err := p.db.GetMostPlayedAlbums(p.ctx)
 	if err != nil {
-		return []playerLib.Album{}
+		return nil
 	}
 
 	albums := make([]playerLib.Album, 0, len(data))
@@ -195,7 +207,7 @@ func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
 
 }
 
-func (p *Player) GetArtistAlbums(artistId, excludedAlbumId int64) []playerLib.Album {
+func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string) []playerLib.Album {
 	data, err := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
 	if err != nil {
 		return []playerLib.Album{}

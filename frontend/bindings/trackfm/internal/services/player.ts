@@ -9,18 +9,15 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as player$0 from "../lib/player/models.js";
 
-/**
- * this will return from every sources to the normalize player album type
- */
-export function GetAlbum(albumId: number): $CancellablePromise<player$0.Album> {
-    return $Call.ByID(680270648, albumId);
+export function GetAlbum(provider: player$0.Provider, albumId: string): $CancellablePromise<player$0.Album> {
+    return $Call.ByID(680270648, provider, albumId);
 }
 
 export function GetAlbums(): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(529463057);
 }
 
-export function GetArtistAlbums(artistId: number, excludedAlbumId: number): $CancellablePromise<player$0.Album[] | null> {
+export function GetArtistAlbums(artistId: string, excludedAlbumId: string): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(3631748350, artistId, excludedAlbumId);
 }
 
@@ -36,7 +33,7 @@ export function GetUrl(): $CancellablePromise<string> {
     return $Call.ByID(1898399474);
 }
 
-export function PlayTrack(id: number): $CancellablePromise<void> {
+export function PlayTrack(id: string): $CancellablePromise<void> {
     return $Call.ByID(1346207100, id);
 }
 

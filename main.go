@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"embed"
+	"fmt"
 	"log/slog"
 	"net/url"
 	"strings"
@@ -22,13 +23,14 @@ import (
 // See https://pkg.go.dev/embed for more information.
 
 type App struct {
-	core          *application.App
-	secrets       *services.SecretsService
-	settings      *services.SettingsService
-	task          *services.TaskService
-	auth          *services.AuthService
-	filesProvider *services.FilesProvider
-	Player        *services.Player
+	core             *application.App
+	secrets          *services.SecretsService
+	settings         *services.SettingsService
+	task             *services.TaskService
+	auth             *services.AuthService
+	filesProvider    *services.FilesProvider
+	jellyfinProvider *services.JellyfinProvider
+	player           *services.Player
 
 	db *generated.Queries
 
@@ -83,14 +85,16 @@ func main() {
 	trackfmApp.task = services.NewTaskService(trackfmApp.core, trackfmApp.ctx)
 	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
 	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.ctx)
-	trackfmApp.Player = services.NewPlayerService(trackfmApp.core, trackfmApp.db, trackfmApp.settings, trackfmApp.ctx)
+	trackfmApp.jellyfinProvider = services.NewJellyfinService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.secrets, trackfmApp.settings, trackfmApp.ctx)
+	trackfmApp.player = services.NewPlayerService(trackfmApp.core, trackfmApp.db, trackfmApp.settings, trackfmApp.jellyfinProvider, trackfmApp.ctx)
 
 	services := []application.Service{
 		application.NewService(trackfmApp.secrets),
 		application.NewService(trackfmApp.settings),
 		application.NewService(trackfmApp.auth),
 		application.NewService(trackfmApp.filesProvider),
-		application.NewService(trackfmApp.Player),
+		application.NewService(trackfmApp.jellyfinProvider),
+		application.NewService(trackfmApp.player),
 	}
 
 	for _, s := range services {
@@ -102,7 +106,7 @@ func main() {
 	})
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "Window 1",
+		Title: "TrackFM",
 		// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
 		Width:  1000,
 		Height: 618,
@@ -115,7 +119,21 @@ func main() {
 		URL:              "/",
 	})
 
-	go trackfmApp.Player.Serve()
+	fmt.Println("version", trackfmApp.core.Updater.CurrentVersion())
+
+	systray := app.SystemTray.New()
+	systray.SetIcon(icon)
+	systray.SetLabel("TrackFM")
+	menu := app.NewMenu()
+	menu.Add("Play").OnClick(func(ctx *application.Context) {})
+	menu.Add("Pause").OnClick(func(ctx *application.Context) {})
+	menu.Add("Skip").OnClick(func(ctx *application.Context) {})
+	menu.Add("Exit").OnClick(func(ctx *application.Context) {
+		app.Quit()
+	})
+	systray.SetMenu(menu)
+
+	go trackfmApp.player.Serve()
 
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

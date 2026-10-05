@@ -17,8 +17,8 @@ ON CONFLICT (album_id, artist_id) DO NOTHING
 `
 
 type AddAlbumArtistParams struct {
-	AlbumID  *int64 `json:"album_id"`
-	ArtistID *int64 `json:"artist_id"`
+	AlbumID  *string `json:"album_id"`
+	ArtistID *string `json:"artist_id"`
 }
 
 func (q *Queries) AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error {
@@ -34,8 +34,8 @@ ON CONFLICT (track_id, artist_id) DO NOTHING
 `
 
 type AddTrackArtistParams struct {
-	TrackID  *int64 `json:"track_id"`
-	ArtistID *int64 `json:"artist_id"`
+	TrackID  *string `json:"track_id"`
+	ArtistID *string `json:"artist_id"`
 }
 
 func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error {
@@ -89,7 +89,7 @@ WHERE
 `
 
 type GetAlbumByIdRow struct {
-	ID             int64   `json:"id"`
+	ID             string  `json:"id"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -102,7 +102,7 @@ type GetAlbumByIdRow struct {
 	Tracks         string  `json:"tracks"`
 }
 
-func (q *Queries) GetAlbumById(ctx context.Context, id int64) (GetAlbumByIdRow, error) {
+func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow, error) {
 	row := q.db.QueryRowContext(ctx, getAlbumById, id)
 	var i GetAlbumByIdRow
 	err := row.Scan(
@@ -174,8 +174,8 @@ ORDER BY released_date DESC
 `
 
 type GetAlbumsFromArtistParams struct {
-	ArtistID       *int64 `json:"artist_id"`
-	ExcludeAlbumID int64  `json:"exclude_album_id"`
+	ArtistID       *string `json:"artist_id"`
+	ExcludeAlbumID string  `json:"exclude_album_id"`
 }
 
 func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error) {
@@ -337,10 +337,10 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 }
 
 const getTrackById = `-- name: GetTrackById :one
-SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, play_count, last_played_at FROM tracks WHERE id = ?
+SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, codec, play_count, last_played_at FROM tracks WHERE id = ?
 `
 
-func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
+func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 	row := q.db.QueryRowContext(ctx, getTrackById, id)
 	var i Track
 	err := row.Scan(
@@ -352,6 +352,11 @@ func (q *Queries) GetTrackById(ctx context.Context, id int64) (Track, error) {
 		&i.DiscNo,
 		&i.TrackNo,
 		&i.DurationMs,
+		&i.Bitrate,
+		&i.SampleRate,
+		&i.Channels,
+		&i.Format,
+		&i.Codec,
 		&i.PlayCount,
 		&i.LastPlayedAt,
 	)
@@ -370,12 +375,12 @@ LIMIT 50
 `
 
 type SearchItemsRow struct {
-	ItemType    string `json:"item_type"`
-	ItemID      string `json:"item_id"`
-	Title       string `json:"title"`
-	ImageUrl    string `json:"image_url"`
-	ArtistNames string `json:"artist_names"`
-	AlbumID     *int64 `json:"album_id"`
+	ItemType    string  `json:"item_type"`
+	ItemID      string  `json:"item_id"`
+	Title       string  `json:"title"`
+	ImageUrl    string  `json:"image_url"`
+	ArtistNames string  `json:"artist_names"`
+	AlbumID     *string `json:"album_id"`
 }
 
 func (q *Queries) SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error) {
@@ -417,7 +422,7 @@ WHERE
     id = ?
 `
 
-func (q *Queries) UpdatePlayCount(ctx context.Context, id int64) error {
+func (q *Queries) UpdatePlayCount(ctx context.Context, id string) error {
 	_, err := q.db.ExecContext(ctx, updatePlayCount, id)
 	return err
 }
@@ -425,6 +430,7 @@ func (q *Queries) UpdatePlayCount(ctx context.Context, id int64) error {
 const upsertAlbum = `-- name: UpsertAlbum :one
 INSERT INTO
     albums (
+        id,
         mbzid,
         path,
         title,
@@ -434,7 +440,7 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (path) DO
 UPDATE
 SET
@@ -448,6 +454,7 @@ SET
 `
 
 type UpsertAlbumParams struct {
+	ID             string  `json:"id"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -458,8 +465,9 @@ type UpsertAlbumParams struct {
 	ReleasedDate   *string `json:"released_date"`
 }
 
-func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64, error) {
+func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (string, error) {
 	row := q.db.QueryRowContext(ctx, upsertAlbum,
+		arg.ID,
 		arg.Mbzid,
 		arg.Path,
 		arg.Title,
@@ -469,15 +477,15 @@ func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (int64
 		arg.SavedCover,
 		arg.ReleasedDate,
 	)
-	var id int64
+	var id string
 	err := row.Scan(&id)
 	return id, err
 }
 
 const upsertArtist = `-- name: UpsertArtist :one
 INSERT INTO
-    artists (mbzid, name)
-VALUES (?, ?)
+    artists (id, mbzid, name)
+VALUES (?, ?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
@@ -486,13 +494,14 @@ SET
 `
 
 type UpsertArtistParams struct {
+	ID    string  `json:"id"`
 	Mbzid *string `json:"mbzid"`
 	Name  string  `json:"name"`
 }
 
-func (q *Queries) UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, upsertArtist, arg.Mbzid, arg.Name)
-	var id int64
+func (q *Queries) UpsertArtist(ctx context.Context, arg UpsertArtistParams) (string, error) {
+	row := q.db.QueryRowContext(ctx, upsertArtist, arg.ID, arg.Mbzid, arg.Name)
+	var id string
 	err := row.Scan(&id)
 	return id, err
 }
@@ -500,15 +509,35 @@ func (q *Queries) UpsertArtist(ctx context.Context, arg UpsertArtistParams) (int
 const upsertTrack = `-- name: UpsertTrack :one
 INSERT INTO
     tracks (
+        id,
         mbzid,
         path,
         title,
         album_id,
         disc_no,
         track_no,
-        duration_ms
+        duration_ms,
+        bitrate,
+        sample_rate,
+        channels,
+        format,
+        codec
     )
-VALUES (?, ?, ?, ?, ?, ?, ?)
+VALUES (
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?
+    )
 ON CONFLICT (path) DO
 UPDATE
 SET
@@ -517,21 +546,33 @@ SET
     album_id = excluded.album_id,
     disc_no = excluded.disc_no,
     track_no = excluded.track_no,
-    duration_ms = excluded.duration_ms RETURNING id
+    duration_ms = excluded.duration_ms,
+    bitrate = excluded.bitrate,
+    sample_rate = excluded.sample_rate,
+    channels = excluded.channels,
+    format = excluded.format,
+    codec = excluded.codec RETURNING id
 `
 
 type UpsertTrackParams struct {
+	ID         string  `json:"id"`
 	Mbzid      *string `json:"mbzid"`
 	Path       string  `json:"path"`
 	Title      string  `json:"title"`
-	AlbumID    int64   `json:"album_id"`
+	AlbumID    string  `json:"album_id"`
 	DiscNo     int64   `json:"disc_no"`
 	TrackNo    int64   `json:"track_no"`
 	DurationMs int64   `json:"duration_ms"`
+	Bitrate    int64   `json:"bitrate"`
+	SampleRate int64   `json:"sample_rate"`
+	Channels   int64   `json:"channels"`
+	Format     string  `json:"format"`
+	Codec      string  `json:"codec"`
 }
 
-func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (int64, error) {
+func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (string, error) {
 	row := q.db.QueryRowContext(ctx, upsertTrack,
+		arg.ID,
 		arg.Mbzid,
 		arg.Path,
 		arg.Title,
@@ -539,8 +580,13 @@ func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (int64
 		arg.DiscNo,
 		arg.TrackNo,
 		arg.DurationMs,
+		arg.Bitrate,
+		arg.SampleRate,
+		arg.Channels,
+		arg.Format,
+		arg.Codec,
 	)
-	var id int64
+	var id string
 	err := row.Scan(&id)
 	return id, err
 }

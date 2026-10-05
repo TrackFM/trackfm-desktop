@@ -202,6 +202,15 @@ type Artist struct {
 	Name string
 }
 
+type TrackSpec struct {
+	BitRate    int
+	BitDepth   int
+	SampleRate int
+	Channels   int
+	Format     string
+	Codec      string
+}
+
 type AlbumTrack struct {
 	Id       string
 	Disc     int
@@ -210,6 +219,7 @@ type AlbumTrack struct {
 	Duration int
 	Path     string
 	Artists  []*Artist
+	Specs    TrackSpec
 }
 
 func GetAlbumData(albumId string) (*AlbumData, error) {

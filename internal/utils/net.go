@@ -3,7 +3,9 @@ package utils
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
+	"os"
 )
 
 type ipApiResponse struct {
@@ -25,4 +27,15 @@ func GetPublicIp() (*ipApiResponse, error) {
 	}
 
 	return body, nil
+}
+
+func JellyfinDefaultHeader(token string) map[string]string {
+	fallback := map[string]string{"Authorization": `MediaBrowser Client="TrackFM", Device="unknown", DeviceId="01a0ed5a-e5af-76ef-bc79-86e8571b20e4", Version="dev", Token=""`}
+
+	hostname, err := os.Hostname()
+	if err != nil {
+		return fallback
+	}
+
+	return map[string]string{"Authorization": fmt.Sprintf(`MediaBrowser Client="TrackFM", Device="%s", DeviceId="01a0ed5a-e5af-76ef-bc79-86e8571b20e4", Version="dev", Token="%s`, hostname, token)}
 }

@@ -4,9 +4,10 @@ import (
 	"context"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/musicbrainz"
+	"trackfm/internal/utils"
 )
 
-func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, data []*musicbrainz.AlbumTrack) error {
+func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, data []*musicbrainz.AlbumTrack) error {
 	for _, t := range data {
 		artists, err := upsertArtists(db, ctx, t.Artists)
 		if err != nil {
@@ -14,6 +15,7 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 		}
 
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
+			ID:         utils.UuidV7(),
 			Mbzid:      &t.Id,
 			Path:       t.Path,
 			AlbumID:    albumId,
@@ -21,6 +23,11 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId int64, dat
 			DiscNo:     int64(t.Disc),
 			TrackNo:    int64(t.Number),
 			DurationMs: int64(t.Duration),
+			Bitrate:    int64(t.Specs.BitRate),
+			SampleRate: int64(t.Specs.SampleRate),
+			Channels:   int64(t.Specs.Channels),
+			Format:     t.Specs.Format,
+			Codec:      t.Specs.Codec,
 		})
 
 		if err != nil {

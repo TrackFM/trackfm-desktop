@@ -1,12 +1,12 @@
 CREATE TABLE IF NOT EXISTS artists (
-    id INTEGER PRIMARY KEY,
+    id TEXT PRIMARY KEY,
     mbzid TEXT DEFAULT NULL,
     name TEXT NOT NULL UNIQUE,
     image_url TEXT NOT NULL DEFAULT '/artist/default.png'
 );
 
 CREATE TABLE IF NOT EXISTS albums (
-    id INTEGER PRIMARY KEY,
+    id TEXT PRIMARY KEY,
     mbzid TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
@@ -18,27 +18,32 @@ CREATE TABLE IF NOT EXISTS albums (
 );
 
 CREATE TABLE IF NOT EXISTS tracks (
-    id INTEGER PRIMARY KEY,
+    id TEXT PRIMARY KEY,
     mbzid TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
-    album_id INTEGER NOT NULL DEFAULT 0 REFERENCES albums (id) ON DELETE CASCADE,
+    album_id TEXT NOT NULL DEFAULT 0 REFERENCES albums (id) ON DELETE CASCADE,
     disc_no INTEGER NOT NULL DEFAULT 1,
     track_no INTEGER NOT NULL DEFAULT 0,
     duration_ms INTEGER NOT NULL DEFAULT 0,
+    bitrate INTEGER NOT NULL DEFAULT 0,
+    sample_rate INTEGER NOT NULL DEFAULT 0,
+    channels INTEGER NOT NULL DEFAULT 0,
+    format TEXT NOT NULL DEFAULT '',
+    codec TEXT NOT NULL DEFAULT '',
     play_count INTEGER NOT NULL DEFAULT 0,
     last_played_at TIMESTAMP DEFAULT NULL
 );
 
 CREATE TABLE IF NOT EXISTS track_artists (
-    track_id INTEGER REFERENCES tracks (id) ON DELETE CASCADE,
-    artist_id INTEGER REFERENCES artists (id) ON DELETE CASCADE,
+    track_id TEXT REFERENCES tracks (id) ON DELETE CASCADE,
+    artist_id TEXT REFERENCES artists (id) ON DELETE CASCADE,
     PRIMARY KEY (track_id, artist_id)
 );
 
 CREATE TABLE IF NOT EXISTS album_artists (
-    album_id INTEGER REFERENCES albums (id) ON DELETE CASCADE,
-    artist_id INTEGER REFERENCES artists (id) ON DELETE CASCADE,
+    album_id TEXT REFERENCES albums (id) ON DELETE CASCADE,
+    artist_id TEXT REFERENCES artists (id) ON DELETE CASCADE,
     PRIMARY KEY (album_id, artist_id)
 );
 

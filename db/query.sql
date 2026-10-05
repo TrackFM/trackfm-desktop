@@ -3,8 +3,8 @@ SELECT * FROM artists ORDER BY name;
 
 -- name: UpsertArtist :one
 INSERT INTO
-    artists (mbzid, name)
-VALUES (?, ?)
+    artists (id, mbzid, name)
+VALUES (?, ?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
@@ -14,6 +14,7 @@ SET
 -- name: UpsertAlbum :one
 INSERT INTO
     albums (
+        id,
         mbzid,
         path,
         title,
@@ -23,7 +24,7 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (path) DO
 UPDATE
 SET
@@ -38,15 +39,35 @@ SET
 -- name: UpsertTrack :one
 INSERT INTO
     tracks (
+        id,
         mbzid,
         path,
         title,
         album_id,
         disc_no,
         track_no,
-        duration_ms
+        duration_ms,
+        bitrate,
+        sample_rate,
+        channels,
+        format,
+        codec
     )
-VALUES (?, ?, ?, ?, ?, ?, ?)
+VALUES (
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?
+    )
 ON CONFLICT (path) DO
 UPDATE
 SET
@@ -55,7 +76,12 @@ SET
     album_id = excluded.album_id,
     disc_no = excluded.disc_no,
     track_no = excluded.track_no,
-    duration_ms = excluded.duration_ms RETURNING id;
+    duration_ms = excluded.duration_ms,
+    bitrate = excluded.bitrate,
+    sample_rate = excluded.sample_rate,
+    channels = excluded.channels,
+    format = excluded.format,
+    codec = excluded.codec RETURNING id;
 
 -- name: AddTrackArtist :exec
 INSERT INTO

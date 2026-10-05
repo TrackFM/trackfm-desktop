@@ -28,21 +28,53 @@ export const AlbumItem = memo(function AlbumLink({
   const current = usePlayer((state) => state.current);
   const addToQueue = usePlayer((state) => state.addToQueue);
 
-  const play = async () => await addToQueue(album.id, "next", false, "all");
+  const play = async () =>
+    await addToQueue(
+      { type: "album", id: album.id, provider: album.source.type },
+      "next",
+      false,
+      "all",
+    );
   const shuffle = useLongPress(
-    async () => await addToQueue(album.id, "next", true, "all"),
+    async () =>
+      await addToQueue(
+        { type: "album", id: album.id, provider: album.source.type },
+
+        "next",
+        true,
+        "all",
+      ),
     1000,
   );
 
-  const next = async () => await addToQueue(album.id, "next");
+  const next = async () =>
+    await addToQueue(
+      { type: "album", id: album.id, provider: album.source.type },
+      "next",
+    );
   const shuffleNext = useLongPress(
-    async () => await addToQueue(album.id, "next", true),
+    async () =>
+      await addToQueue(
+        { type: "album", id: album.id, provider: album.source.type },
+
+        "next",
+        true,
+      ),
     1000,
   );
 
-  const last = async () => await addToQueue(album.id, "last");
+  const last = async () =>
+    await addToQueue(
+      { type: "album", id: album.id, provider: album.source.type },
+      "last",
+    );
   const shuffleLast = useLongPress(
-    async () => await addToQueue(album.id, "last", true),
+    async () =>
+      await addToQueue(
+        { type: "album", id: album.id, provider: album.source.type },
+        "last",
+        true,
+      ),
     1000,
   );
 
@@ -54,6 +86,7 @@ export const AlbumItem = memo(function AlbumLink({
         className,
       )}
       params={{ albumId: album.id }}
+      search={{ provider: album.source.type }}
     >
       <div className="relative aspect-square w-full">
         <Image
@@ -149,7 +182,7 @@ export const AlbumItem = memo(function AlbumLink({
       {infoBelow && (
         <div className="space-y-1">
           {!hideFields.has("title") && (
-            <p className="text-lg truncate">{album.title}</p>
+            <p className="text-lg truncate leading-tight">{album.title}</p>
           )}
           {!hideFields.has("artists") && (
             <p className="text-sm truncate opacity-70">

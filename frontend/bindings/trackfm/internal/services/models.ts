@@ -25,7 +25,7 @@ export interface MusicSource {
     "name": string;
     "url"?: string;
     "username"?: string;
-    "keyrinKey"?: string;
+    "keyringKey"?: string;
 }
 
 export interface PlayerSettings {

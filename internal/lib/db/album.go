@@ -4,15 +4,17 @@ import (
 	"context"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/musicbrainz"
+	"trackfm/internal/utils"
 )
 
-func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.AlbumData) (int64, error) {
+func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.AlbumData) (string, error) {
 	artists, err := upsertArtists(db, ctx, data.Artists)
 	if err != nil {
-		return 0, err
+		return "", err
 	}
 
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
+		ID:             utils.UuidV7(),
 		Mbzid:          &data.Id,
 		Path:           data.Path,
 		Title:          data.Name,
@@ -24,7 +26,7 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 	})
 
 	if err != nil {
-		return 0, err
+		return "", err
 	}
 
 	for _, a := range artists {
@@ -32,7 +34,7 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 			AlbumID:  &id,
 			ArtistID: &a,
 		}); err != nil {
-			return 0, err
+			return "", err
 		}
 	}
 

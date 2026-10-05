@@ -20,7 +20,8 @@ import (
 	"trackfm/internal/lib/player"
 	"trackfm/internal/utils"
 
-	"github.com/dhowden/tag"
+	tagsLib "trackfm/internal/lib/tags"
+
 	"github.com/google/uuid"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -188,7 +189,8 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 }
 
 func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntry) error {
-	var tags tag.Metadata
+	var tags tagsLib.Tags
+	var err error
 	albumIdTable := map[string]int{}
 
 	separator := f.settings.settingsData.Metadata.Separator
@@ -205,17 +207,20 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			Path:   trackPath,
 		}
 
-		file, err := os.Open(trackPath)
+		tags, err = tagsLib.ReadTags(trackPath)
 		if err != nil {
 			rawTracks = append(rawTracks, track)
 			continue
 		}
 
-		tags, err = tag.ReadFrom(file)
-		file.Close()
-		if err != nil {
-			rawTracks = append(rawTracks, track)
-			continue
+		track.Duration = tags.Duration()
+		track.Specs = musicbrainz.TrackSpec{
+			BitRate:    tags.BitRate(),
+			BitDepth:   tags.BitDepth(),
+			SampleRate: tags.SampleRate(),
+			Channels:   tags.Channels(),
+			Format:     tags.Format(),
+			Codec:      tags.Codec(),
 		}
 
 		if album == nil {
@@ -226,38 +231,34 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				Images:      &musicbrainz.ImageData{},
 			}
 
-			for _, a := range utils.ParseAlbumArtists(tags.AlbumArtist(), separator) {
+			for _, a := range utils.ParseAlbumArtists(tags.AlbumArtists(), separator) {
 				album.Artists = append(album.Artists, &musicbrainz.Artist{Name: a})
 			}
 
-			if year := tags.Year(); year > 0 {
-				album.Date = strconv.Itoa(year)
+			if year := tags.ReleaseDate(); year != "" {
+				album.Date = year
 			}
 		}
 
-		if disc, _ := tags.Disc(); disc > 0 {
+		if disc, err := strconv.Atoi(tags.Disc()); err == nil {
 			track.Disc = disc
 		}
-		if num, _ := tags.Track(); num > 0 {
-			track.Number = num
+		if number, err := strconv.Atoi(tags.Track()); err == nil {
+			track.Number = number
 		}
 		if title := tags.Title(); title != "" {
 			track.Title = title
 		}
 
+		fmt.Println(tags.Artist())
 		for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
 			track.Artists = append(track.Artists, &musicbrainz.Artist{Name: a})
 		}
 
 		rawTracks = append(rawTracks, track)
 
-		MBZtags, err := musicbrainz.ParseTags(tags.Raw())
-		if err != nil {
-			continue
-		}
-
-		if MBZtags.AlbumId != "" {
-			albumIdTable[MBZtags.AlbumId] += 1
+		if mbzid := tags.MBZAlbumId(); mbzid != "" {
+			albumIdTable[mbzid] += 1
 		}
 	}
 
@@ -289,6 +290,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				for _, rt := range rawTracks {
 					if rt.Disc == t.Disc && rt.Number == t.Number {
 						track.Path = rt.Path
+						track.Specs = rt.Specs
 
 						if t.Title != rt.Title {
 							track.Title = rt.Title
@@ -301,7 +303,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				album.Tracks = append(album.Tracks, track)
 			}
 
-			f.handlePicture(albumId, album, tags.Picture())
+			f.handlePicture(albumId, album, tags.Image())
 
 			album.Id = albumId
 			album.Artists = albumData.Artists
@@ -315,8 +317,9 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 		}
 	}
 
+	fmt.Println("artist", tags.Artist(), "album_artist", tags.AlbumArtists())
 	supposedArtist := ""
-	parsedArtists := utils.ParseAlbumArtists(tags.AlbumArtist(), separator)
+	parsedArtists := utils.ParseAlbumArtists(tags.AlbumArtists(), separator)
 	if len(parsedArtists) == 0 {
 		artistFromTrack := utils.ParseAlbumArtists(tags.Artist(), separator)
 		if len(artistFromTrack) > 0 {
@@ -325,6 +328,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	} else {
 		supposedArtist = parsedArtists[0]
 	}
+	fmt.Println("supposed", supposedArtist)
 
 	searchedAlbumId, _, err := musicbrainz.GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
 
@@ -341,6 +345,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				for _, rt := range rawTracks {
 					if rt.Disc == t.Disc && rt.Number == t.Number {
 						track.Path = rt.Path
+						track.Specs = rt.Specs
 
 						if t.Title != rt.Title {
 							track.Title = rt.Title
@@ -353,7 +358,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				album.Tracks = append(album.Tracks, track)
 			}
 
-			f.handlePicture(searchedAlbumId, album, tags.Picture())
+			f.handlePicture(searchedAlbumId, album, tags.Image())
 
 			album.Id = searchedAlbumId
 			album.Artists = albumData.Artists
@@ -369,7 +374,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 	album.Tracks = rawTracks
 
-	f.handlePicture("", album, tags.Picture())
+	f.handlePicture("", album, tags.Image())
 
 	return f.saveAlbumToDb(album)
 }
@@ -389,19 +394,19 @@ func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData) error {
 	return nil
 }
 
-func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData, pictureData *tag.Picture) {
+func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData, pictureData []byte) {
 
-	if pictureData != nil && len(pictureData.Data) > 0 {
+	if pictureData != nil && len(pictureData) > 0 {
 		imgId := uuid.NewString()
 		if mbzid != "" {
 			imgId = mbzid
 		}
 
-		if err := utils.ImgToFile(pictureData.Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("thumbnail-%s", imgId)), 500, 500); err == nil {
+		if err := utils.ImgToFile(pictureData, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("thumbnail-%s", imgId)), 500, 500); err == nil {
 			album.Images.SavedThumbnailUrl = fmt.Sprintf("thumbnail-%s", imgId)
 		}
 
-		if err := utils.ImgToFile(pictureData.Data, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("cover-%s", imgId)), 1200, 1200); err == nil {
+		if err := utils.ImgToFile(pictureData, filepath.Join(f.settings.cacheDir, "image", fmt.Sprintf("cover-%s", imgId)), 1200, 1200); err == nil {
 			album.Images.SavedCoverUrl = fmt.Sprintf("cover-%s", imgId)
 		}
 	}

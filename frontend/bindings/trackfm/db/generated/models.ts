@@ -7,5 +7,5 @@ export interface SearchItemsRow {
     "title": string;
     "image_url": string;
     "artist_names": string;
-    "album_id": number | null;
+    "album_id": string | null;
 }

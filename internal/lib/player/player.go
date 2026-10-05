@@ -5,37 +5,20 @@ import (
 	"fmt"
 
 	"trackfm/db/generated"
+	"trackfm/internal/utils"
+
+	jellyfin "github.com/sj14/jellyfin-go/api"
 )
-
-type artistRef struct {
-	Id   int64  `json:"id"`
-	Name string `json:"name"`
-}
-
-type trackRef struct {
-	Id             int64       `json:"id"`
-	MbzId          *string     `json:"mbzid"`
-	Title          string      `json:"title"`
-	Path           string      `json:"path"`
-	AlbumId        int64       `json:"album_id"`
-	AlbumTitle     string      `json:"album_title"`
-	ThumbnailUrl   string      `json:"thumbnail_url"`
-	SavedThumbnail *string     `json:"saved_thumbnail"`
-	DiscNo         int64       `json:"disc_no"`
-	TrackNo        int64       `json:"track_no"`
-	DurationMs     int64       `json:"duration_ms"`
-	Artists        []artistRef `json:"artists"`
-}
 
 func parseArtistsJSON(raw string) []Artist {
 	if raw == "" {
-		return []Artist{}
+		return nil
 	}
 
-	var refs []artistRef
+	var refs []artistDB
 
 	if err := json.Unmarshal([]byte(raw), &refs); err != nil {
-		return []Artist{}
+		return nil
 	}
 
 	artists := make([]Artist, 0, len(refs))
@@ -52,13 +35,13 @@ func parseArtistsJSON(raw string) []Artist {
 
 func parseTracksJSON(playerBaseUrl, raw string) []Track {
 	if raw == "" {
-		return []Track{}
+		return nil
 	}
 
-	var refs []trackRef
+	var refs []trackDB
 
 	if err := json.Unmarshal([]byte(raw), &refs); err != nil {
-		return []Track{}
+		return nil
 	}
 
 	tracks := make([]Track, 0, len(refs))
@@ -94,7 +77,7 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 
 			Source: Source{
 				Type: Files,
-				Url:  fmt.Sprintf("%s/audio/%d", playerBaseUrl, r.Id),
+				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.Id),
 				Uri:  r.Path,
 			},
 		})
@@ -115,11 +98,15 @@ func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithA
 	}
 
 	return Album{
+		Source: Source{
+			Type: Files,
+			Uri:  row.Path,
+		},
+
 		Id:          row.ID,
 		MbzId:       row.Mbzid,
 		Title:       row.Title,
 		Artists:     parseArtistsJSON(row.Artists),
-		Tracks:      []Track{},
 		ReleaseDate: row.ReleasedDate,
 		Image:       row.CoverUrl,
 		SavedImage:  &cover,
@@ -143,6 +130,11 @@ func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow)
 	}
 
 	return Album{
+		Source: Source{
+			Type: Files,
+			Uri:  row.Path,
+		},
+
 		Id:          row.ID,
 		MbzId:       row.Mbzid,
 		Title:       row.Title,
@@ -162,4 +154,118 @@ func AlbumsWithTracksFromRows(playerBaseUrl string, rows []generated.GetAlbumByI
 	}
 
 	return albums
+}
+
+// JELLYFIN
+func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Album {
+	year := data.GetPremiereDate().Format("2006-01-02")
+
+	artists := make([]Artist, 0, len(data.Artists))
+	for _, a := range data.AlbumArtists {
+		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName()})
+	}
+
+	mbzId := ""
+	if data.ProviderIds["MusicBrainzAlbum"] != nil {
+		mbzId = *data.ProviderIds["MusicBrainzAlbum"]
+	}
+
+	image := ""
+	if *data.ImageTags["Primary"] != "" {
+		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), *data.ImageTags["Primary"], 500)
+	}
+
+	return Album{
+		Source: Source{
+			Type: Jellyfin,
+			Uri:  fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, data.GetId(), data.GetServerId()),
+		},
+
+		Id:          data.GetId(),
+		MbzId:       &mbzId,
+		Title:       data.GetName(),
+		Artists:     artists,
+		ReleaseDate: &year,
+		Image:       image,
+	}
+}
+
+func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
+	year := data.GetPremiereDate().Format("2006-01-02")
+	albumId := data.GetAlbumId()
+
+	artists := make([]Artist, 0, len(data.AlbumArtists))
+	for _, a := range data.AlbumArtists {
+		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName()})
+	}
+
+	image := ""
+	if data.GetAlbumPrimaryImageTag() != "" {
+		image = utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), data.GetAlbumPrimaryImageTag(), 500)
+	}
+
+	mbzId := ""
+	if data.ProviderIds["MusicBrainzAlbum"] != nil {
+		mbzId = *data.ProviderIds["MusicBrainzAlbum"]
+	}
+
+	return Album{
+		Source: Source{
+			Type: Jellyfin,
+			Uri:  fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, albumId, data.GetServerId()),
+		},
+		Id:          albumId,
+		MbzId:       &mbzId,
+		Title:       data.GetAlbum(),
+		Artists:     artists,
+		ReleaseDate: &year,
+		Image:       image,
+	}
+}
+
+func jellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Track {
+	artists := make([]Artist, 0, len(data.Artists))
+	for _, a := range data.Artists {
+		artists = append(artists, Artist{Name: a})
+	}
+
+	mbzId := ""
+	if data.ProviderIds["MusicBrainzTrack"] != nil {
+		mbzId = *data.ProviderIds["MusicBrainzTrack"]
+	}
+
+	return Track{
+		Id:         data.GetId(),
+		MbzId:      &mbzId,
+		Title:      data.GetName(),
+		AlbumId:    data.GetAlbumId(),
+		AlbumTitle: data.GetAlbum(),
+		DiscNo:     int64(data.GetParentIndexNumber()),
+		TrackNo:    int64(data.GetIndexNumber()),
+		Duration:   data.GetRunTimeTicks() / 10_000,
+		Artists:    artists,
+		Source: Source{
+			Type: Jellyfin,
+			Url: fmt.Sprintf("%s/Audio/%s/stream?static=true&api_key=%s",
+				serverUrl, data.GetId(), token),
+			Uri: fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, data.GetId(), data.GetServerId()),
+		},
+	}
+}
+
+func JellyfinDataToAlbumWithTracks(serverUrl, token string, data []jellyfin.BaseItemDto) Album {
+	if len(data) == 0 {
+		return Album{}
+	}
+
+	tracks := make([]Track, 0, len(data))
+
+	for _, t := range data {
+		tracks = append(tracks, jellyfinDataToTrack(serverUrl, token, t))
+	}
+
+	album := jellyfinTrackToAlbum(serverUrl, data[0])
+
+	album.Tracks = tracks
+	return album
 }

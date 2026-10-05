@@ -1,8 +1,11 @@
 package utils
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/google/uuid"
 )
 
 func NormalizeAlbumName(name string) string {
@@ -27,4 +30,15 @@ func ParseAlbumArtists(artists, separator string) []string {
 	}
 
 	return parts
+}
+
+func UuidV7() string {
+	return uuid.Must(uuid.NewV7()).String()
+}
+
+func JellyfinImageUrl(baseUrl, itemId, tag string, width int) string {
+	if tag == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s/Items/%s/Images/Primary?tag=%s&maxWidth=%d&quality=90", baseUrl, itemId, tag, width)
 }
