@@ -30,7 +30,7 @@ export const AlbumItem = memo(function AlbumLink({
 
   const play = async () =>
     await addToQueue(
-      { type: "album", id: album.id, provider: album.source.type },
+      { type: "album", id: album.id, source: album.source },
       "next",
       false,
       "all",
@@ -38,7 +38,7 @@ export const AlbumItem = memo(function AlbumLink({
   const shuffle = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.id, provider: album.source.type },
+        { type: "album", id: album.id, source: album.source },
 
         "next",
         true,
@@ -49,13 +49,13 @@ export const AlbumItem = memo(function AlbumLink({
 
   const next = async () =>
     await addToQueue(
-      { type: "album", id: album.id, provider: album.source.type },
+      { type: "album", id: album.id, source: album.source },
       "next",
     );
   const shuffleNext = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.id, provider: album.source.type },
+        { type: "album", id: album.id, source: album.source },
 
         "next",
         true,
@@ -65,13 +65,13 @@ export const AlbumItem = memo(function AlbumLink({
 
   const last = async () =>
     await addToQueue(
-      { type: "album", id: album.id, provider: album.source.type },
+      { type: "album", id: album.id, source: album.source },
       "last",
     );
   const shuffleLast = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.id, provider: album.source.type },
+        { type: "album", id: album.id, source: album.source },
         "last",
         true,
       ),
@@ -86,7 +86,7 @@ export const AlbumItem = memo(function AlbumLink({
         className,
       )}
       params={{ albumId: album.id }}
-      search={{ provider: album.source.type }}
+      search={{ provider: album.source.type, sourceId: album.source.serverId }}
     >
       <div className="relative aspect-square w-full">
         <Image

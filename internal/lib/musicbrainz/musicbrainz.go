@@ -203,10 +203,10 @@ type Artist struct {
 }
 
 type TrackSpec struct {
-	BitRate    int
-	BitDepth   int
-	SampleRate int
-	Channels   int
+	BitRate    int64
+	BitDepth   int64
+	SampleRate int64
+	Channels   int64
 	Format     string
 	Codec      string
 }

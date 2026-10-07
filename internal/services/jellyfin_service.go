@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/player"
@@ -46,8 +47,7 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 			}
 
 			client := jellyfin.NewAPIClient(config)
-			key := fmt.Sprintf("jellyfin:%s", strings.ToLower(u.Name))
-			clients[key] = client
+			clients[u.KeyringKey] = client
 		}
 	}
 
@@ -62,6 +62,18 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 
 		ctx,
 	}
+}
+
+func (j *JellyfinProvider) getClient(id string) (*jellyfin.APIClient, error) {
+	fmt.Println(id)
+	key := fmt.Sprintf("jellyfin:%s", id)
+
+	client, ok := j.clients[key]
+	if !ok {
+		return nil, fmt.Errorf("jellyfin api client not found")
+	}
+
+	return client, nil
 }
 
 func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password string) error {
@@ -90,7 +102,7 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 		return fmt.Errorf("failed to authenticate to jellyfin server")
 	}
 
-	key := fmt.Sprintf("jellyfin:%s", strings.ToLower(name))
+	key := fmt.Sprintf("jellyfin:%s", auth.GetServerId())
 	token := auth.GetAccessToken()
 
 	if err := j.secrets.SetSecret(key, token); err != nil {
@@ -120,11 +132,9 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 	return nil
 }
 
-func (j *JellyfinProvider) GetJellyfinServerStatus(name string) bool {
-	key := fmt.Sprintf("jellyfin:%s", strings.ToLower(name))
-
-	client, ok := j.clients[key]
-	if !ok {
+func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
+	client, err := j.getClient(serverId)
+	if err != nil {
 		return false
 	}
 
@@ -138,17 +148,24 @@ func (j *JellyfinProvider) GetJellyfinServerStatus(name string) bool {
 	return true
 }
 
-func (j *JellyfinProvider) GetJellyfinServerAlbums(name string) (string, []jellyfin.BaseItemDto, error) {
-	key := fmt.Sprintf("jellyfin:%s", strings.ToLower(name))
+type ServerAlbums struct {
+	baseUrl string
+	items   []jellyfin.BaseItemDto
+}
 
-	client, ok := j.clients[key]
-	if !ok {
-		return "", nil, fmt.Errorf("jellyfin api client not found")
+func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*ServerAlbums, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
 	}
 
 	baseUrl, err := client.GetConfig().ServerURL(0, map[string]string{})
 	if err != nil {
-		return "", nil, err
+		return nil, err
+	}
+
+	albums := &ServerAlbums{
+		baseUrl: baseUrl,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -157,27 +174,30 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(name string) (string, []jelly
 	res, _, err := client.LibraryAPI.GetItems(ctx).
 		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
 		Recursive(true).
-		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS}).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
 		Execute()
 
 	if err != nil {
-		return baseUrl, nil, err
+		return albums, err
 	}
 
-	return baseUrl, res.Items, nil
+	albums.items = res.Items
+	return albums, nil
 }
 
-func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(name, albumId string) (string, []jellyfin.BaseItemDto, error) {
-	key := fmt.Sprintf("jellyfin:%s", strings.ToLower(name))
-
-	client, ok := j.clients[key]
-	if !ok {
-		return "", nil, fmt.Errorf("jellyfin api client not found")
+func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string) (*ServerAlbums, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
 	}
 
 	baseUrl, err := client.GetConfig().ServerURL(0, map[string]string{})
 	if err != nil {
-		return "", nil, err
+		return nil, err
+	}
+
+	albums := &ServerAlbums{
+		baseUrl: baseUrl,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -191,12 +211,106 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(name, albumId string) (s
 			jellyfin.ITEMSORTBY_INDEX_NUMBER,
 		}).
 		Recursive(true).
-		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS}).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
 		Execute()
 
 	if err != nil {
-		return baseUrl, nil, err
+		return albums, err
 	}
 
-	return baseUrl, res.Items, nil
+	albums.items = res.Items
+	return albums, nil
+}
+
+func (j *JellyfinProvider) GetJellyfinServersAlbums() ([]ServerAlbums, error) {
+	var (
+		wg        sync.WaitGroup
+		mu        sync.Mutex
+		allAlbums = make([]ServerAlbums, 0, len(j.clients))
+	)
+
+	for key := range j.clients {
+		id, _ := strings.CutPrefix(key, "jellyfin:")
+
+		wg.Go(func() {
+			albums, err := j.GetJellyfinServerAlbums(id)
+			if err != nil {
+				return
+			}
+
+			mu.Lock()
+			allAlbums = append(allAlbums, *albums)
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+
+	return allAlbums, nil
+}
+
+func (j *JellyfinProvider) ReportPlaybackStart(data JellyfinPlaybackData) {
+	client, err := j.getClient(data.ServerId)
+	if err != nil {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	startInfo := jellyfin.NewPlaybackStartInfo()
+	startInfo.SetItemId(data.ItemId)
+	startInfo.SetMediaSourceId(data.ItemId)
+	startInfo.SetPlaySessionId(data.SessionId)
+	startInfo.SetPositionTicks(0)
+	startInfo.SetCanSeek(true)
+	startInfo.SetIsPaused(false)
+	startInfo.SetIsMuted(false)
+	startInfo.SetPlayMethod(jellyfin.PLAYMETHOD_DIRECT_STREAM)
+
+	client.SessionAPI.ReportPlaybackStart(ctx).PlaybackStartInfo(*startInfo).Execute()
+}
+
+func (j *JellyfinProvider) ReportPlaybackProgress(data JellyfinPlaybackData) {
+	client, err := j.getClient(data.ServerId)
+	if err != nil {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	playbackInfo := jellyfin.NewPlaybackProgressInfo()
+	playbackInfo.SetItemId(data.ItemId)
+	playbackInfo.SetMediaSourceId(data.ItemId)
+	playbackInfo.SetPlaySessionId(data.SessionId)
+	playbackInfo.SetPlayMethod(jellyfin.PLAYMETHOD_DIRECT_STREAM)
+	if data.Paused != nil {
+		playbackInfo.SetIsPaused(*data.Paused)
+	}
+	if data.Progress != nil {
+		playbackInfo.SetPositionTicks(int64(*data.Progress * 10_000_000))
+	}
+
+	client.SessionAPI.ReportPlaybackProgress(ctx).PlaybackProgressInfo(*playbackInfo).Execute()
+}
+
+func (j *JellyfinProvider) ReportPlaybackStopped(data JellyfinPlaybackData) {
+	client, err := j.getClient(data.ServerId)
+	if err != nil {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	stopInfo := jellyfin.NewPlaybackStopInfo()
+	stopInfo.SetItemId(data.ItemId)
+	stopInfo.SetMediaSourceId(data.ItemId)
+	stopInfo.SetPlaySessionId(data.SessionId)
+	if data.Progress != nil {
+		stopInfo.SetPositionTicks(int64(*data.Progress * 10_000_000))
+	}
+
+	client.SessionAPI.ReportPlaybackStopped(ctx).PlaybackStopInfo(*stopInfo).Execute()
 }

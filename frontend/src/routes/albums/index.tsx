@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { VirtuosoGrid } from "react-virtuoso";
 import { useQuery } from "@tanstack/react-query";
 import { GetAlbums } from "@services/internal/services/player";
+import { useEffect, useRef, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
 import { AlbumItem } from "@/components/album-item";
@@ -21,6 +22,8 @@ function RouteComponent() {
     queryKey: ["albums"],
     queryFn: GetAlbums,
   });
+
+  console.log(albums);
 
   return (
     <div ref={containerRef}>

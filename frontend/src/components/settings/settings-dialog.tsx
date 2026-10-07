@@ -102,21 +102,17 @@ function GeneralSettings() {
   };
 
   const setJellyfinServer = () => {
-    AddJellyfinServer(
-      "Helgen",
-      "https://jellyfin.douru.fr",
-      "demo",
-      "ED021205",
-    ).catch((err: Error) =>
-      toast.add({ type: "error", title: "Error", description: err.message }),
+    AddJellyfinServer("Dev", "http://localhost:8096", "eden", "ED021205").catch(
+      (err: Error) =>
+        toast.add({ type: "error", title: "Error", description: err.message }),
     );
   };
 
   useEffect(() => {
     const status = async () => {
-      const { data } = await tryCatch(GetJellyfinServerStatus("helgen"));
+      const { data } = await tryCatch(GetJellyfinServerStatus("dev"));
       console.log(data);
-      console.log(await tryCatch(GetJellyfinServerAlbums("helgen")));
+      console.log(await tryCatch(GetJellyfinServerAlbums("dev")));
     };
 
     status();
@@ -148,7 +144,7 @@ function SourcesSettings() {
 
   const setJellyfinServer = () => {
     AddJellyfinServer(
-      "Helgen",
+      "dev",
       "https://jellyfin.douru.fr",
       "demo",
       "ED021205",
@@ -159,7 +155,7 @@ function SourcesSettings() {
 
   useEffect(() => {
     const status = async () => {
-      const { data } = await tryCatch(GetJellyfinServerStatus("helgen"));
+      const { data } = await tryCatch(GetJellyfinServerStatus("dev"));
       console.log(data);
     };
 
@@ -171,7 +167,7 @@ function SourcesSettings() {
       <div className="pr-3 space-y-5">
         <h3 className="text-xl font-semibold mb-2.5">Sources</h3>
         <div className="space-y-2">
-          {sources.map((s) => (
+          {sources?.map((s) => (
             <div>
               <h3>{s.name}</h3>
               <h3>{s.provider}</h3>

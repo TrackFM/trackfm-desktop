@@ -7,6 +7,7 @@ import (
 	"trackfm/db/generated"
 	"trackfm/internal/utils"
 
+	"github.com/sj14/jellyfin-go/api"
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
@@ -171,16 +172,16 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 	}
 
 	image := ""
-	if *data.ImageTags["Primary"] != "" {
-		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), *data.ImageTags["Primary"], 500)
+	if tag := data.ImageTags["Primary"]; tag != nil && *tag != "" {
+		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), *tag, 500)
 	}
 
 	return Album{
 		Source: Source{
-			Type: Jellyfin,
-			Uri:  fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, data.GetId(), data.GetServerId()),
+			Type:     Jellyfin,
+			ServerId: data.GetServerId(),
+			Uri:      fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, data.GetId(), data.GetServerId()),
 		},
-
 		Id:          data.GetId(),
 		MbzId:       &mbzId,
 		Title:       data.GetName(),
@@ -211,8 +212,9 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 
 	return Album{
 		Source: Source{
-			Type: Jellyfin,
-			Uri:  fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, albumId, data.GetServerId()),
+			Type:     Jellyfin,
+			ServerId: data.GetServerId(),
+			Uri:      fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, albumId, data.GetServerId()),
 		},
 		Id:          albumId,
 		MbzId:       &mbzId,
@@ -234,6 +236,38 @@ func jellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		mbzId = *data.ProviderIds["MusicBrainzTrack"]
 	}
 
+	image := ""
+	if tag := data.ImageTags["Primary"]; tag != nil && *tag != "" {
+		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), *tag, 500)
+	}
+
+	var specs *TrackSpec
+	if len(data.MediaSources) > 0 {
+		src := data.MediaSources[0]
+
+		specs = &TrackSpec{
+			BitRate: int64(src.GetBitrate()),
+			Format:  src.GetContainer(),
+		}
+
+		for _, s := range src.MediaStreams {
+			if s.GetType() != api.MEDIASTREAMTYPE_AUDIO {
+				continue
+			}
+
+			specs.Codec = s.GetCodec()
+			specs.BitDepth = int64(s.GetBitDepth())
+			specs.SampleRate = int64(s.GetSampleRate())
+			specs.Channels = int64(s.GetChannels())
+
+			if bitrate := s.GetBitRate(); bitrate > 0 {
+				specs.BitRate = int64(bitrate)
+			}
+
+			break
+		}
+	}
+
 	return Track{
 		Id:         data.GetId(),
 		MbzId:      &mbzId,
@@ -244,8 +278,11 @@ func jellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		TrackNo:    int64(data.GetIndexNumber()),
 		Duration:   data.GetRunTimeTicks() / 10_000,
 		Artists:    artists,
+		Specs:      specs,
+		Image:      image,
 		Source: Source{
-			Type: Jellyfin,
+			Type:     Jellyfin,
+			ServerId: data.GetServerId(),
 			Url: fmt.Sprintf("%s/Audio/%s/stream?static=true&api_key=%s",
 				serverUrl, data.GetId(), token),
 			Uri: fmt.Sprintf("%s/web/index.html#!/details?id=%s&serverId=%s", serverUrl, data.GetId(), data.GetServerId()),

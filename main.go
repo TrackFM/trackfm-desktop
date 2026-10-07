@@ -51,6 +51,7 @@ func init() {
 	services.RegisterSecretsEvents()
 	services.RegisterSettingsEvents()
 	services.RegisterFilesProviderEvents()
+	services.RegisterPlayerEvents()
 }
 
 func main() {

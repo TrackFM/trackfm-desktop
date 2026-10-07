@@ -117,20 +117,20 @@ func (t Tags) Duration() int {
 	return int(t.properties.Length.Milliseconds())
 }
 
-func (t Tags) BitRate() int {
-	return int(t.properties.BitRate)
+func (t Tags) BitRate() int64 {
+	return int64(t.properties.BitRate)
 }
 
-func (t Tags) BitDepth() int {
-	return int(t.properties.BitDepth)
+func (t Tags) BitDepth() int64 {
+	return int64(t.properties.BitDepth)
 }
 
-func (t Tags) SampleRate() int {
-	return int(t.properties.SampleRate)
+func (t Tags) SampleRate() int64 {
+	return int64(t.properties.SampleRate)
 }
 
-func (t Tags) Channels() int {
-	return int(t.properties.Channels)
+func (t Tags) Channels() int64 {
+	return int64(t.properties.Channels)
 }
 
 func (t Tags) Format() string {

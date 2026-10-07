@@ -4,6 +4,7 @@ import { usePlayer } from "@/stores/player";
 
 export default function SongInfo() {
   const song = usePlayer((state) => state.current);
+  console.log(song);
 
   return (
     <div className="flex gap-2.5 items-center">

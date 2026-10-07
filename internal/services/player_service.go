@@ -8,12 +8,30 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"trackfm/db/generated"
 	playerLib "trackfm/internal/lib/player"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
+
+type JellyfinPlaybackData struct {
+	ServerId  string   `json:"serverId"`
+	SessionId string   `json:"sessionId"`
+	ItemId    string   `json:"id"`
+	Progress  *float64 `json:"progress,omitempty"`
+	Paused    *bool    `json:"paused,omitempty"`
+}
+
+func RegisterPlayerEvents() {
+	application.RegisterEvent[string]("player:toggle")
+	application.RegisterEvent[string]("player:next")
+	application.RegisterEvent[float64]("player:seek")
+
+	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-start")
+	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-progress")
+	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-stop")
+}
 
 type Player struct {
 	app      *application.App
@@ -29,6 +47,24 @@ type Player struct {
 
 // TODO: ws to control player on the frontend with events
 func NewPlayerService(app *application.App, db *generated.Queries, settingsService *SettingsService, jellyfinProvider *JellyfinProvider, ctx context.Context) *Player {
+	app.Event.On("player:jellyfin-progress", func(e *application.CustomEvent) {
+		data, ok := e.Data.(JellyfinPlaybackData)
+		if !ok {
+			return
+		}
+
+		go jellyfinProvider.ReportPlaybackProgress(data)
+	})
+
+	app.Event.On("player:jellyfin-start", func(e *application.CustomEvent) {
+		data, ok := e.Data.(JellyfinPlaybackData)
+		if !ok {
+			return
+		}
+
+		go jellyfinProvider.ReportPlaybackStart(data)
+	})
+
 	return &Player{
 		app,
 		db,
@@ -53,8 +89,15 @@ func (p *Player) Serve() {
 		return
 	}
 
-	http.HandleFunc("/audio/", p.audioHandler())
-	http.HandleFunc("/image/", p.imageHandler())
+	r := chi.NewRouter()
+	r.Get("/audio/{id}", p.audioHandler)
+	r.Get("/image/{id}", p.imageHandler)
+
+	r.Route("/player", func(r chi.Router) {
+		r.Get("/status", func(w http.ResponseWriter, r *http.Request) {})
+		r.Post("/toggle", func(w http.ResponseWriter, r *http.Request) {})
+		r.Post("/next", func(w http.ResponseWriter, r *http.Request) {})
+	})
 
 	listenerHost := fmt.Sprintf("%s:%s", settings.Player.Bind, settings.Player.Port)
 
@@ -66,67 +109,64 @@ func (p *Player) Serve() {
 	p.bind = settings.Player.Bind
 	p.port = strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
 
-	if err := http.Serve(listener, nil); err != nil {
+	if err := http.Serve(listener, r); err != nil {
 		panic(err)
 	}
 }
 
-func (p *Player) audioHandler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		trackId, ok := strings.CutPrefix(r.URL.Path, "/audio/")
-		if !ok {
-			http.NotFound(w, r)
-			return
-		}
-
-		track, err := p.db.GetTrackById(p.ctx, trackId)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-
-		f, err := os.Open(track.Path)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		defer f.Close()
-
-		stat, err := f.Stat()
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-
-		http.ServeContent(w, r, track.Path, stat.ModTime(), f)
+func (p *Player) audioHandler(w http.ResponseWriter, r *http.Request) {
+	trackId := chi.URLParam(r, "id")
+	if trackId == "" {
+		http.NotFound(w, r)
+		return
 	}
+
+	track, err := p.db.GetTrackById(p.ctx, trackId)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	f, err := os.Open(track.Path)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+
+	stat, err := f.Stat()
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	http.ServeContent(w, r, track.Path, stat.ModTime(), f)
 }
 
-func (p *Player) imageHandler() http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		imageId, ok := strings.CutPrefix(r.URL.Path, "/image/")
-		if !ok {
-			http.NotFound(w, r)
-			return
-		}
-		imagePath := filepath.Join(p.settings.cacheDir, "image", imageId)
-
-		stat, err := os.Stat(imagePath)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-
-		f, err := os.Open(imagePath)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		defer f.Close()
-
-		w.Header().Set("Cache-Control", "no-store")
-		http.ServeContent(w, r, imagePath, stat.ModTime(), f)
+func (p *Player) imageHandler(w http.ResponseWriter, r *http.Request) {
+	imageId := chi.URLParam(r, "id")
+	if imageId == "" {
+		http.NotFound(w, r)
+		return
 	}
+
+	imagePath := filepath.Join(p.settings.cacheDir, "image", imageId)
+
+	stat, err := os.Stat(imagePath)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+
+	f, err := os.Open(imagePath)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+
+	w.Header().Set("Cache-Control", "no-store")
+	http.ServeContent(w, r, imagePath, stat.ModTime(), f)
 }
 
 func (p *Player) GetAlbums() []playerLib.Album {
@@ -135,7 +175,7 @@ func (p *Player) GetAlbums() []playerLib.Album {
 		return nil
 	}
 
-	baseUrl, jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbums("helgen")
+	jellyfinAlbums, err := p.jellfyin.GetJellyfinServersAlbums()
 
 	albums := make([]playerLib.Album, 0, len(fsAlbums)+len(jellyfinAlbums))
 
@@ -144,13 +184,15 @@ func (p *Player) GetAlbums() []playerLib.Album {
 	}
 
 	for _, a := range jellyfinAlbums {
-		albums = append(albums, playerLib.JellyfinDataToAlbum(baseUrl, "", a))
+		for _, i := range a.items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.baseUrl, "", i))
+		}
 	}
 
 	return albums
 }
 
-func (p *Player) GetAlbum(provider playerLib.Provider, albumId string) playerLib.Album {
+func (p *Player) GetAlbum(provider playerLib.Provider, sourceId, albumId string) playerLib.Album {
 	switch provider {
 	case playerLib.Files:
 		data, err := p.db.GetAlbumById(p.ctx, albumId)
@@ -160,12 +202,14 @@ func (p *Player) GetAlbum(provider playerLib.Provider, albumId string) playerLib
 
 		return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
 	case playerLib.Jellyfin:
-		baseUrl, jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbumTracks("helgen", albumId)
+		jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbumTracks(sourceId, albumId)
 		if err != nil {
+			fmt.Println(err)
 			return playerLib.Album{}
 		}
+		fmt.Println(len(jellyfinAlbums.items))
 
-		return playerLib.JellyfinDataToAlbumWithTracks(baseUrl, "", jellyfinAlbums)
+		return playerLib.JellyfinDataToAlbumWithTracks(jellyfinAlbums.baseUrl, "", jellyfinAlbums.items)
 	default:
 		fmt.Println("a")
 		return playerLib.Album{}
@@ -221,3 +265,5 @@ func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string) []playerLib.A
 
 	return albums
 }
+
+// handle search across all sources, send event for player, save queue / current, report playback when jellyfin item

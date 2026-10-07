@@ -37,6 +37,7 @@ import { AlbumItem } from "@/components/album-item";
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
     trackId: z.string().optional(),
+    sourceId: z.string(),
     provider: z.enum(Provider),
   }),
   component: RouteComponent,
@@ -45,14 +46,14 @@ export const Route = createFileRoute("/albums/$albumId")({
 // TODO split in components to avoid lot of rerenders
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { provider } = Route.useSearch();
+  const { provider, sourceId } = Route.useSearch();
 
   const { data: album } = useQuery({
-    queryFn: () => GetAlbum(provider, albumId),
+    queryFn: () => GetAlbum(provider, sourceId, albumId),
     queryKey: [albumId, "tracks"],
   });
 
-  console.log(album);
+  console.log(provider, sourceId, albumId, album);
 
   if (!album) return null;
 
@@ -77,6 +78,7 @@ function RouteComponent() {
               <h1 className="font-bold line-clamp-2 text-5xl mb-1 leading-tight">
                 {album.title}
               </h1>
+              {album.source.type === Provider.Jellyfin ? "Jellyfin" : null}
               <h1 className="line-clamp-2 text-2xl mb-1">
                 {album.artists?.map((a) => a.name).join(", ")}
               </h1>

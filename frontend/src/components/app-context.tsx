@@ -17,10 +17,9 @@ export default function AppContext({ children }: PropsWithChildren) {
   const isSettingsLoaded = useSettings((state) => state.loaded);
   const isTasksLoaded = useTasks((state) => state.loaded);
   const isPlayerLoaded = usePlayer((state) => state.loaded);
-  const isSessionPending = useSession((state) => state.isPending);
+  // const isSessionPending = useSession((state) => state.isPending);
 
-  const isLoaded =
-    isSettingsLoaded && isTasksLoaded && isPlayerLoaded && !isSessionPending;
+  const isLoaded = isSettingsLoaded && isTasksLoaded && isPlayerLoaded;
 
   return (
     <AppSettings>
@@ -71,7 +70,7 @@ function AppSession({ children }: PropsWithChildren) {
   const setSession = useSession(useShallow((state) => state.setSession));
   const session = authClient.useSession();
 
-  useEffect(() => setSession(session), [session]);
+  // useEffect(() => setSession(session), [session]);
 
   return children;
 }

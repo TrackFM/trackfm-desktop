@@ -9,9 +9,10 @@ const (
 )
 
 type Source struct {
-	Type Provider `json:"type"`
-	Url  string   `json:"url"`
-	Uri  string   `json:"uri"`
+	Type     Provider `json:"type"`
+	ServerId string   `json:"serverId"`
+	Url      string   `json:"url"`
+	Uri      string   `json:"uri"`
 }
 
 type Artist struct {
@@ -22,19 +23,29 @@ type Artist struct {
 	SavedImage *string `json:"savedImage,omitempty"`
 }
 
+type TrackSpec struct {
+	BitRate    int64
+	BitDepth   int64
+	SampleRate int64
+	Channels   int64
+	Format     string
+	Codec      string
+}
+
 type Track struct {
-	Source     Source   `json:"source"`
-	Id         string   `json:"id"`
-	MbzId      *string  `json:"mbzid,omitempty"`
-	Title      string   `json:"title"`
-	AlbumId    string   `json:"albumId"`
-	AlbumTitle string   `json:"albumTitle"`
-	Duration   int64    `json:"duration"`
-	DiscNo     int64    `json:"disc"`
-	TrackNo    int64    `json:"pos"`
-	Artists    []Artist `json:"artists"`
-	Image      string   `json:"image"`
-	SavedImage *string  `json:"savedImage,omitempty"`
+	Source     Source     `json:"source"`
+	Id         string     `json:"id"`
+	MbzId      *string    `json:"mbzid,omitempty"`
+	Title      string     `json:"title"`
+	AlbumId    string     `json:"albumId"`
+	AlbumTitle string     `json:"albumTitle"`
+	Duration   int64      `json:"duration"`
+	DiscNo     int64      `json:"disc"`
+	TrackNo    int64      `json:"pos"`
+	Artists    []Artist   `json:"artists"`
+	Image      string     `json:"image"`
+	SavedImage *string    `json:"savedImage,omitempty"`
+	Specs      *TrackSpec `json:"specs,omitempty"`
 }
 
 type Album struct {
