@@ -25,12 +25,24 @@ export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<$
     });
 }
 
+export function GetJellyfinServerMostPlayedAlbums(serverId: string): $CancellablePromise<$models.ServerAlbums | null> {
+    return $Call.ByID(2239410610, serverId).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
 }
 
 export function GetJellyfinServersAlbums(): $CancellablePromise<$models.ServerAlbums[]> {
     return $Call.ByID(3890971755).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
+export function GetJellyfinServersMostPlayedAlbums(): $CancellablePromise<$models.ServerAlbums[]> {
+    return $Call.ByID(368579467).then(($result: any) => {
         return $$createType2($result);
     });
 }

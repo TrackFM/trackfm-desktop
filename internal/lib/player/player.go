@@ -236,9 +236,11 @@ func jellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		mbzId = *data.ProviderIds["MusicBrainzTrack"]
 	}
 
+	fmt.Println(data.ImageTags)
+
 	image := ""
-	if tag := data.ImageTags["Primary"]; tag != nil && *tag != "" {
-		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), *tag, 500)
+	if data.GetAlbumPrimaryImageTag() != "" {
+		image = utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), data.GetAlbumPrimaryImageTag(), 500)
 	}
 
 	var specs *TrackSpec

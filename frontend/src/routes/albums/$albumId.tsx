@@ -53,8 +53,6 @@ function RouteComponent() {
     queryKey: [albumId, "tracks"],
   });
 
-  console.log(provider, sourceId, albumId, album);
-
   if (!album) return null;
 
   return (
@@ -358,6 +356,8 @@ function MoreFromArtistCarousel({
   });
 
   const items = albums ?? [];
+
+  if (albums?.length === 0) return null;
 
   return (
     <ItemCarousel

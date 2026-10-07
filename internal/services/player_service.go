@@ -236,15 +236,23 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 }
 
 func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
-	data, err := p.db.GetMostPlayedAlbums(p.ctx)
+	fsAlbums, err := p.db.GetMostPlayedAlbums(p.ctx)
 	if err != nil {
 		return nil
 	}
 
-	albums := make([]playerLib.Album, 0, len(data))
+	jellyfinAlbums, err := p.jellfyin.GetJellyfinServersMostPlayedAlbums()
 
-	for _, a := range data {
+	albums := make([]playerLib.Album, 0, len(fsAlbums)+len(jellyfinAlbums))
+
+	for _, a := range fsAlbums {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	}
+
+	for _, a := range jellyfinAlbums {
+		for _, i := range a.items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.baseUrl, "", i))
+		}
 	}
 
 	return albums
