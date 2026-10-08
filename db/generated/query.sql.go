@@ -44,7 +44,20 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 }
 
 const getAlbumById = `-- name: GetAlbumById :one
-SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, CAST(
+SELECT
+    a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date,
+    CAST(
+        COALESCE(
+            (
+                SELECT SUM(play_count)
+                FROM tracks
+                WHERE
+                    album_id = a.id
+            ),
+            0
+        ) AS INTEGER
+    ) AS play_count,
+    CAST(
         COALESCE(
             (
                 SELECT json_group_array(
@@ -54,14 +67,16 @@ SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thu
                     JOIN artists ar ON ar.id = aa.artist_id
                 WHERE
                     aa.album_id = a.id
-            ), '[]'
+            ),
+            '[]'
         ) AS TEXT
-    ) AS artists, CAST(
+    ) AS artists,
+    CAST(
         COALESCE(
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'artists', (
+                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -80,7 +95,8 @@ SELECT a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thu
                 WHERE
                     t.album_id = a.id
                 ORDER BY t.disc_no, t.track_no
-            ), '[]'
+            ),
+            '[]'
         ) AS TEXT
     ) AS tracks
 FROM albums a
@@ -98,6 +114,7 @@ type GetAlbumByIdRow struct {
 	SavedThumbnail *string `json:"saved_thumbnail"`
 	SavedCover     *string `json:"saved_cover"`
 	ReleasedDate   *string `json:"released_date"`
+	PlayCount      int64   `json:"play_count"`
 	Artists        string  `json:"artists"`
 	Tracks         string  `json:"tracks"`
 }
@@ -115,6 +132,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 		&i.SavedThumbnail,
 		&i.SavedCover,
 		&i.ReleasedDate,
+		&i.PlayCount,
 		&i.Artists,
 		&i.Tracks,
 	)
@@ -122,7 +140,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists FROM album_with_artists ORDER BY released_date DESC
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists FROM album_with_artists ORDER BY released_date DESC
 `
 
 func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
@@ -144,6 +162,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.PlayCount,
 			&i.Artists,
 		); err != nil {
 			return nil, err
@@ -160,7 +179,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 }
 
 const getAlbumsFromArtist = `-- name: GetAlbumsFromArtist :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     id IN (
@@ -197,6 +216,7 @@ func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArti
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.PlayCount,
 			&i.Artists,
 		); err != nil {
 			return nil, err
@@ -245,7 +265,7 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 }
 
 const getMostPlayedAlbums = `-- name: GetMostPlayedAlbums :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     id IN (
@@ -278,6 +298,7 @@ func (q *Queries) GetMostPlayedAlbums(ctx context.Context) ([]AlbumWithArtist, e
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.PlayCount,
 			&i.Artists,
 		); err != nil {
 			return nil, err
@@ -294,7 +315,7 @@ func (q *Queries) GetMostPlayedAlbums(ctx context.Context) ([]AlbumWithArtist, e
 }
 
 const getNewReleases = `-- name: GetNewReleases :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, artists
+SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     released_date IS NOT NULL
@@ -321,6 +342,7 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.PlayCount,
 			&i.Artists,
 		); err != nil {
 			return nil, err

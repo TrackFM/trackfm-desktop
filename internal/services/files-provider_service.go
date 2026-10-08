@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"sync"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/coverartarchive"
@@ -231,8 +230,12 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 				Images:      &musicbrainz.ImageData{},
 			}
 
-			for _, a := range utils.ParseAlbumArtists(tags.AlbumArtists(), separator) {
-				album.Artists = append(album.Artists, &musicbrainz.Artist{Name: a})
+			if tags.AlbumArtists() != "" {
+				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtists(), separator) {
+					album.Artists = append(album.Artists, &musicbrainz.Artist{Name: a})
+				}
+			} else if tags.Artist() != "" {
+				album.Artists = []*musicbrainz.Artist{{Name: tags.Artist()}}
 			}
 
 			if year := tags.ReleaseDate(); year != "" {
@@ -250,7 +253,6 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			track.Title = title
 		}
 
-		fmt.Println(tags.Artist())
 		for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
 			track.Artists = append(track.Artists, &musicbrainz.Artist{Name: a})
 		}
@@ -317,7 +319,6 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 		}
 	}
 
-	fmt.Println("artist", tags.Artist(), "album_artist", tags.AlbumArtists())
 	supposedArtist := ""
 	parsedArtists := utils.ParseAlbumArtists(tags.AlbumArtists(), separator)
 	if len(parsedArtists) == 0 {
@@ -328,7 +329,6 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	} else {
 		supposedArtist = parsedArtists[0]
 	}
-	fmt.Println("supposed", supposedArtist)
 
 	searchedAlbumId, _, err := musicbrainz.GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
 
@@ -396,7 +396,7 @@ func (f *FilesProvider) saveAlbumToDb(data *musicbrainz.AlbumData) error {
 
 func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData, pictureData []byte) {
 
-	if pictureData != nil && len(pictureData) > 0 {
+	if len(pictureData) > 0 {
 		imgId := uuid.NewString()
 		if mbzid != "" {
 			imgId = mbzid
@@ -440,20 +440,4 @@ func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData
 
 func (f *FilesProvider) RevealTrackInExplorer(path string) error {
 	return f.app.Env.OpenFileManager(path, true)
-}
-
-func (f *FilesProvider) SearchItems(search string) ([]generated.SearchItemsRow, error) {
-	if strings.TrimSpace(search) == "" {
-		return nil, nil
-	}
-
-	fields := strings.Fields(search)
-	parts := make([]string, 0, len(fields))
-	for _, f := range fields {
-		escaped := strings.ReplaceAll(f, `"`, `""`)
-		parts = append(parts, `"`+escaped+`"*`)
-	}
-	query := strings.Join(parts, " ")
-
-	return f.db.SearchItems(f.ctx, query)
 }

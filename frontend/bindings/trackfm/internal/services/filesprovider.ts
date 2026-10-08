@@ -3,11 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
-
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore: Unused imports
-import * as generated$0 from "../../db/generated/models.js";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 export function AddFolder(id: string): $CancellablePromise<void> {
     return $Call.ByID(2624940725, id);
@@ -20,13 +16,3 @@ export function RevealTrackInExplorer(path: string): $CancellablePromise<void> {
 export function ScanFolder(id: string, folderPath: string): $CancellablePromise<void> {
     return $Call.ByID(3301036495, id, folderPath);
 }
-
-export function SearchItems(search: string): $CancellablePromise<generated$0.SearchItemsRow[]> {
-    return $Call.ByID(714482810, search).then(($result: any) => {
-        return $$createType1($result);
-    });
-}
-
-// Private type creation functions
-const $$createType0 = generated$0.SearchItemsRow.createFrom;
-const $$createType1 = $Create.Array($$createType0);

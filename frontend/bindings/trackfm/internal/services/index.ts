@@ -16,14 +16,13 @@ export {
     SettingsService
 };
 
-export {
+export type {
     FolderScanErrorEventData,
     GroupEventData,
     JellyfinPlaybackData,
     MetadataSettings,
     MusicSource,
     PlayerSettings,
-    ServerAlbums,
     SettingsData,
     TaskEventData
 } from "./models.js";

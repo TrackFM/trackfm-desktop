@@ -1,5 +1,7 @@
 package player
 
+import jellyfin "github.com/sj14/jellyfin-go/api"
+
 type Provider string
 
 const (
@@ -12,7 +14,7 @@ type Source struct {
 	Type     Provider `json:"type"`
 	ServerId string   `json:"serverId"`
 	Url      string   `json:"url"`
-	Uri      string   `json:"uri"`
+	Uri      *string  `json:"uri,omitempty"`
 }
 
 type Artist struct {
@@ -44,6 +46,7 @@ type Track struct {
 	TrackNo    int64      `json:"pos"`
 	Artists    []Artist   `json:"artists"`
 	Image      string     `json:"image"`
+	PlayCount  int64      `json:"playCount"`
 	SavedImage *string    `json:"savedImage,omitempty"`
 	Specs      *TrackSpec `json:"specs,omitempty"`
 }
@@ -54,10 +57,37 @@ type Album struct {
 	MbzId       *string  `json:"mbzid,omitempty"`
 	Title       string   `json:"title"`
 	Artists     []Artist `json:"artists"`
-	Tracks      []Track  `json:"tracks"`
+	Tracks      []Track  `json:"tracks,omitempty"`
 	ReleaseDate *string  `json:"releaseDate,omitempty"`
+	PlayCount   int64    `json:"playCount"`
 	Image       string   `json:"image"`
 	SavedImage  *string  `json:"savedImage,omitempty"`
+}
+
+type SearchItemType string
+
+const (
+	AlbumItem  SearchItemType = "Album"
+	TrackItem  SearchItemType = "Track"
+	ArtistItem SearchItemType = "Artist"
+)
+
+type SearchItem struct {
+	Source Source `json:"source"`
+
+	Id   string         `json:"id"`
+	Type SearchItemType `json:"type"`
+
+	Title    string `json:"title"`
+	ImageUrl string `json:"image_url"`
+
+	ArtistNames *string `json:"artist_names,omitempty"`
+	AlbumID     *string `json:"album_id,omitempty"`
+}
+
+type JellyfinItems struct {
+	BaseUrl string
+	Items   []jellyfin.BaseItemDto
 }
 
 type artistDB struct {
@@ -78,4 +108,5 @@ type trackDB struct {
 	TrackNo        int64      `json:"track_no"`
 	DurationMs     int64      `json:"duration_ms"`
 	Artists        []artistDB `json:"artists"`
+	PlayCount      int64      `json:"play_count"`
 }

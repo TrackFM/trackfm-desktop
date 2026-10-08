@@ -3,40 +3,30 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as player$0 from "../lib/player/models.js";
 
 export function GetAlbum(provider: player$0.Provider, sourceId: string, albumId: string): $CancellablePromise<player$0.Album> {
-    return $Call.ByID(680270648, provider, sourceId, albumId).then(($result: any) => {
-        return $$createType0($result);
-    });
+    return $Call.ByID(680270648, provider, sourceId, albumId);
 }
 
-export function GetAlbums(): $CancellablePromise<player$0.Album[]> {
-    return $Call.ByID(529463057).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetAlbums(): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(529463057);
 }
 
-export function GetArtistAlbums(artistId: string, excludedAlbumId: string): $CancellablePromise<player$0.Album[]> {
-    return $Call.ByID(3631748350, artistId, excludedAlbumId).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetArtistAlbums(artistId: string, excludedAlbumId: string): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(3631748350, artistId, excludedAlbumId);
 }
 
-export function GetMostPlayedAlbums(): $CancellablePromise<player$0.Album[]> {
-    return $Call.ByID(3873655065).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetMostPlayedAlbums(): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(3873655065);
 }
 
-export function GetRecentReleases(): $CancellablePromise<player$0.Album[]> {
-    return $Call.ByID(3793560792).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetRecentReleases(): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(3793560792);
 }
 
 export function GetUrl(): $CancellablePromise<string> {
@@ -47,10 +37,10 @@ export function PlayTrack(id: string): $CancellablePromise<void> {
     return $Call.ByID(1346207100, id);
 }
 
+export function SearchItems(search: string): $CancellablePromise<player$0.SearchItem[] | null> {
+    return $Call.ByID(2426829529, search);
+}
+
 export function Serve(): $CancellablePromise<void> {
     return $Call.ByID(2119484374);
 }
-
-// Private type creation functions
-const $$createType0 = player$0.Album.createFrom;
-const $$createType1 = $Create.Array($$createType0);

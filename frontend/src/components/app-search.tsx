@@ -11,8 +11,9 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
-import { SearchItems } from "@services/internal/services/filesprovider";
 import { useCommandState } from "cmdk";
+import { SearchItems } from "@services/internal/services/player";
+import { SearchItemType } from "@services/internal/lib/player";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import {
   Command,
@@ -29,7 +30,7 @@ import Image from "./ui/image";
 import { Kbd } from "./ui/kbd";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
-import type { SearchItemsRow } from "@services/db/generated";
+import type { SearchItem } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { useDebounce } from "@/hooks/use-debounce";
 import { tryCatch } from "@/lib/utils";
@@ -192,7 +193,7 @@ function CommandSearchMusic({
   const debouncedSearch = useDebounce(search, 300);
 
   const [searching, setSearching] = useState(false);
-  const [result, setResult] = useState<Array<SearchItemsRow> | null>(null);
+  const [result, setResult] = useState<Array<SearchItem> | null>(null);
 
   useEffect(() => {
     const trimmed = search.trim();
@@ -220,14 +221,19 @@ function CommandSearchMusic({
   useEffect(() => {
     const first = albums[0] ?? artists[0] ?? tracks[0];
     if (first) {
-      setSelected(`${first.item_type}:${first.item_id}:${first.title}`);
+      setSelected(`${first.type}:${first.id}:${first.title}`);
     } else if (search.trim() === "") setSelected("nav:home");
     else setSelected("");
   }, [result]);
 
-  const albums = result?.filter((r) => r.item_type === "album") ?? [];
-  const artists = result?.filter((r) => r.item_type === "artist") ?? [];
-  const tracks = result?.filter((r) => r.item_type === "track") ?? [];
+  const albums =
+    result?.filter((r) => r.type === SearchItemType.AlbumItem) ?? [];
+  const artists =
+    result?.filter((r) => r.type === SearchItemType.ArtistItem) ?? [];
+  const tracks =
+    result?.filter((r) => r.type === SearchItemType.TrackItem) ?? [];
+
+  console.log(result);
 
   return (
     <>
@@ -247,11 +253,15 @@ function CommandSearchMusic({
         <CommandGroup heading={`Albums (${albums.length})`} value="albums:">
           {albums.map((item) => (
             <CommandItemResult
-              key={`${item.item_type}:${item.item_id}`}
+              key={`${item.type}:${item.id}`}
               onSelect={() => {
                 navigate({
                   to: "/albums/$albumId",
-                  params: { albumId: Number(item.item_id) },
+                  params: { albumId: item.id },
+                  search: {
+                    provider: item.source.type,
+                    sourceId: item.source.serverId,
+                  },
                 });
                 onSelect();
               }}
@@ -264,7 +274,7 @@ function CommandSearchMusic({
         <CommandGroup heading={`Artists (${artists.length})`} value="artists:">
           {artists.map((item) => (
             <CommandItemResult
-              key={`${item.item_type}:${item.item_id}`}
+              key={`${item.type}:${item.id}`}
               onSelect={() => {
                 onSelect();
               }}
@@ -277,12 +287,16 @@ function CommandSearchMusic({
         <CommandGroup heading={`Tracks (${tracks.length})`} value="tracks:">
           {tracks.map((item) => (
             <CommandItemResult
-              key={`${item.item_type}:${item.item_id}`}
+              key={`${item.type}:${item.id}`}
               onSelect={() => {
                 navigate({
                   to: "/albums/$albumId",
-                  params: { albumId: Number(item.album_id) },
-                  search: { trackId: item.item_id },
+                  params: { albumId: item.album_id as string },
+                  search: {
+                    provider: item.source.type,
+                    sourceId: item.source.serverId,
+                    trackId: item.id,
+                  },
                 });
                 onSelect();
               }}
@@ -296,33 +310,27 @@ function CommandSearchMusic({
 }
 
 interface CommandItemResultProps {
-  item: SearchItemsRow;
+  item: SearchItem;
   onSelect: () => void;
 }
 
 function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
-  const playerServerUrl = usePlayer((state) => state.playerServerUrl);
-
   return (
     <CommandItem
-      value={`${item.item_type}:${item.item_id}:${item.title}`}
+      value={`${item.type}:${item.id}:${item.title}`}
       onSelect={onSelect}
       className="h-15"
     >
-      <Image
-        src={`${playerServerUrl}/image/${item.image_url}`}
-        alt=""
-        className="size-12"
-      >
+      <Image src={item.image_url} alt="" className="size-12">
         <Music2 className="opacity-70 size-5" />
       </Image>
       <div className="min-w-0 w-full">
         <h1 className="truncate text-lg font-medium">{item.title}</h1>
-        {item.item_type !== "artist" && (
+        {item.type !== SearchItemType.ArtistItem && (
           <h3 className="texts-sm opacity-70">{item.artist_names}</h3>
         )}
       </div>
-      {item.item_type !== "artist" && (
+      {item.type !== SearchItemType.ArtistItem && (
         <CommandShortcut className="flex gap-1">
           <Button size="icon-sm" variant="outline">
             <Play />

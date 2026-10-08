@@ -35,6 +35,7 @@ type AlbumWithArtist struct {
 	SavedThumbnail *string `json:"saved_thumbnail"`
 	SavedCover     *string `json:"saved_cover"`
 	ReleasedDate   *string `json:"released_date"`
+	PlayCount      int64   `json:"play_count"`
 	Artists        string  `json:"artists"`
 }
 

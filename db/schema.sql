@@ -297,6 +297,15 @@ CREATE VIEW IF NOT EXISTS album_with_artists AS
 SELECT a.*, CAST(
         COALESCE(
             (
+                SELECT SUM(t.play_count)
+                FROM tracks t
+                WHERE
+                    t.album_id = a.id
+            ), 0
+        ) AS INTEGER
+    ) AS play_count, CAST(
+        COALESCE(
+            (
                 SELECT json_group_array(
                         json_object('id', ar.id, 'name', ar.name)
                     )

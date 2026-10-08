@@ -79,7 +79,6 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 }
 
 func (j *JellyfinProvider) getClient(id string) (*jellyfinClient, error) {
-	fmt.Println(id)
 	key := fmt.Sprintf("jellyfin:%s", id)
 
 	client, ok := j.clients[key]
@@ -165,12 +164,7 @@ func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
 	return true
 }
 
-type ServerAlbums struct {
-	baseUrl string
-	items   []jellyfin.BaseItemDto
-}
-
-func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*ServerAlbums, error) {
+func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -181,14 +175,15 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*ServerAlbu
 		return nil, err
 	}
 
-	albums := &ServerAlbums{
-		baseUrl: baseUrl,
+	albums := &player.JellyfinItems{
+		BaseUrl: baseUrl,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
 	defer cancel()
 
 	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
 		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
 		Recursive(true).
 		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
@@ -198,11 +193,11 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*ServerAlbu
 		return albums, err
 	}
 
-	albums.items = res.Items
+	albums.Items = res.Items
 	return albums, nil
 }
 
-func (j *JellyfinProvider) GetJellyfinServerMostPlayedAlbums(serverId string) (*ServerAlbums, error) {
+func (j *JellyfinProvider) GetJellyfinServerMostPlayedAlbums(serverId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -213,8 +208,8 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedAlbums(serverId string) (*
 		return nil, err
 	}
 
-	albums := &ServerAlbums{
-		baseUrl: baseUrl,
+	albums := &player.JellyfinItems{
+		BaseUrl: baseUrl,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -234,11 +229,11 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedAlbums(serverId string) (*
 		return albums, err
 	}
 
-	albums.items = res.Items
+	albums.Items = res.Items
 	return albums, nil
 }
 
-func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string) (*ServerAlbums, error) {
+func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -249,14 +244,15 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string
 		return nil, err
 	}
 
-	albums := &ServerAlbums{
-		baseUrl: baseUrl,
+	albums := &player.JellyfinItems{
+		BaseUrl: baseUrl,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
 	defer cancel()
 
 	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
 		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_AUDIO}).
 		ParentId(albumId).
 		SortBy([]jellyfin.ItemSortBy{
@@ -271,15 +267,15 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string
 		return albums, err
 	}
 
-	albums.items = res.Items
+	albums.Items = res.Items
 	return albums, nil
 }
 
-func (j *JellyfinProvider) GetJellyfinServersAlbums() ([]ServerAlbums, error) {
+func (j *JellyfinProvider) GetJellyfinServersAlbums() []player.JellyfinItems {
 	var (
 		wg        sync.WaitGroup
 		mu        sync.Mutex
-		allAlbums = make([]ServerAlbums, 0, len(j.clients))
+		allAlbums = make([]player.JellyfinItems, 0, len(j.clients))
 	)
 
 	for key := range j.clients {
@@ -299,14 +295,76 @@ func (j *JellyfinProvider) GetJellyfinServersAlbums() ([]ServerAlbums, error) {
 
 	wg.Wait()
 
-	return allAlbums, nil
+	return allAlbums
 }
 
-func (j *JellyfinProvider) GetJellyfinServersMostPlayedAlbums() ([]ServerAlbums, error) {
+func (j *JellyfinProvider) SearchJellyfinServer(serverId, search string) (*player.JellyfinItems, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := client.api.GetConfig().ServerURL(0, map[string]string{})
+	if err != nil {
+		return nil, err
+	}
+
+	albums := &player.JellyfinItems{
+		BaseUrl: baseUrl,
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
+		Recursive(true).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM, jellyfin.BASEITEMKIND_AUDIO, jellyfin.BASEITEMKIND_MUSIC_ARTIST}).
+		SortOrder([]jellyfin.SortOrder{jellyfin.SORTORDER_DESCENDING}).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
+		SearchTerm(search).
+		Execute()
+
+	if err != nil {
+		return albums, err
+	}
+
+	albums.Items = res.Items
+	return albums, nil
+}
+
+func (j *JellyfinProvider) SearchJellyfinServers(search string) []player.JellyfinItems {
+	var (
+		wg      sync.WaitGroup
+		mu      sync.Mutex
+		results = make([]player.JellyfinItems, 0, len(j.clients))
+	)
+
+	for key := range j.clients {
+		id, _ := strings.CutPrefix(key, "jellyfin:")
+
+		wg.Go(func() {
+			result, err := j.SearchJellyfinServer(id, search)
+			if err != nil {
+				return
+			}
+
+			mu.Lock()
+			results = append(results, *result)
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+
+	return results
+}
+
+func (j *JellyfinProvider) GetJellyfinServersMostPlayedAlbums() []player.JellyfinItems {
 	var (
 		wg        sync.WaitGroup
 		mu        sync.Mutex
-		allAlbums = make([]ServerAlbums, 0, len(j.clients))
+		allAlbums = make([]player.JellyfinItems, 0, len(j.clients))
 	)
 
 	for key := range j.clients {
@@ -326,7 +384,7 @@ func (j *JellyfinProvider) GetJellyfinServersMostPlayedAlbums() ([]ServerAlbums,
 
 	wg.Wait()
 
-	return allAlbums, nil
+	return allAlbums
 }
 
 func (j *JellyfinProvider) ReportPlaybackStart(data JellyfinPlaybackData) {

@@ -3,7 +3,11 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as player$0 from "../lib/player/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -13,38 +17,28 @@ export function AddJellyfinServer(name: string, url: string, username: string, p
     return $Call.ByID(4099396573, name, url, username, password);
 }
 
-export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string): $CancellablePromise<$models.ServerAlbums | null> {
-    return $Call.ByID(2739097569, serverId, albumId).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(2739097569, serverId, albumId);
 }
 
-export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<$models.ServerAlbums | null> {
-    return $Call.ByID(4121752262, serverId).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(4121752262, serverId);
 }
 
-export function GetJellyfinServerMostPlayedAlbums(serverId: string): $CancellablePromise<$models.ServerAlbums | null> {
-    return $Call.ByID(2239410610, serverId).then(($result: any) => {
-        return $$createType1($result);
-    });
+export function GetJellyfinServerMostPlayedAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(2239410610, serverId);
 }
 
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
 }
 
-export function GetJellyfinServersAlbums(): $CancellablePromise<$models.ServerAlbums[]> {
-    return $Call.ByID(3890971755).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+    return $Call.ByID(3890971755);
 }
 
-export function GetJellyfinServersMostPlayedAlbums(): $CancellablePromise<$models.ServerAlbums[]> {
-    return $Call.ByID(368579467).then(($result: any) => {
-        return $$createType2($result);
-    });
+export function GetJellyfinServersMostPlayedAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+    return $Call.ByID(368579467);
 }
 
 export function ReportPlaybackProgress(data: $models.JellyfinPlaybackData): $CancellablePromise<void> {
@@ -59,7 +53,10 @@ export function ReportPlaybackStopped(data: $models.JellyfinPlaybackData): $Canc
     return $Call.ByID(505646456, data);
 }
 
-// Private type creation functions
-const $$createType0 = $models.ServerAlbums.createFrom;
-const $$createType1 = $Create.Nullable($$createType0);
-const $$createType2 = $Create.Array($$createType0);
+export function SearchJellyfinServer(serverId: string, search: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(3068704730, serverId, search);
+}
+
+export function SearchJellyfinServers(search: string): $CancellablePromise<player$0.JellyfinItems[] | null> {
+    return $Call.ByID(2572754699, search);
+}

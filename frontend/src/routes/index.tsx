@@ -5,7 +5,6 @@ import {
   GetRecentReleases,
 } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 import { greeter, shuffleArray } from "@/lib/utils";
 import { useSession } from "@/stores/session";
 import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";

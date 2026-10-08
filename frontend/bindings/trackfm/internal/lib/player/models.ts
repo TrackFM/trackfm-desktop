@@ -3,93 +3,32 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Create as $Create } from "@wailsio/runtime";
+import * as api$0 from "../../../../github.com/sj14/jellyfin-go/api/models.js";
 
-export class Album {
+export interface Album {
     "source": Source;
     "id": string;
     "mbzid"?: string | null;
     "title": string;
-    "artists": Artist[];
-    "tracks": Track[];
+    "artists": Artist[] | null;
+    "tracks"?: Track[] | null;
     "releaseDate"?: string | null;
+    "playCount": number;
     "image": string;
     "savedImage"?: string | null;
-
-    /** Creates a new Album instance. */
-    constructor($$source: Partial<Album> = {}) {
-        if (!("source" in $$source)) {
-            this["source"] = (new Source());
-        }
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("title" in $$source)) {
-            this["title"] = "";
-        }
-        if (!("artists" in $$source)) {
-            this["artists"] = [];
-        }
-        if (!("tracks" in $$source)) {
-            this["tracks"] = [];
-        }
-        if (!("image" in $$source)) {
-            this["image"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Album instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Album {
-        const $$createField0_0 = $$createType0;
-        const $$createField4_0 = $$createType2;
-        const $$createField5_0 = $$createType4;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("source" in $$parsedSource) {
-            $$parsedSource["source"] = $$createField0_0($$parsedSource["source"]);
-        }
-        if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField4_0($$parsedSource["artists"]);
-        }
-        if ("tracks" in $$parsedSource) {
-            $$parsedSource["tracks"] = $$createField5_0($$parsedSource["tracks"]);
-        }
-        return new Album($$parsedSource as Partial<Album>);
-    }
 }
 
-export class Artist {
+export interface Artist {
     "id": string;
     "mbzid"?: string | null;
     "name": string;
     "image": string;
     "savedImage"?: string | null;
+}
 
-    /** Creates a new Artist instance. */
-    constructor($$source: Partial<Artist> = {}) {
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("name" in $$source)) {
-            this["name"] = "";
-        }
-        if (!("image" in $$source)) {
-            this["image"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Artist instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Artist {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Artist($$parsedSource as Partial<Artist>);
-    }
+export interface JellyfinItems {
+    "BaseUrl": string;
+    "Items": api$0.BaseItemDto[] | null;
 }
 
 export enum Provider {
@@ -106,40 +45,35 @@ export enum Provider {
     Files = "files",
 };
 
-export class Source {
+export interface SearchItem {
+    "source": Source;
+    "id": string;
+    "type": SearchItemType;
+    "title": string;
+    "image_url": string;
+    "artist_names"?: string | null;
+    "album_id"?: string | null;
+}
+
+export enum SearchItemType {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    AlbumItem = "Album",
+    TrackItem = "Track",
+    ArtistItem = "Artist",
+};
+
+export interface Source {
     "type": Provider;
     "serverId": string;
     "url": string;
-    "uri": string;
-
-    /** Creates a new Source instance. */
-    constructor($$source: Partial<Source> = {}) {
-        if (!("type" in $$source)) {
-            this["type"] = Provider.$zero;
-        }
-        if (!("serverId" in $$source)) {
-            this["serverId"] = "";
-        }
-        if (!("url" in $$source)) {
-            this["url"] = "";
-        }
-        if (!("uri" in $$source)) {
-            this["uri"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Source instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Source {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new Source($$parsedSource as Partial<Source>);
-    }
+    "uri"?: string | null;
 }
 
-export class Track {
+export interface Track {
     "source": Source;
     "id": string;
     "mbzid"?: string | null;
@@ -149,114 +83,18 @@ export class Track {
     "duration": number;
     "disc": number;
     "pos": number;
-    "artists": Artist[];
+    "artists": Artist[] | null;
     "image": string;
+    "playCount": number;
     "savedImage"?: string | null;
     "specs"?: TrackSpec | null;
-
-    /** Creates a new Track instance. */
-    constructor($$source: Partial<Track> = {}) {
-        if (!("source" in $$source)) {
-            this["source"] = (new Source());
-        }
-        if (!("id" in $$source)) {
-            this["id"] = "";
-        }
-        if (!("title" in $$source)) {
-            this["title"] = "";
-        }
-        if (!("albumId" in $$source)) {
-            this["albumId"] = "";
-        }
-        if (!("albumTitle" in $$source)) {
-            this["albumTitle"] = "";
-        }
-        if (!("duration" in $$source)) {
-            this["duration"] = 0;
-        }
-        if (!("disc" in $$source)) {
-            this["disc"] = 0;
-        }
-        if (!("pos" in $$source)) {
-            this["pos"] = 0;
-        }
-        if (!("artists" in $$source)) {
-            this["artists"] = [];
-        }
-        if (!("image" in $$source)) {
-            this["image"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new Track instance from a string or object.
-     */
-    static createFrom($$source: any = {}): Track {
-        const $$createField0_0 = $$createType0;
-        const $$createField9_0 = $$createType2;
-        const $$createField12_0 = $$createType6;
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        if ("source" in $$parsedSource) {
-            $$parsedSource["source"] = $$createField0_0($$parsedSource["source"]);
-        }
-        if ("artists" in $$parsedSource) {
-            $$parsedSource["artists"] = $$createField9_0($$parsedSource["artists"]);
-        }
-        if ("specs" in $$parsedSource) {
-            $$parsedSource["specs"] = $$createField12_0($$parsedSource["specs"]);
-        }
-        return new Track($$parsedSource as Partial<Track>);
-    }
 }
 
-export class TrackSpec {
+export interface TrackSpec {
     "BitRate": number;
     "BitDepth": number;
     "SampleRate": number;
     "Channels": number;
     "Format": string;
     "Codec": string;
-
-    /** Creates a new TrackSpec instance. */
-    constructor($$source: Partial<TrackSpec> = {}) {
-        if (!("BitRate" in $$source)) {
-            this["BitRate"] = 0;
-        }
-        if (!("BitDepth" in $$source)) {
-            this["BitDepth"] = 0;
-        }
-        if (!("SampleRate" in $$source)) {
-            this["SampleRate"] = 0;
-        }
-        if (!("Channels" in $$source)) {
-            this["Channels"] = 0;
-        }
-        if (!("Format" in $$source)) {
-            this["Format"] = "";
-        }
-        if (!("Codec" in $$source)) {
-            this["Codec"] = "";
-        }
-
-        Object.assign(this, $$source);
-    }
-
-    /**
-     * Creates a new TrackSpec instance from a string or object.
-     */
-    static createFrom($$source: any = {}): TrackSpec {
-        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
-        return new TrackSpec($$parsedSource as Partial<TrackSpec>);
-    }
 }
-
-// Private type creation functions
-const $$createType0 = Source.createFrom;
-const $$createType1 = Artist.createFrom;
-const $$createType2 = $Create.Array($$createType1);
-const $$createType3 = Track.createFrom;
-const $$createType4 = $Create.Array($$createType3);
-const $$createType5 = TrackSpec.createFrom;
-const $$createType6 = $Create.Nullable($$createType5);

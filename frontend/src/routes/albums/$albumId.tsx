@@ -33,6 +33,7 @@ import {
 import { useLongPress } from "@/hooks/use-long-press";
 import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
+import JsonViewer from "@/components/dev/json-viewer";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
@@ -110,6 +111,8 @@ function RouteComponent() {
           <MoreFromArtistCarousel artist={a} excludedAlbumId={album.id} />
         ))}
       </div>
+
+      <JsonViewer data={album} />
     </>
   );
 }

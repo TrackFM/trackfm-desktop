@@ -99,7 +99,20 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 SELECT * FROM album_with_artists ORDER BY released_date DESC;
 
 -- name: GetAlbumById :one
-SELECT a.*, CAST(
+SELECT
+    a.*,
+    CAST(
+        COALESCE(
+            (
+                SELECT SUM(play_count)
+                FROM tracks
+                WHERE
+                    album_id = a.id
+            ),
+            0
+        ) AS INTEGER
+    ) AS play_count,
+    CAST(
         COALESCE(
             (
                 SELECT json_group_array(
@@ -109,14 +122,16 @@ SELECT a.*, CAST(
                     JOIN artists ar ON ar.id = aa.artist_id
                 WHERE
                     aa.album_id = a.id
-            ), '[]'
+            ),
+            '[]'
         ) AS TEXT
-    ) AS artists, CAST(
+    ) AS artists,
+    CAST(
         COALESCE(
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'artists', (
+                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -135,7 +150,8 @@ SELECT a.*, CAST(
                 WHERE
                     t.album_id = a.id
                 ORDER BY t.disc_no, t.track_no
-            ), '[]'
+            ),
+            '[]'
         ) AS TEXT
     ) AS tracks
 FROM albums a

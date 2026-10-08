@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"trackfm/db/generated"
 	playerLib "trackfm/internal/lib/player"
 
@@ -175,7 +176,7 @@ func (p *Player) GetAlbums() []playerLib.Album {
 		return nil
 	}
 
-	jellyfinAlbums, err := p.jellfyin.GetJellyfinServersAlbums()
+	jellyfinAlbums := p.jellfyin.GetJellyfinServersAlbums()
 
 	albums := make([]playerLib.Album, 0, len(fsAlbums)+len(jellyfinAlbums))
 
@@ -184,8 +185,8 @@ func (p *Player) GetAlbums() []playerLib.Album {
 	}
 
 	for _, a := range jellyfinAlbums {
-		for _, i := range a.items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.baseUrl, "", i))
+		for _, i := range a.Items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
 		}
 	}
 
@@ -204,14 +205,11 @@ func (p *Player) GetAlbum(provider playerLib.Provider, sourceId, albumId string)
 	case playerLib.Jellyfin:
 		jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbumTracks(sourceId, albumId)
 		if err != nil {
-			fmt.Println(err)
 			return playerLib.Album{}
 		}
-		fmt.Println(len(jellyfinAlbums.items))
 
-		return playerLib.JellyfinDataToAlbumWithTracks(jellyfinAlbums.baseUrl, "", jellyfinAlbums.items)
+		return playerLib.JellyfinDataToAlbumWithTracks(jellyfinAlbums.BaseUrl, "", jellyfinAlbums.Items)
 	default:
-		fmt.Println("a")
 		return playerLib.Album{}
 	}
 }
@@ -241,7 +239,7 @@ func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
 		return nil
 	}
 
-	jellyfinAlbums, err := p.jellfyin.GetJellyfinServersMostPlayedAlbums()
+	jellyfinAlbums := p.jellfyin.GetJellyfinServersMostPlayedAlbums()
 
 	albums := make([]playerLib.Album, 0, len(fsAlbums)+len(jellyfinAlbums))
 
@@ -250,8 +248,8 @@ func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
 	}
 
 	for _, a := range jellyfinAlbums {
-		for _, i := range a.items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.baseUrl, "", i))
+		for _, i := range a.Items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
 		}
 	}
 
@@ -262,7 +260,7 @@ func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
 func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string) []playerLib.Album {
 	data, err := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
 	if err != nil {
-		return []playerLib.Album{}
+		return nil
 	}
 
 	albums := make([]playerLib.Album, 0, len(data))
@@ -272,6 +270,35 @@ func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string) []playerLib.A
 	}
 
 	return albums
+}
+
+func (p *Player) SearchItems(search string) []playerLib.SearchItem {
+	if strings.TrimSpace(search) == "" {
+		return nil
+	}
+
+	items := make([]playerLib.SearchItem, 0)
+
+	fields := strings.Fields(search)
+	parts := make([]string, 0, len(fields))
+	for _, f := range fields {
+		escaped := strings.ReplaceAll(f, `"`, `""`)
+		parts = append(parts, `"`+escaped+`"*`)
+	}
+	query := strings.Join(parts, " ")
+
+	fsItems, _ := p.db.SearchItems(p.ctx, query)
+
+	for _, i := range fsItems {
+		items = append(items, playerLib.ItemToSearchItem(p.GetUrl(), i))
+	}
+
+	// search through all jellyfin servers
+
+	jellyfinItems := p.jellfyin.SearchJellyfinServers(search)
+	items = append(items, playerLib.JellyfinToSearchItems(jellyfinItems)...)
+
+	return items
 }
 
 // handle search across all sources, send event for player, save queue / current, report playback when jellyfin item
