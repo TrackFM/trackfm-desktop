@@ -187,19 +187,32 @@ SET
 WHERE
     id = ?;
 
--- name: GetMostPlayedAlbums :many
-SELECT *
-FROM album_with_artists
+-- name: GetMostPlayedTracks :many
+SELECT
+    t.*,
+    al.title AS album_title,
+    al.saved_thumbnail as saved_thumbnail,
+    al.thumbnail_url as thumbail_url,
+    CAST(
+        COALESCE(
+            (
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM track_artists ta
+                    JOIN artists ar ON ar.id = ta.artist_id
+                WHERE
+                    ta.track_id = t.id
+            ),
+            '[]'
+        ) AS TEXT
+    ) AS artists
+FROM tracks t
+    JOIN albums al ON al.id = t.album_id
 WHERE
-    id IN (
-        SELECT DISTINCT
-            t.album_id
-        FROM tracks t
-        WHERE
-            t.play_count > 0
-        ORDER BY t.play_count DESC, t.last_played_at DESC
-        LIMIT 50
-    );
+    t.play_count > 0
+ORDER BY t.play_count DESC, t.last_played_at DESC
+LIMIT 50;
 
 -- name: GetAlbumsFromArtist :many
 SELECT *

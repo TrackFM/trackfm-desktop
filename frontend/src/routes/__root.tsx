@@ -1,8 +1,4 @@
-import {
-  Outlet,
-  createRootRoute,
-  createRootRouteWithContext,
-} from "@tanstack/react-router";
+import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import type { RouterContext } from "@/main";
 import AppWrapper from "@/components/app-context";
@@ -38,7 +34,6 @@ function RootComponent() {
                 <AppContent>
                   <Outlet />
                 </AppContent>
-                <Player />
               </div>
               <PanelGroup group="right">
                 <TasksPanel />
@@ -46,6 +41,7 @@ function RootComponent() {
               </PanelGroup>
             </div>
             <Toaster />
+            <Player />
           </main>
         </TooltipProvider>
       </HotkeysProvider>

@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   GetAlbums,
-  GetMostPlayedAlbums,
+  GetMostPlayedTracks,
   GetRecentReleases,
 } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
 import { greeter, shuffleArray } from "@/lib/utils";
 import { useSession } from "@/stores/session";
 import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
-import { AlbumItem } from "@/components/album-item";
+import { AlbumItem, TrackItem } from "@/components/album-item";
 
 export const Route = createFileRoute("/")({
   component: PageComponent,
@@ -109,30 +109,30 @@ function RecentlyPlayedCarousel() {
 
 function MostPlayedCarousel() {
   const {
-    data: albums,
+    data: tracks,
     isLoading,
     error,
   } = useQuery({
-    queryKey: ["most-played-albums"],
-    queryFn: GetMostPlayedAlbums,
+    queryKey: ["most-played-tracks"],
+    queryFn: GetMostPlayedTracks,
   });
 
-  const items = albums ?? [];
+  const items = tracks ?? [];
 
   if (items.length === 0) return null;
 
   return (
     <ItemCarousel
-      title="Most Played Albums"
+      title="Most Played Tracks"
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
       data={items}
       totalCount={items.length}
-      computeItemKey={(_, album) => album.id}
+      computeItemKey={(_, track) => track.id}
       defaultItemHeight={204}
-      itemContent={(_, album) => (
-        <AlbumItem
-          album={album}
+      itemContent={(_, track) => (
+        <TrackItem
+          track={track}
           hideFields={new Set(["releaseDate"])}
           className="size-58"
         />

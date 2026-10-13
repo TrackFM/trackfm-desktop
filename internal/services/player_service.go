@@ -233,27 +233,27 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 	return albums
 }
 
-func (p *Player) GetMostPlayedAlbums() []playerLib.Album {
-	fsAlbums, err := p.db.GetMostPlayedAlbums(p.ctx)
+func (p *Player) GetMostPlayedTracks() []playerLib.Track {
+	fsTracks, err := p.db.GetMostPlayedTracks(p.ctx)
 	if err != nil {
 		return nil
 	}
 
-	jellyfinAlbums := p.jellfyin.GetJellyfinServersMostPlayedAlbums()
+	jellyfinTracks := p.jellfyin.GetJellyfinServersMostPlayedTracks()
 
-	albums := make([]playerLib.Album, 0, len(fsAlbums)+len(jellyfinAlbums))
+	tracks := make([]playerLib.Track, 0, len(fsTracks)+len(jellyfinTracks))
 
-	for _, a := range fsAlbums {
-		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	for _, a := range fsTracks {
+		tracks = append(tracks, playerLib.TrackFromRow(p.GetUrl(), a))
 	}
 
-	for _, a := range jellyfinAlbums {
+	for _, a := range jellyfinTracks {
 		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
+			tracks = append(tracks, playerLib.JellyfinDataToTrack(a.BaseUrl, "", i))
 		}
 	}
 
-	return albums
+	return tracks
 
 }
 
@@ -288,6 +288,7 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 	query := strings.Join(parts, " ")
 
 	fsItems, _ := p.db.SearchItems(p.ctx, query)
+	fmt.Println("searched fs", fsItems)
 
 	for _, i := range fsItems {
 		items = append(items, playerLib.ItemToSearchItem(p.GetUrl(), i))

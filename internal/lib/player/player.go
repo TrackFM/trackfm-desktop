@@ -167,16 +167,69 @@ func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) Search
 		image = utils.PlayerImage(playerBaseUrl, row.ImageUrl)
 	}
 
+	var itemType SearchItemType
+	switch row.ItemType {
+	case "album":
+		itemType = AlbumItem
+	case "track":
+		itemType = TrackItem
+	case "artist":
+		itemType = ArtistItem
+	}
+
 	return SearchItem{
 		Source: Source{
 			Type: Files,
 			// Uri: , only if track
 		},
+		Type:        itemType,
 		Id:          row.ItemID,
 		Title:       row.Title,
 		ImageUrl:    image,
 		ArtistNames: &row.ArtistNames,
 		AlbumID:     row.AlbumID,
+	}
+}
+
+func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Track {
+
+	artistsDB := parseArtistsJSON(row.Artists)
+
+	artists := make([]Artist, 0, len(row.Artists))
+
+	for _, artist := range artistsDB {
+		artists = append(artists, Artist{
+			Id:   artist.Id,
+			Name: artist.Name,
+		})
+	}
+
+	thumbnail := new(string)
+	if *row.SavedThumbnail != "" {
+		url := utils.PlayerImage(playerBaseUrl, *row.SavedThumbnail)
+		thumbnail = &url
+	}
+
+	return Track{
+		Id:         row.ID,
+		MbzId:      row.Mbzid,
+		Title:      row.Title,
+		AlbumId:    row.AlbumID,
+		AlbumTitle: row.AlbumTitle,
+		Duration:   row.DurationMs,
+		Artists:    artists,
+		DiscNo:     row.DiscNo,
+		TrackNo:    row.TrackNo,
+
+		PlayCount:  row.PlayCount,
+		Image:      row.ThumbailUrl,
+		SavedImage: thumbnail,
+
+		Source: Source{
+			Type: Files,
+			Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, row.ID),
+			Uri:  &row.Path,
+		},
 	}
 }
 
@@ -255,7 +308,7 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 	}
 }
 
-func jellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Track {
+func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Track {
 	artists := make([]Artist, 0, len(data.Artists))
 	for _, a := range data.Artists {
 		artists = append(artists, Artist{Name: a})
@@ -330,7 +383,7 @@ func JellyfinDataToAlbumWithTracks(serverUrl, token string, data []jellyfin.Base
 	tracks := make([]Track, 0, len(data))
 
 	for _, t := range data {
-		tracks = append(tracks, jellyfinDataToTrack(serverUrl, token, t))
+		tracks = append(tracks, JellyfinDataToTrack(serverUrl, token, t))
 	}
 
 	album := jellyfinTrackToAlbum(serverUrl, data[0])

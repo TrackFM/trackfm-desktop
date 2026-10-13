@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
-import type { Album } from "@services/internal/lib/player";
+import type { Album, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 import { useLongPress } from "@/hooks/use-long-press";
@@ -192,6 +192,166 @@ export const AlbumItem = memo(function AlbumLink({
           {!hideFields.has("releaseDate") && album.releaseDate && (
             <p className="text-xs line-clamp-1 opacity-70">
               {format(album.releaseDate, "yyyy")}
+            </p>
+          )}
+        </div>
+      )}
+    </Link>
+  );
+});
+
+interface TrackItemProps extends Omit<AlbumLinkProps, "album"> {
+  track: Track;
+}
+
+export const TrackItem = memo(function TrackLink({
+  className,
+  track,
+  infoOnHover = false,
+  infoBelow = true,
+  hideFields = new Set(),
+}: TrackItemProps) {
+  const current = usePlayer((state) => state.current);
+  const addToQueue = usePlayer((state) => state.addToQueue);
+
+  const play = async () =>
+    await addToQueue({ type: "tracks", tracks: [track] }, "next", false, "all");
+  const shuffle = useLongPress(
+    async () =>
+      await addToQueue(
+        { type: "tracks", tracks: [track] },
+
+        "next",
+        true,
+        "all",
+      ),
+    1000,
+  );
+
+  const next = async () =>
+    await addToQueue({ type: "tracks", tracks: [track] }, "next");
+  const shuffleNext = useLongPress(
+    async () =>
+      await addToQueue({ type: "tracks", tracks: [track] }, "next", true),
+    1000,
+  );
+
+  const last = async () =>
+    await addToQueue({ type: "tracks", tracks: [track] }, "last");
+  const shuffleLast = useLongPress(
+    async () =>
+      await addToQueue({ type: "tracks", tracks: [track] }, "last", true),
+    1000,
+  );
+
+  return (
+    <Link
+      to="/albums/$albumId"
+      className={cn(
+        "text-2xl block space-y-2 group/album-link group/album-link",
+        className,
+      )}
+      params={{ albumId: track.albumId }}
+      search={{
+        provider: track.source.type,
+        sourceId: track.source.serverId,
+        trackId: track.id,
+      }}
+    >
+      <div className="relative aspect-square w-full">
+        <Image
+          src={track.savedImage ?? track.image}
+          alt={track.title}
+          className="size-full"
+        >
+          <Music2 className="opacity-70 size-1/6" />
+        </Image>
+
+        {track.albumId === current?.albumId && (
+          <Button
+            size="icon-lg"
+            className="rounded-full absolute bottom-3 right-3"
+          >
+            <MusicPlaying />
+          </Button>
+        )}
+
+        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded">
+          {infoOnHover && (
+            <div className="w-full">
+              {!hideFields.has("title") && (
+                <h4 className="text-xl font-semibold line-clamp-2 whitespace-break-spaces">
+                  {track.title}
+                </h4>
+              )}
+              {!hideFields.has("artists") && (
+                <p className="text-sm opacity-80 truncate">
+                  {track.artists?.map((a) => a.name).join(", ")}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="ml-auto mt-auto">
+            {track.id === current?.albumId ? (
+              <Button size="icon-lg" className="rounded-full">
+                <MusicPlaying />
+              </Button>
+            ) : (
+              <div className="flex gap-1 items-center">
+                <div className="flex flex-col gap-1 justify-center">
+                  <Button
+                    size="icon-sm"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      next();
+                    }}
+                    {...shuffleNext}
+                  >
+                    <CornerUpRight />
+                  </Button>
+                  <Button
+                    size="icon-sm"
+                    variant="outline"
+                    className="rounded-full"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      last();
+                    }}
+                    {...shuffleLast}
+                  >
+                    <ChevronLast />
+                  </Button>
+                </div>
+                <Button
+                  className="size-12 rounded-full"
+                  size="icon-lg"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    play();
+                  }}
+                  {...shuffle}
+                >
+                  <Play fill="white" stroke="white" className="size-6" />
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      {infoBelow && (
+        <div className="space-y-1">
+          {!hideFields.has("title") && (
+            <p className="text-lg truncate leading-tight">{track.title}</p>
+          )}
+          {!hideFields.has("artists") && (
+            <p className="text-sm truncate opacity-70">
+              {track.artists?.map((a) => a.name).join(", ")}
             </p>
           )}
         </div>

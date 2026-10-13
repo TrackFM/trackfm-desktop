@@ -7,6 +7,7 @@ package generated
 
 import (
 	"context"
+	"time"
 )
 
 const addAlbumArtist = `-- name: AddAlbumArtist :exec
@@ -264,41 +265,84 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 	return items, nil
 }
 
-const getMostPlayedAlbums = `-- name: GetMostPlayedAlbums :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
-FROM album_with_artists
+const getMostPlayedTracks = `-- name: GetMostPlayedTracks :many
+SELECT
+    t.id, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.codec, t.play_count, t.last_played_at,
+    al.title AS album_title,
+    al.saved_thumbnail as saved_thumbnail,
+    al.thumbnail_url as thumbail_url,
+    CAST(
+        COALESCE(
+            (
+                SELECT json_group_array(
+                        json_object('id', ar.id, 'name', ar.name)
+                    )
+                FROM track_artists ta
+                    JOIN artists ar ON ar.id = ta.artist_id
+                WHERE
+                    ta.track_id = t.id
+            ),
+            '[]'
+        ) AS TEXT
+    ) AS artists
+FROM tracks t
+    JOIN albums al ON al.id = t.album_id
 WHERE
-    id IN (
-        SELECT DISTINCT
-            t.album_id
-        FROM tracks t
-        WHERE
-            t.play_count > 0
-        ORDER BY t.play_count DESC, t.last_played_at DESC
-        LIMIT 50
-    )
+    t.play_count > 0
+ORDER BY t.play_count DESC, t.last_played_at DESC
+LIMIT 50
 `
 
-func (q *Queries) GetMostPlayedAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
-	rows, err := q.db.QueryContext(ctx, getMostPlayedAlbums)
+type GetMostPlayedTracksRow struct {
+	ID             string     `json:"id"`
+	Mbzid          *string    `json:"mbzid"`
+	Path           string     `json:"path"`
+	Title          string     `json:"title"`
+	AlbumID        string     `json:"album_id"`
+	DiscNo         int64      `json:"disc_no"`
+	TrackNo        int64      `json:"track_no"`
+	DurationMs     int64      `json:"duration_ms"`
+	Bitrate        int64      `json:"bitrate"`
+	SampleRate     int64      `json:"sample_rate"`
+	Channels       int64      `json:"channels"`
+	Format         string     `json:"format"`
+	Codec          string     `json:"codec"`
+	PlayCount      int64      `json:"play_count"`
+	LastPlayedAt   *time.Time `json:"last_played_at"`
+	AlbumTitle     string     `json:"album_title"`
+	SavedThumbnail *string    `json:"saved_thumbnail"`
+	ThumbailUrl    string     `json:"thumbail_url"`
+	Artists        string     `json:"artists"`
+}
+
+func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTracksRow, error) {
+	rows, err := q.db.QueryContext(ctx, getMostPlayedTracks)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []AlbumWithArtist
+	var items []GetMostPlayedTracksRow
 	for rows.Next() {
-		var i AlbumWithArtist
+		var i GetMostPlayedTracksRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Mbzid,
 			&i.Path,
 			&i.Title,
-			&i.ThumbnailUrl,
-			&i.CoverUrl,
-			&i.SavedThumbnail,
-			&i.SavedCover,
-			&i.ReleasedDate,
+			&i.AlbumID,
+			&i.DiscNo,
+			&i.TrackNo,
+			&i.DurationMs,
+			&i.Bitrate,
+			&i.SampleRate,
+			&i.Channels,
+			&i.Format,
+			&i.Codec,
 			&i.PlayCount,
+			&i.LastPlayedAt,
+			&i.AlbumTitle,
+			&i.SavedThumbnail,
+			&i.ThumbailUrl,
 			&i.Artists,
 		); err != nil {
 			return nil, err

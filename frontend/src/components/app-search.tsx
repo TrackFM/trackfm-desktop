@@ -14,6 +14,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCommandState } from "cmdk";
 import { SearchItems } from "@services/internal/services/player";
 import { SearchItemType } from "@services/internal/lib/player";
+import { tr } from "zod/v4/locales/index.js";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import {
   Command,
@@ -31,7 +32,6 @@ import { Kbd } from "./ui/kbd";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
 import type { SearchItem } from "@services/internal/lib/player";
-import { usePlayer } from "@/stores/player";
 import { useDebounce } from "@/hooks/use-debounce";
 import { tryCatch } from "@/lib/utils";
 
@@ -321,7 +321,7 @@ function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
       onSelect={onSelect}
       className="h-15"
     >
-      <Image src={item.image_url} alt="" className="size-12">
+      <Image src={item.image_url} alt="" className="size-12 rounded">
         <Music2 className="opacity-70 size-5" />
       </Image>
       <div className="min-w-0 w-full">

@@ -2,6 +2,7 @@ import { useShallow } from "zustand/shallow";
 import { Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 
 export default function VolumeControls() {
@@ -17,15 +18,22 @@ export default function VolumeControls() {
   return (
     <div className="flex justify-end">
       <div className="flex gap-1 items-center w-26">
-        <Button variant="ghost" size="icon" onClick={mute}>
-          {volume == 0 || muted ? (
-            <VolumeX />
-          ) : volume < 0.5 ? (
-            <Volume1 />
-          ) : (
-            <Volume2 />
-          )}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button variant="ghost" size="icon" onClick={mute}>
+                {volume == 0 || muted ? (
+                  <VolumeX />
+                ) : volume < 0.5 ? (
+                  <Volume1 />
+                ) : (
+                  <Volume2 />
+                )}
+              </Button>
+            }
+          />
+          <TooltipContent>{muted ? "Unmute" : "Mute"}</TooltipContent>
+        </Tooltip>
         <Slider
           className="overscroll-contain"
           min={0}

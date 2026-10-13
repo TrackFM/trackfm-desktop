@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Virtuoso } from "react-virtuoso";
 import { Button } from "./ui/button";
-import type { ListProps, VirtuosoHandle, VirtuosoProps } from "react-virtuoso";
+import type { VirtuosoProps } from "react-virtuoso";
 
 interface ItemCarouselProps<TData, TContext> extends VirtuosoProps<
   TData,
@@ -13,48 +13,25 @@ interface ItemCarouselProps<TData, TContext> extends VirtuosoProps<
 
 export default function ItemCarousel<TData, TContext>({
   title,
-  data = [],
-  totalCount,
-  defaultItemHeight = 0,
   ...props
 }: ItemCarouselProps<TData, TContext>) {
-  const virtuosoRef = useRef<VirtuosoHandle>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLElement | null>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
 
-  const [containerWidth, setContainerWidth] = useState(0);
-  const [pageIndex, setPageIndex] = useState(0);
+  const scroll = (dir: -1 | 1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
 
-  const count = data.length || totalCount || 0;
+    const item = el.querySelector<HTMLElement>("[data-index]");
+    if (!item) return;
 
-  useEffect(() => {
-    if (!containerRef.current) return;
+    const itemWidth = item.offsetWidth;
+    const visibleCount = Math.max(1, Math.floor(el.clientWidth / itemWidth));
+    const currentIndex = Math.round(el.scrollLeft / itemWidth);
 
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setContainerWidth(entry.contentRect.width);
-      }
-    });
-
-    observer.observe(containerRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const visibleCount = Math.max(
-    1,
-    Math.floor(containerWidth / defaultItemHeight),
-  );
-  const maxIndex = Math.max(0, count - visibleCount);
-
-  const scroll = (dir: "backward" | "forward") => {
-    const to =
-      dir === "forward"
-        ? Math.min(maxIndex, pageIndex + visibleCount)
-        : Math.max(0, pageIndex - visibleCount);
-
-    setPageIndex(to);
-    virtuosoRef.current?.scrollToIndex({
-      index: to,
-      align: "start",
+    el.scrollTo({
+      left: (currentIndex + dir * visibleCount) * itemWidth,
       behavior: "smooth",
     });
   };
@@ -63,33 +40,35 @@ export default function ItemCarousel<TData, TContext>({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="text-2xl font-semibold">{title}</h3>
-        <div className="flex gep-2">
+        <div className="flex gap-2">
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => scroll("backward")}
-            disabled={pageIndex <= 0}
+            onClick={() => scroll(-1)}
+            disabled={atStart}
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => scroll("forward")}
-            disabled={pageIndex >= maxIndex}
+            onClick={() => scroll(1)}
+            disabled={atEnd}
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       </div>
 
-      <div ref={containerRef} className="w-full">
+      <div className="w-full">
         <Virtuoso
-          ref={virtuosoRef}
-          horizontalDirection
-          data={data}
-          totalCount={totalCount}
           {...props}
+          horizontalDirection
+          scrollerRef={(el) => {
+            scrollerRef.current = el as HTMLElement | null;
+          }}
+          atTopStateChange={setAtStart}
+          atBottomStateChange={setAtEnd}
         />
       </div>
     </div>

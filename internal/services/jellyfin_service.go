@@ -197,7 +197,7 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*player.Jel
 	return albums, nil
 }
 
-func (j *JellyfinProvider) GetJellyfinServerMostPlayedAlbums(serverId string) (*player.JellyfinItems, error) {
+func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -218,7 +218,7 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedAlbums(serverId string) (*
 	res, _, err := client.api.LibraryAPI.GetItems(ctx).
 		UserId(client.userId).
 		Recursive(true).
-		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_AUDIO}).
 		SortBy([]jellyfin.ItemSortBy{jellyfin.ITEMSORTBY_PLAY_COUNT}).
 		SortOrder([]jellyfin.SortOrder{jellyfin.SORTORDER_DESCENDING}).
 		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
@@ -360,7 +360,7 @@ func (j *JellyfinProvider) SearchJellyfinServers(search string) []player.Jellyfi
 	return results
 }
 
-func (j *JellyfinProvider) GetJellyfinServersMostPlayedAlbums() []player.JellyfinItems {
+func (j *JellyfinProvider) GetJellyfinServersMostPlayedTracks() []player.JellyfinItems {
 	var (
 		wg        sync.WaitGroup
 		mu        sync.Mutex
@@ -371,7 +371,7 @@ func (j *JellyfinProvider) GetJellyfinServersMostPlayedAlbums() []player.Jellyfi
 		id, _ := strings.CutPrefix(key, "jellyfin:")
 
 		wg.Go(func() {
-			albums, err := j.GetJellyfinServerMostPlayedAlbums(id)
+			albums, err := j.GetJellyfinServerMostPlayedTracks(id)
 			if err != nil {
 				return
 			}

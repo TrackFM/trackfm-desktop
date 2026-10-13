@@ -44,7 +44,6 @@ export const Route = createFileRoute("/albums/$albumId")({
   component: RouteComponent,
 });
 
-// TODO split in components to avoid lot of rerenders
 function RouteComponent() {
   const { albumId } = Route.useParams();
   const { provider, sourceId } = Route.useSearch();
@@ -77,7 +76,6 @@ function RouteComponent() {
               <h1 className="font-bold line-clamp-2 text-5xl mb-1 leading-tight">
                 {album.title}
               </h1>
-              {album.source.type === Provider.Jellyfin ? "Jellyfin" : null}
               <h1 className="line-clamp-2 text-2xl mb-1">
                 {album.artists?.map((a) => a.name).join(", ")}
               </h1>
@@ -295,7 +293,7 @@ interface SongContextMenuProps {
 
 function SongContextMenu({ trigger, track }: SongContextMenuProps) {
   const reavealInExplorer = async () =>
-    await RevealTrackInExplorer(track.source.uri);
+    await RevealTrackInExplorer(track.source.uri as string);
 
   return (
     <ContextMenu>
@@ -335,9 +333,11 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
             <PenLine /> Edit Metadata
           </ContextMenuItem>
 
-          <ContextMenuItem onClick={reavealInExplorer}>
-            <FolderOpen /> Reveal in file manager
-          </ContextMenuItem>
+          {track.source.type === Provider.Files && (
+            <ContextMenuItem onClick={reavealInExplorer}>
+              <FolderOpen /> Reveal in file manager
+            </ContextMenuItem>
+          )}
         </ContextMenuGroup>
       </ContextMenuContent>
     </ContextMenu>

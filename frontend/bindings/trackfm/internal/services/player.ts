@@ -21,8 +21,8 @@ export function GetArtistAlbums(artistId: string, excludedAlbumId: string): $Can
     return $Call.ByID(3631748350, artistId, excludedAlbumId);
 }
 
-export function GetMostPlayedAlbums(): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(3873655065);
+export function GetMostPlayedTracks(): $CancellablePromise<player$0.Track[] | null> {
+    return $Call.ByID(2920185065);
 }
 
 export function GetRecentReleases(): $CancellablePromise<player$0.Album[] | null> {

@@ -25,8 +25,8 @@ export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<p
     return $Call.ByID(4121752262, serverId);
 }
 
-export function GetJellyfinServerMostPlayedAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(2239410610, serverId);
+export function GetJellyfinServerMostPlayedTracks(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(1171692946, serverId);
 }
 
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
@@ -37,8 +37,8 @@ export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.Jellyfi
     return $Call.ByID(3890971755);
 }
 
-export function GetJellyfinServersMostPlayedAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
-    return $Call.ByID(368579467);
+export function GetJellyfinServersMostPlayedTracks(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+    return $Call.ByID(1955388227);
 }
 
 export function ReportPlaybackProgress(data: $models.JellyfinPlaybackData): $CancellablePromise<void> {

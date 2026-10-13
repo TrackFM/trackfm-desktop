@@ -51,6 +51,13 @@ export default function DevPanel() {
     );
   };
 
+  const testToast = () =>
+    toast.add({
+      type: "test",
+      title: "test toast",
+      description: "aaaa test",
+    });
+
   return (
     <Drawer swipeDirection="right">
       <DrawerTrigger
@@ -81,6 +88,7 @@ export default function DevPanel() {
             </Button>
           </div>
           <Button onClick={test}>test</Button>
+          <Button onClick={testToast}>test toast</Button>
         </div>
       </DrawerContent>
     </Drawer>
