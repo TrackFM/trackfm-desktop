@@ -67,7 +67,6 @@ type Track struct {
 	SampleRate   int64      `json:"sample_rate"`
 	Channels     int64      `json:"channels"`
 	Format       string     `json:"format"`
-	Codec        string     `json:"codec"`
 	PlayCount    int64      `json:"play_count"`
 	LastPlayedAt *time.Time `json:"last_played_at"`
 }

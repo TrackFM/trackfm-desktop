@@ -208,7 +208,6 @@ type TrackSpec struct {
 	SampleRate int64
 	Channels   int64
 	Format     string
-	Codec      string
 }
 
 type AlbumTrack struct {

@@ -83,6 +83,13 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.Id),
 				Uri:  &r.Path,
 			},
+
+			Specs: &TrackSpec{
+				BitRate:    r.Bitrate,
+				SampleRate: r.SampleRate,
+				Channels:   r.Channels,
+				Format:     r.Format,
+			},
 		})
 	}
 
@@ -338,7 +345,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 				continue
 			}
 
-			specs.Codec = s.GetCodec()
+			specs.Format = s.GetCodec()
 			specs.BitDepth = int64(s.GetBitDepth())
 			specs.SampleRate = int64(s.GetSampleRate())
 			specs.Channels = int64(s.GetChannels())

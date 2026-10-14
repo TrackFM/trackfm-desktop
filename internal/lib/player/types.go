@@ -31,7 +31,6 @@ type TrackSpec struct {
 	SampleRate int64
 	Channels   int64
 	Format     string
-	Codec      string
 }
 
 type Track struct {
@@ -109,4 +108,8 @@ type trackDB struct {
 	DurationMs     int64      `json:"duration_ms"`
 	Artists        []artistDB `json:"artists"`
 	PlayCount      int64      `json:"play_count"`
+	Bitrate        int64      `json:"bitrate"`
+	SampleRate     int64      `json:"sample_rate"`
+	Channels       int64      `json:"channels"`
+	Format         string     `json:"format"`
 }

@@ -219,7 +219,6 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 			SampleRate: tags.SampleRate(),
 			Channels:   tags.Channels(),
 			Format:     tags.Format(),
-			Codec:      tags.Codec(),
 		}
 
 		if album == nil {

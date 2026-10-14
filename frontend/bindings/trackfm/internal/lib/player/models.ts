@@ -96,5 +96,4 @@ export interface TrackSpec {
     "SampleRate": number;
     "Channels": number;
     "Format": string;
-    "Codec": string;
 }

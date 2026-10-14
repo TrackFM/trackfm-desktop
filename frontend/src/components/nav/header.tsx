@@ -7,7 +7,7 @@ import {
   MessageSquareQuote,
   Sidebar,
 } from "lucide-react";
-import { useRouter } from "@tanstack/react-router";
+import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { Button } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
 import SettingsDialog from "../settings/settings-dialog";
@@ -15,9 +15,12 @@ import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
+import useCanGoForward from "@/hooks/use-can-goforward";
 
 export default function Header() {
   const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const canGoForward = useCanGoForward();
   const togglePanel = usePanels((state) => state.togglePanel);
   const tasks = useTasks((state) => state.tasks);
   const queue = usePlayer((state) => state.queue);
@@ -42,6 +45,7 @@ export default function Header() {
             variant="outline"
             size="icon"
             onClick={() => router.history.back()}
+            disabled={!canGoBack}
           >
             <ChevronLeft />
           </Button>
@@ -49,6 +53,7 @@ export default function Header() {
             variant="outline"
             size="icon"
             onClick={() => router.history.forward()}
+            disabled={!canGoForward}
           >
             <ChevronRight />
           </Button>

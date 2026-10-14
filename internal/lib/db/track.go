@@ -27,7 +27,6 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, da
 			SampleRate: int64(t.Specs.SampleRate),
 			Channels:   int64(t.Specs.Channels),
 			Format:     t.Specs.Format,
-			Codec:      t.Specs.Codec,
 		})
 
 		if err != nil {

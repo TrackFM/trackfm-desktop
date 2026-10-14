@@ -30,7 +30,6 @@ CREATE TABLE IF NOT EXISTS tracks (
     sample_rate INTEGER NOT NULL DEFAULT 0,
     channels INTEGER NOT NULL DEFAULT 0,
     format TEXT NOT NULL DEFAULT '',
-    codec TEXT NOT NULL DEFAULT '',
     play_count INTEGER NOT NULL DEFAULT 0,
     last_played_at TIMESTAMP DEFAULT NULL
 );

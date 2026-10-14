@@ -77,7 +77,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'play_count', t.play_count, 'artists', (
+                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -267,7 +267,7 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 
 const getMostPlayedTracks = `-- name: GetMostPlayedTracks :many
 SELECT
-    t.id, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.codec, t.play_count, t.last_played_at,
+    t.id, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.play_count, t.last_played_at,
     al.title AS album_title,
     al.saved_thumbnail as saved_thumbnail,
     al.thumbnail_url as thumbail_url,
@@ -306,7 +306,6 @@ type GetMostPlayedTracksRow struct {
 	SampleRate     int64      `json:"sample_rate"`
 	Channels       int64      `json:"channels"`
 	Format         string     `json:"format"`
-	Codec          string     `json:"codec"`
 	PlayCount      int64      `json:"play_count"`
 	LastPlayedAt   *time.Time `json:"last_played_at"`
 	AlbumTitle     string     `json:"album_title"`
@@ -337,7 +336,6 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 			&i.SampleRate,
 			&i.Channels,
 			&i.Format,
-			&i.Codec,
 			&i.PlayCount,
 			&i.LastPlayedAt,
 			&i.AlbumTitle,
@@ -403,7 +401,7 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 }
 
 const getTrackById = `-- name: GetTrackById :one
-SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, codec, play_count, last_played_at FROM tracks WHERE id = ?
+SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, play_count, last_played_at FROM tracks WHERE id = ?
 `
 
 func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
@@ -422,7 +420,6 @@ func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 		&i.SampleRate,
 		&i.Channels,
 		&i.Format,
-		&i.Codec,
 		&i.PlayCount,
 		&i.LastPlayedAt,
 	)
@@ -586,11 +583,9 @@ INSERT INTO
         bitrate,
         sample_rate,
         channels,
-        format,
-        codec
+        format
     )
 VALUES (
-        ?,
         ?,
         ?,
         ?,
@@ -616,8 +611,7 @@ SET
     bitrate = excluded.bitrate,
     sample_rate = excluded.sample_rate,
     channels = excluded.channels,
-    format = excluded.format,
-    codec = excluded.codec RETURNING id
+    format = excluded.format RETURNING id
 `
 
 type UpsertTrackParams struct {
@@ -633,7 +627,6 @@ type UpsertTrackParams struct {
 	SampleRate int64   `json:"sample_rate"`
 	Channels   int64   `json:"channels"`
 	Format     string  `json:"format"`
-	Codec      string  `json:"codec"`
 }
 
 func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (string, error) {
@@ -650,7 +643,6 @@ func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (strin
 		arg.SampleRate,
 		arg.Channels,
 		arg.Format,
-		arg.Codec,
 	)
 	var id string
 	err := row.Scan(&id)

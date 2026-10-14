@@ -136,7 +136,3 @@ func (t Tags) Channels() int64 {
 func (t Tags) Format() string {
 	return t.properties.Format
 }
-
-func (t Tags) Codec() string {
-	return t.properties.InnerCodec
-}
