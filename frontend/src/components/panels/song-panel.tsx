@@ -1,21 +1,23 @@
-import { Music2 } from "lucide-react";
+import { Folder, Ghost, Music2 } from "lucide-react";
+import { Provider } from "@services/internal/lib/player";
 import { Panel } from "../ui/panel";
 import Image from "../ui/image";
-import MusicPlaying from "../music-playing";
+import { JellyfinIcon } from "../jellyfin-icon";
 import { usePlayer } from "@/stores/player";
+import { channelsLabel, toKbps } from "@/lib/utils";
+import { useSettings } from "@/stores/settings";
 
 export default function SongPanel() {
   const song = usePlayer((state) => state.current);
+  const sources = useSettings((state) => state.settings.sources);
+
   console.log(song);
   return (
     <Panel name="song" group="right" side="right" shortcut="Control+S">
-      <div className="flex flex-col gap-4 mx-1">
-        {song && (
+      <div className="flex flex-col gap-4 mx-1 h-full">
+        {song ? (
           <>
-            <div className="flex items-center gap-2">
-              <MusicPlaying />{" "}
-              <h1 className="font-tight text-lg">Now Playing</h1>
-            </div>
+            <h1 className="text-lg font-semibold">Now Playing</h1>
             <Image
               src={song?.savedImage ?? song?.image}
               alt=""
@@ -60,21 +62,63 @@ export default function SongPanel() {
               </tbody>
             </table>
 
-            <div className="grid grid-cols-2 gap-1">
-              <div className="p-2 rounded border uppercase bg-muted/50">
-                {song.specs?.Format}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
+                <p className="text-xs opacity-70">Codec</p>
+                <span className="uppercase text-sm">{song.specs?.Format}</span>
               </div>
-              <div className="p-2 rounded border bg-muted/50">
-                {song.specs?.BitRate}
-              </div>
-              <div className="p-2 rounded border bg-muted/50">
-                {song.specs?.Channels}
-              </div>
-              <div className="p-2 rounded border bg-muted/50">
-                {song.specs?.BitDepth}
+              {song.specs?.BitRate ? (
+                <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
+                  <p className="text-xs opacity-70">BitRate</p>
+                  <span className="text-sm">{toKbps(song.specs?.BitRate)}</span>
+                </div>
+              ) : null}
+              {song.specs?.Channels ? (
+                <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
+                  <p className="text-xs opacity-70">Channels</p>
+                  <span className="text-sm">
+                    {channelsLabel(song.specs?.Channels)}
+                  </span>
+                </div>
+              ) : null}
+              {song.specs?.BitDepth ? (
+                <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
+                  <p className="text-xs opacity-70">BitDepth</p>
+                  <span className="text-sm">{song.specs?.BitDepth} Bit</span>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-2">
+              <h5 className="opacity-70 text-sm">Source</h5>
+
+              <div className="rounded-xl space-y-2 bg-muted/50 p-2">
+                <div className="flex gap-2 items-center">
+                  {song.source.type === Provider.Jellyfin && (
+                    <JellyfinIcon className="size-5" />
+                  )}
+                  {song.source.type === Provider.Files && (
+                    <Folder className="size-5" strokeWidth={1.5} />
+                  )}
+
+                  {/* TODO: better way to have source name */}
+                  {
+                    sources?.find((s) => song.source.uri?.includes(s.url ?? ""))
+                      ?.name
+                  }
+                </div>
+
+                <p className="text-xs opacity-70 line-clamp-5 min-w-0 wrap-anywhere">
+                  {song.source.uri}
+                </p>
               </div>
             </div>
           </>
+        ) : (
+          <div className="text-sm opacity-70 flex flex-col h-full text-center justify-center items-center gap-1.5">
+            <Ghost className="opacity-70" />
+            Nothing Playing
+          </div>
         )}
       </div>
     </Panel>

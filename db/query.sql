@@ -189,7 +189,7 @@ SELECT
     t.*,
     al.title AS album_title,
     al.saved_thumbnail as saved_thumbnail,
-    al.thumbnail_url as thumbail_url,
+    al.thumbnail_url as thumbnail_url,
     CAST(
         COALESCE(
             (

@@ -1,4 +1,4 @@
-import { CircleAlert, Hourglass } from "lucide-react";
+import { CircleAlert, Hourglass, ListPlus } from "lucide-react";
 import { Panel } from "../ui/panel";
 import Loader from "../ui/loader";
 import { ScrollArea } from "../ui/scroll-area";
@@ -17,14 +17,21 @@ export default function TasksPanel() {
 
   return (
     <Panel side="right" group="right" name="tasks">
-      <div className="space-y-8">
-        <h2>Tasks</h2>
-        <div className="space-y-2">
-          {groups.map((g) => (
-            <Accordion>
-              <Task group={g as TaskGroup} />
-            </Accordion>
-          ))}
+      <div className="space-y-8 h-full">
+        <h1 className="text-lg font-semibold">Tasks</h1>
+        <div className="space-y-2 h-full">
+          {groups.length > 0 ? (
+            groups.map((g) => (
+              <Accordion>
+                <Task group={g as TaskGroup} />
+              </Accordion>
+            ))
+          ) : (
+            <div className="text-sm opacity-70 flex flex-col h-full text-center justify-center items-center gap-1.5">
+              <ListPlus className="opacity-70" />
+              No Tasks
+            </div>
+          )}
         </div>
       </div>
     </Panel>

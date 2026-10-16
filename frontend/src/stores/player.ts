@@ -79,7 +79,7 @@ function onplayhandler(store: StoreApi<Player>) {
 
   if (pausedBefore) {
     Events.Emit("player:jellyfin-progress", {
-      serverId: current.source.serverId,
+      serverId: current.source.serverId as string,
       id: current.id,
       sessionId: jellyfin.sessionId,
       progress: playerElement.currentTime,
@@ -88,7 +88,7 @@ function onplayhandler(store: StoreApi<Player>) {
   } else {
     Events.Emit("player:jellyfin-start", {
       id: current.id,
-      serverId: current.source.serverId,
+      serverId: current.source.serverId as string,
       sessionId: jellyfin.sessionId,
       progress: playerElement.currentTime,
       paused: false,
@@ -114,7 +114,7 @@ function ontimeupdatehandler(store: StoreApi<Player>) {
     set({ jellyfin: { ...jellyfin, lastJellyfinProgressReport: now } });
 
     Events.Emit("player:jellyfin-progress", {
-      serverId: current.source.serverId,
+      serverId: current.source.serverId as string,
       id: current.id,
       progress: playerElement.currentTime,
       sessionId: jellyfin.sessionId,
@@ -134,7 +134,7 @@ function onpausehandler(store: StoreApi<Player>) {
   if (current.source.type !== Provider.Jellyfin) return;
 
   Events.Emit("player:jellyfin-progress", {
-    serverId: current.source.serverId,
+    serverId: current.source.serverId as string,
     id: current.id,
     sessionId: jellyfin.sessionId,
     progress: playerElement.currentTime,
@@ -151,7 +151,7 @@ function onendedhandler(store: StoreApi<Player>) {
   set({ state: "ended" });
 
   Events.Emit("player:jellyfin-stop", {
-    serverId: current.source.serverId,
+    serverId: current.source.serverId as string,
     id: current.id,
     sessionId: jellyfin.sessionId,
     progress: playerElement.duration,
@@ -252,7 +252,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
     if (src.type === "tracks") songList = src.tracks;
     else {
       const { data } = await tryCatch(
-        GetAlbum(src.source.type, src.source.serverId, src.id),
+        GetAlbum(src.source.type, src.source.serverId ?? "", src.id),
       );
       if (data && data.tracks) songList = data.tracks;
     }

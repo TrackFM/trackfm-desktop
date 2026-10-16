@@ -14,7 +14,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCommandState } from "cmdk";
 import { SearchItems } from "@services/internal/services/player";
 import { SearchItemType } from "@services/internal/lib/player";
-import { tr } from "zod/v4/locales/index.js";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./ui/input-group";
 import {
   Command,
@@ -232,8 +231,6 @@ function CommandSearchMusic({
     result?.filter((r) => r.type === SearchItemType.ArtistItem) ?? [];
   const tracks =
     result?.filter((r) => r.type === SearchItemType.TrackItem) ?? [];
-
-  console.log(result);
 
   return (
     <>

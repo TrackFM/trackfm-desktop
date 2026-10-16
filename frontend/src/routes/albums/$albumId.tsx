@@ -15,8 +15,9 @@ import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { GetAlbum, GetArtistAlbums } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
-import type { Album, Artist, Track } from "@services/internal/lib/player";
+import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
+import type { Album, Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
@@ -38,7 +39,7 @@ import JsonViewer from "@/components/dev/json-viewer";
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
     trackId: z.string().optional(),
-    sourceId: z.string(),
+    sourceId: z.string().nullable().optional(),
     provider: z.enum(Provider),
   }),
   component: RouteComponent,
@@ -49,7 +50,7 @@ function RouteComponent() {
   const { provider, sourceId } = Route.useSearch();
 
   const { data: album } = useQuery({
-    queryFn: () => GetAlbum(provider, sourceId, albumId),
+    queryFn: () => GetAlbum(provider, sourceId ?? "", albumId),
     queryKey: [albumId, "tracks"],
   });
 
@@ -110,7 +111,7 @@ function RouteComponent() {
         ))}
       </div>
 
-      <JsonViewer data={album} />
+      {/* <JsonViewer data={album} /> */}
     </>
   );
 }
@@ -217,6 +218,7 @@ interface TracksTableProps {
 
 function TracksTable({ tracks }: TracksTableProps) {
   const { trackId } = Route.useSearch();
+  const [highlight, setHighlight] = useState<boolean>(Boolean(trackId));
 
   const { current, state, play } = usePlayer(
     useShallow((state) => ({
@@ -225,6 +227,18 @@ function TracksTable({ tracks }: TracksTableProps) {
       state: state.state,
     })),
   );
+
+  useEffect(() => {
+    if (!trackId) {
+      setHighlight(false);
+      return;
+    }
+
+    setHighlight(true);
+    const timeout = setTimeout(() => setHighlight(false), 2500);
+
+    return () => clearTimeout(timeout);
+  }, [trackId]);
 
   return (
     <table className="w-full border-separate border-spacing-y-2">
@@ -238,7 +252,7 @@ function TracksTable({ tracks }: TracksTableProps) {
                 className={cn(
                   "hover:cursor-pointer hover:bg-secondary data-popup-open:bg-secondary [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md [&>td]:px-2 [&>td]:py-2.5 transition-colors duration-200",
                   current?.id == t.id && "text-primary",
-                  trackId === t.id && "bg-secondary",
+                  trackId === t.id && highlight && "bg-secondary",
                 )}
                 onClick={() => play(t)}
               >
@@ -326,19 +340,20 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
           </ContextMenuItem>
         </ContextMenuGroup>
 
-        <ContextMenuSeparator />
+        {track.source.type === Provider.Files && (
+          <>
+            <ContextMenuSeparator />
+            <ContextMenuGroup>
+              <ContextMenuItem>
+                <PenLine /> Edit Metadata
+              </ContextMenuItem>
 
-        <ContextMenuGroup>
-          <ContextMenuItem>
-            <PenLine /> Edit Metadata
-          </ContextMenuItem>
-
-          {track.source.type === Provider.Files && (
-            <ContextMenuItem onClick={reavealInExplorer}>
-              <FolderOpen /> Reveal in file manager
-            </ContextMenuItem>
-          )}
-        </ContextMenuGroup>
+              <ContextMenuItem onClick={reavealInExplorer}>
+                <FolderOpen /> Reveal in file manager
+              </ContextMenuItem>
+            </ContextMenuGroup>
+          </>
+        )}
       </ContextMenuContent>
     </ContextMenu>
   );

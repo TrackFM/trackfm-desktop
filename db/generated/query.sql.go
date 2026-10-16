@@ -270,7 +270,7 @@ SELECT
     t.id, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.play_count, t.last_played_at,
     al.title AS album_title,
     al.saved_thumbnail as saved_thumbnail,
-    al.thumbnail_url as thumbail_url,
+    al.thumbnail_url as thumbnail_url,
     CAST(
         COALESCE(
             (
@@ -310,7 +310,7 @@ type GetMostPlayedTracksRow struct {
 	LastPlayedAt   *time.Time `json:"last_played_at"`
 	AlbumTitle     string     `json:"album_title"`
 	SavedThumbnail *string    `json:"saved_thumbnail"`
-	ThumbailUrl    string     `json:"thumbail_url"`
+	ThumbnailUrl   string     `json:"thumbnail_url"`
 	Artists        string     `json:"artists"`
 }
 
@@ -340,7 +340,7 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 			&i.LastPlayedAt,
 			&i.AlbumTitle,
 			&i.SavedThumbnail,
-			&i.ThumbailUrl,
+			&i.ThumbnailUrl,
 			&i.Artists,
 		); err != nil {
 			return nil, err

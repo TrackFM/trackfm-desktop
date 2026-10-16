@@ -197,6 +197,41 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*player.Jel
 	return albums, nil
 }
 
+func (j *JellyfinProvider) GetJellyfinServerRecentAlbums(serverId string) (*player.JellyfinItems, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := client.api.GetConfig().ServerURL(0, map[string]string{})
+	if err != nil {
+		return nil, err
+	}
+
+	albums := &player.JellyfinItems{
+		BaseUrl: baseUrl,
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
+		Recursive(true).
+		SortBy([]jellyfin.ItemSortBy{jellyfin.ITEMSORTBY_DATE_CREATED}).
+		SortOrder([]jellyfin.SortOrder{jellyfin.SORTORDER_DESCENDING}).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
+		Execute()
+
+	if err != nil {
+		return albums, err
+	}
+
+	albums.Items = res.Items
+	return albums, nil
+}
+
 func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
@@ -372,6 +407,33 @@ func (j *JellyfinProvider) GetJellyfinServersMostPlayedTracks() []player.Jellyfi
 
 		wg.Go(func() {
 			albums, err := j.GetJellyfinServerMostPlayedTracks(id)
+			if err != nil {
+				return
+			}
+
+			mu.Lock()
+			allAlbums = append(allAlbums, *albums)
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+
+	return allAlbums
+}
+
+func (j *JellyfinProvider) GetJellyfinServersRecentAlbums() []player.JellyfinItems {
+	var (
+		wg        sync.WaitGroup
+		mu        sync.Mutex
+		allAlbums = make([]player.JellyfinItems, 0, len(j.clients))
+	)
+
+	for key := range j.clients {
+		id, _ := strings.CutPrefix(key, "jellyfin:")
+
+		wg.Go(func() {
+			albums, err := j.GetJellyfinServerRecentAlbums(id)
 			if err != nil {
 				return
 			}

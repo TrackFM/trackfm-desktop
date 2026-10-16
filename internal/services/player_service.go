@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"trackfm/db/generated"
@@ -224,11 +225,23 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 		return nil
 	}
 
+	jellyfinAlbums := p.jellfyin.GetJellyfinServersRecentAlbums()
+
 	albums := make([]playerLib.Album, 0, len(data))
 
 	for _, a := range data {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 	}
+
+	for _, a := range jellyfinAlbums {
+		for _, i := range a.Items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
+		}
+	}
+
+	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
+		return strings.Compare(*b.ReleaseDate, *a.ReleaseDate)
+	})
 
 	return albums
 }
@@ -288,7 +301,6 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 	query := strings.Join(parts, " ")
 
 	fsItems, _ := p.db.SearchItems(p.ctx, query)
-	fmt.Println("searched fs", fsItems)
 
 	for _, i := range fsItems {
 		items = append(items, playerLib.ItemToSearchItem(p.GetUrl(), i))

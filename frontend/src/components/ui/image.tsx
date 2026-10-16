@@ -7,13 +7,23 @@ interface ImageProps extends PropsWithChildren {
   src: string;
   alt: string;
   className?: string;
+  imgClassname?: string;
+  onClick?: () => void;
 }
 
-export default function Image({ src, alt, className, children }: ImageProps) {
+export default function Image({
+  src,
+  alt,
+  className,
+  imgClassname,
+  onClick,
+  children,
+}: ImageProps) {
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
 
   return (
     <div
+      onClick={onClick}
       className={cn(
         "relative rounded-xl overflow-hidden size-full shrink-0",
         className,
@@ -31,6 +41,7 @@ export default function Image({ src, alt, className, children }: ImageProps) {
               "absolute inset-0 size-full object-cover select-none [-webkit-user-drag:none]",
               "transition-opacity duration-200",
               imgLoaded ? "opacity-100" : "opacity-0",
+              imgClassname,
             )}
           />
           {!imgLoaded && (

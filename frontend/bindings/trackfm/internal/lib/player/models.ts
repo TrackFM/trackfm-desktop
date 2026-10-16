@@ -68,7 +68,7 @@ export enum SearchItemType {
 
 export interface Source {
     "type": Provider;
-    "serverId": string;
+    "serverId"?: string | null;
     "url": string;
     "uri"?: string | null;
 }

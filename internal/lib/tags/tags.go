@@ -118,7 +118,7 @@ func (t Tags) Duration() int {
 }
 
 func (t Tags) BitRate() int64 {
-	return int64(t.properties.BitRate)
+	return int64(t.properties.BitRate) * 1000
 }
 
 func (t Tags) BitDepth() int64 {

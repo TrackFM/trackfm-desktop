@@ -12,7 +12,7 @@ const (
 
 type Source struct {
 	Type     Provider `json:"type"`
-	ServerId string   `json:"serverId"`
+	ServerId *string  `json:"serverId,omitempty"`
 	Url      string   `json:"url"`
 	Uri      *string  `json:"uri,omitempty"`
 }

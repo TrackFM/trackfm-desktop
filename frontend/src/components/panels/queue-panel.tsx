@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/shallow";
 import { Virtuoso } from "react-virtuoso";
-import { PlayIcon } from "lucide-react";
+import { ListMusic, PlayIcon } from "lucide-react";
 import React from "react";
 import Image from "../ui/image";
 import { Panel } from "../ui/panel";
@@ -81,7 +81,8 @@ function QueueList({ tracks }: QueueListProps) {
       )}
     </div>
   ) : (
-    <div className="text-sm opacity-70 flex flex-col h-full text-center justify-center">
+    <div className="text-sm opacity-70 flex flex-col h-full text-center justify-center items-center gap-1.5">
+      <ListMusic className="opacity-70"/>
       No Queued Songs
     </div>
   );

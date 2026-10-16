@@ -1,10 +1,8 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { getHours, intervalToDuration } from "date-fns";
-import { GetUrl } from "@services/internal/services/player";
-import { Terser } from "vite";
+import { nb } from "date-fns/locale";
 import type { ClassValue } from "clsx";
-import { usePlayer } from "@/stores/player";
 
 export function cn(...inputs: Array<ClassValue>) {
   return twMerge(clsx(inputs));
@@ -46,6 +44,25 @@ export function shuffleArray<T>(items: Array<T>): Array<T> {
   }
 
   return shuffled;
+}
+
+export function channelsLabel(nbr: number): string {
+  switch (nbr) {
+    case 1:
+      return "Mono";
+    case 2:
+      return "Stereo";
+    case 6:
+      return "5.1";
+    case 8:
+      return "7.1";
+    default:
+      return nbr.toString();
+  }
+}
+
+export function toKbps(bps: number): string {
+  return `${Math.round(bps / 1000)} kbps`;
 }
 
 type Success<T> = {

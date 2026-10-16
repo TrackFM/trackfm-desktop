@@ -1,7 +1,9 @@
-import { ChevronLast, CornerUpRight, Music2, Play } from "lucide-react";
+import { ChevronLast, CornerUpRight, Music2, Pause, Play } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { memo } from "react";
 import { format } from "date-fns";
+import { Provider } from "@services/internal/lib/player";
+import { useShallow } from "zustand/shallow";
 import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
@@ -25,7 +27,13 @@ export const AlbumItem = memo(function AlbumLink({
   infoBelow = true,
   hideFields = new Set(),
 }: AlbumLinkProps) {
-  const current = usePlayer((state) => state.current);
+  const { current, state, pause } = usePlayer(
+    useShallow((state) => ({
+      current: state.current,
+      state: state.state,
+      pause: state.pause,
+    })),
+  );
   const addToQueue = usePlayer((state) => state.addToQueue);
 
   const play = async () =>
@@ -97,10 +105,10 @@ export const AlbumItem = memo(function AlbumLink({
           <Music2 className="opacity-70 size-1/6" />
         </Image>
 
-        {album.id === current?.albumId && (
+        {album.id === current?.albumId && state === "playing" && (
           <Button
             size="icon-lg"
-            className="rounded-full absolute bottom-3 right-3"
+            className="size-12 rounded-md absolute bottom-3 right-3"
           >
             <MusicPlaying />
           </Button>
@@ -128,9 +136,17 @@ export const AlbumItem = memo(function AlbumLink({
           )}
 
           <div className="ml-auto mt-auto">
-            {album.id === current?.albumId ? (
-              <Button size="icon-lg" className="rounded-full">
-                <MusicPlaying />
+            {album.id === current?.albumId && state === "playing" ? (
+              <Button
+                size="icon-lg"
+                className="size-12 rounded-md"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  pause();
+                }}
+              >
+                <Pause fill="white" stroke="white" className="size-6" />
               </Button>
             ) : (
               <div className="flex gap-1 items-center">
@@ -211,7 +227,13 @@ export const TrackItem = memo(function TrackLink({
   infoBelow = true,
   hideFields = new Set(),
 }: TrackItemProps) {
-  const current = usePlayer((state) => state.current);
+  const { current, pause, state } = usePlayer(
+    useShallow((state) => ({
+      current: state.current,
+      pause: state.pause,
+      state: state.state,
+    })),
+  );
   const addToQueue = usePlayer((state) => state.addToQueue);
 
   const play = async () =>
@@ -220,7 +242,6 @@ export const TrackItem = memo(function TrackLink({
     async () =>
       await addToQueue(
         { type: "tracks", tracks: [track] },
-
         "next",
         true,
         "all",
@@ -254,7 +275,9 @@ export const TrackItem = memo(function TrackLink({
       params={{ albumId: track.albumId }}
       search={{
         provider: track.source.type,
-        sourceId: track.source.serverId,
+        ...(track.source.type !== Provider.Files && {
+          sourceId: track.source.serverId,
+        }),
         trackId: track.id,
       }}
     >
@@ -267,10 +290,10 @@ export const TrackItem = memo(function TrackLink({
           <Music2 className="opacity-70 size-1/6" />
         </Image>
 
-        {track.albumId === current?.albumId && (
+        {track.id === current?.id && state === "playing" && (
           <Button
             size="icon-lg"
-            className="rounded-full absolute bottom-3 right-3"
+            className="size-12 rounded-md absolute bottom-3 right-3"
           >
             <MusicPlaying />
           </Button>

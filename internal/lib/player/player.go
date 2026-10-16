@@ -229,13 +229,20 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 		TrackNo:    row.TrackNo,
 
 		PlayCount:  row.PlayCount,
-		Image:      row.ThumbailUrl,
+		Image:      row.ThumbnailUrl,
 		SavedImage: thumbnail,
 
 		Source: Source{
 			Type: Files,
 			Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, row.ID),
 			Uri:  &row.Path,
+		},
+
+		Specs: &TrackSpec{
+			BitRate:    row.Bitrate,
+			SampleRate: row.SampleRate,
+			Channels:   row.Channels,
+			Format:     row.Format,
 		},
 	}
 }
@@ -265,7 +272,7 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 	return Album{
 		Source: Source{
 			Type:     Jellyfin,
-			ServerId: data.GetServerId(),
+			ServerId: data.ServerId.Get(),
 			Uri:      &uri,
 		},
 		Id:          data.GetId(),
@@ -302,7 +309,7 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 	return Album{
 		Source: Source{
 			Type:     Jellyfin,
-			ServerId: data.GetServerId(),
+			ServerId: data.SeriesId.Get(),
 			Uri:      &uri,
 		},
 		Id:          albumId,
@@ -375,7 +382,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		Image:      image,
 		Source: Source{
 			Type:     Jellyfin,
-			ServerId: data.GetServerId(),
+			ServerId: data.ServerId.Get(),
 			Url:      utils.ItemUrl(serverUrl, token, data),
 			Uri:      &uri,
 		},
@@ -432,7 +439,7 @@ func jellyfinItemToSearchItem(baseUrl, token string, data jellyfin.BaseItemDto) 
 	return SearchItem{
 		Source: Source{
 			Type:     Jellyfin,
-			ServerId: data.GetServerId(),
+			ServerId: data.ServerId.Get(),
 			Url:      url,
 			Uri:      &uri,
 		},
