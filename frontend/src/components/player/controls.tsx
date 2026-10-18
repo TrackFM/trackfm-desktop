@@ -9,7 +9,7 @@ import {
 import { useShallow } from "zustand/shallow";
 import { cn } from "cn";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
 import { usePlayer } from "@/stores/player";
@@ -78,10 +78,37 @@ export default function PlayerControls() {
           className="flex-1"
           formatter={(value) => formatTime(value)}
         />
-        <span className="text-xs opacity-70 w-10 text-left">
-          {duration ? formatTime(duration) : "--:--"}
-        </span>
+        <Duration sliderValue={sliderValue} duration={duration} />
       </div>
     </div>
+  );
+}
+
+interface DurationProps {
+  duration?: number;
+  sliderValue: number;
+}
+
+function Duration({ sliderValue, duration }: DurationProps) {
+  // TODO: set this in settings
+  const [remaining, setRemaining] = useState(
+    Boolean(window.localStorage.getItem("duration-display")),
+  );
+
+  const changeMode = () => {
+    setRemaining((prev) => !prev);
+    window.localStorage.setItem("duration-display", remaining.toString());
+  };
+
+  return (
+    <span
+      className="text-xs opacity-70 w-12 text-left hover:cursor-pointer"
+      onClick={changeMode}
+    >
+      {remaining && duration ? "- " : " "}
+      {duration
+        ? formatTime(remaining ? duration - sliderValue : duration)
+        : "--:--"}
+    </span>
   );
 }

@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import { Browser, Events } from "@wailsio/runtime";
 import { GenerateAuthUrl } from "@services/internal/services/authservice";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, CircleUser } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
-import { Skeleton } from "../ui/skeleton";
 import { Button } from "../ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { useSession } from "@/stores/session";
 import { tryCatch } from "@/lib/utils";
 
@@ -33,46 +37,51 @@ export default function UserProfile() {
     return () => unsub();
   }, []);
 
-  return (
-    <div className="border border-input bg-input/30 p-2 flex items-center gap-3 overflow-hidden rounded-lg">
-      {isPending ? (
-        <UserProfileSkeleton />
-      ) : session ? (
-        <>
-          <Avatar size="lg">
-            <AvatarImage src={session.user.image as string} />
-            <AvatarFallback>
-              {session.user.name.charAt(0).toUpperCase()}
+  return session ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button variant="outline" className="rounded-none border-none px-1.5">
+            <Avatar className="size-6">
+              <AvatarImage src={session?.user.image as string} />
+              <AvatarFallback className="text-[12px]">
+                {session?.user.name.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+          </Button>
+        }
+      />
+      <DropdownMenuContent className="w-38" align="end" sideOffset={8}>
+        <div className="flex flex-col items-center justify-center gap-2 py-2 text-center">
+          <Avatar className="size-14 shrink-0">
+            <AvatarImage
+              src={session.user.image as string}
+              alt={`${session.user.name}'s avatar`}
+              className="block h-full w-full object-cover"
+            />
+            <AvatarFallback className="text-xl">
+              {session.user.name[0]?.toUpperCase()}
             </AvatarFallback>
           </Avatar>
-          <div className="min-w-0 flex-1">
-            <h3 className="font-semibold truncate">{session.user.name}</h3>
-            <p className="opacity-70 text-xs truncate">{session.user.email}</p>
+          <div>
+            <p className="text-sm font-medium">{session?.user.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {session.user.email}
+            </p>
+            <Button size="xs" className="mt-2">
+              Edit Account <ArrowUpRight />
+            </Button>
           </div>
-        </>
-      ) : (
-        authUrl && (
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => Browser.OpenURL(authUrl)}
-          >
-            Log In <ArrowUpRight />
-          </Button>
-        )
-      )}
-    </div>
-  );
-}
-
-function UserProfileSkeleton() {
-  return (
-    <>
-      <Skeleton className="rounded-full size-10 shrink-0" />
-      <div className="w-full space-y-1">
-        <Skeleton className="h-4.5 w-20" />
-        <Skeleton className="h-3 w-full" />
-      </div>
-    </>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <Button
+      variant="outline"
+      className="rounded-none border-none"
+      onClick={() => Browser.OpenURL(authUrl as string)}
+    >
+      <CircleUser />
+    </Button>
   );
 }

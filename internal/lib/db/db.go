@@ -2,9 +2,9 @@ package db
 
 import (
 	"database/sql"
-	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 
 	_ "modernc.org/sqlite"
 )
@@ -15,7 +15,7 @@ func Init(dbSchema []byte) *sql.DB {
 		panic(err)
 	}
 
-	dbString := fmt.Sprintf("file:%s/trackfm/trackfm.db", configDir)
+	dbString := filepath.Join(configDir, "trackfm.db")
 	db, err := sql.Open("sqlite", dbString)
 	if err != nil {
 		log.Fatal(err)

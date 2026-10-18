@@ -6,8 +6,6 @@ import type { PropsWithChildren } from "react";
 import { usePanels } from "@/stores/panels";
 import { cn } from "@/lib/utils";
 
-const TRANSITION_DURATION = 200;
-
 interface PanelProps extends PropsWithChildren {
   name: string;
   group?: string;
@@ -18,7 +16,6 @@ interface PanelProps extends PropsWithChildren {
 const PanelSwitchingContext = createContext(false);
 
 export function Panel({ name, side, group, shortcut, children }: PanelProps) {
-  const [removeStyle, setRemoveStyle] = useState(true);
   const switching = useContext(PanelSwitchingContext);
 
   const { panels, registerPanel, unregisterPanel, togglePanel } = usePanels(
@@ -31,22 +28,12 @@ export function Panel({ name, side, group, shortcut, children }: PanelProps) {
   );
 
   const panel = panels[name];
+  const open = panel?.open ?? false;
 
   useEffect(() => {
     registerPanel(name, group);
     return () => unregisterPanel(name);
-  }, [name, group]);
-
-  useEffect(() => {
-    if (panel?.open) {
-      setRemoveStyle(false);
-      return;
-    }
-
-    const duration = switching ? 0 : TRANSITION_DURATION;
-    const timeout = setTimeout(() => setRemoveStyle(true), duration);
-    return () => clearTimeout(timeout);
-  }, [panel, switching]);
+  }, [name, group, registerPanel, unregisterPanel]);
 
   useHotkey(shortcut ?? ",", () => togglePanel(name), {
     enabled: Boolean(shortcut),
@@ -54,14 +41,31 @@ export function Panel({ name, side, group, shortcut, children }: PanelProps) {
 
   return (
     <aside
+      data-panel={name}
+      data-state={open ? "open" : "closed"}
+      aria-hidden={!open}
+      inert={!open}
       className={cn(
-        "h-full flex flex-col overflow-hidden transition-[width] duration-200 pt-3.25",
-        "group-data-[switching=true]/panels:transition-none",
-        panel?.open ? "w-(--panel-width)" : "w-0",
-        (panel?.open || !removeStyle) && [side === "left" ? "pr-2" : "pl-2"],
+        "relative h-full shrink-0",
+        open ? "w-(--panel-width)" : "w-0",
       )}
     >
-      {children}
+      <div
+        className={cn(
+          "absolute inset-y-0 z-20 flex w-(--panel-width) flex-col overflow-hidden bg-background pt-3.25",
+          "transition-[translate,visibility] duration-250",
+          switching && "transition-none",
+          side === "left" ? "left-0 pr-2" : "right-0 pl-2",
+          open
+            ? "visible translate-x-0"
+            : [
+                "invisible pointer-events-none",
+                side === "left" ? "-translate-x-full" : "translate-x-full",
+              ],
+        )}
+      >
+        {children}
+      </div>
     </aside>
   );
 }
@@ -89,7 +93,10 @@ export function PanelGroup({ group, children }: PanelGroupProps) {
 
   return (
     <PanelSwitchingContext.Provider value={switching}>
-      <div className="group/panels flex h-full" data-switching={switching}>
+      <div
+        className="group/panels flex h-full shrink-0"
+        data-switching={switching}
+      >
         {children}
       </div>
     </PanelSwitchingContext.Provider>

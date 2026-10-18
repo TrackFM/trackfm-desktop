@@ -5,7 +5,9 @@ export default function useCanGoForward() {
 
   useEffect(() => {
     const update = () => setCan(window.navigation.canGoForward);
+
     window.navigation.addEventListener("currententrychange", update);
+
     return () =>
       window.navigation.removeEventListener("currententrychange", update);
   }, []);

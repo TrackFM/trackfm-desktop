@@ -17,10 +17,30 @@ func ItemUrl(serverUrl, token string, item jellyfin.BaseItemDto) string {
 }
 
 func JellyfinImageUrl(baseUrl string, item jellyfin.BaseItemDto, width int) string {
-	tag := item.GetAlbumPrimaryImageTag()
-	if tag == "" && item.ImageTags["Primary"] != nil {
-		tag = *item.ImageTags["Primary"]
+	id := item.GetId()
+	tag := ""
+
+	if primary := item.ImageTags["Primary"]; primary != nil {
+		tag = *primary
 	}
 
-	return fmt.Sprintf("%s/Items/%s/Images/Primary?tag=%s&maxWidth=%d&quality=90", baseUrl, item.GetId(), tag, width)
+	if tag == "" {
+		albumID := item.GetAlbumId()
+		albumTag := item.GetAlbumPrimaryImageTag()
+
+		if albumID == "" || albumTag == "" {
+			return ""
+		}
+
+		id = albumID
+		tag = albumTag
+	}
+
+	return fmt.Sprintf(
+		"%s/Items/%s/Images/Primary?tag=%s&maxWidth=%d&quality=90",
+		baseUrl,
+		id,
+		tag,
+		width,
+	)
 }

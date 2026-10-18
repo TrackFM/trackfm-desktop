@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"os"
@@ -167,11 +168,10 @@ func (p *Player) imageHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	w.Header().Set("Cache-Control", "no-store")
 	http.ServeContent(w, r, imagePath, stat.ModTime(), f)
 }
 
-func (p *Player) GetAlbums() []playerLib.Album {
+func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 	fsAlbums, err := p.db.GetAlbums(p.ctx)
 	if err != nil {
 		return nil
@@ -189,6 +189,12 @@ func (p *Player) GetAlbums() []playerLib.Album {
 		for _, i := range a.Items {
 			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
 		}
+	}
+
+	if shuffle {
+		rand.Shuffle(len(albums), func(i, j int) {
+			albums[i], albums[j] = albums[j], albums[i]
+		})
 	}
 
 	return albums

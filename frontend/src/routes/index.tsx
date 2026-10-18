@@ -5,9 +5,12 @@ import {
   GetRecentReleases,
 } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
-import { greeter, shuffleArray } from "@/lib/utils";
+import { greeter } from "@/lib/utils";
 import { useSession } from "@/stores/session";
-import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
+import ItemCarousel, {
+  AlbumItemComponent,
+  ItemCarouselLoading,
+} from "@/components/item-carousel";
 import { AlbumItem, TrackItem } from "@/components/album-item";
 
 export const Route = createFileRoute("/")({
@@ -29,7 +32,7 @@ function PageComponent() {
       </div>
       <div className="space-y-8">
         <AlbumCarousel />
-        <RecentlyPlayedCarousel />
+        <RecentReleasesCaroussel />
         <MostPlayedCarousel />
       </div>
     </div>
@@ -40,22 +43,26 @@ function AlbumCarousel() {
   const {
     data: albums,
     isLoading,
+    refetch,
     error,
   } = useQuery({
-    queryKey: ["albums"],
-    queryFn: GetAlbums,
+    queryKey: ["albums-home"],
+    queryFn: () => GetAlbums(true),
     staleTime: Infinity,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    select: (data) => shuffleArray(data ?? []),
   });
+
+  if (isLoading)
+    return <ItemCarouselLoading title="Explore from your library" />;
 
   if (albums?.length === 0) return null;
 
   return (
     <ItemCarousel
       title="Explore from your library"
+      onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
       data={albums}
@@ -73,15 +80,18 @@ function AlbumCarousel() {
   );
 }
 
-function RecentlyPlayedCarousel() {
+function RecentReleasesCaroussel() {
   const {
     data: albums,
     isLoading,
+    refetch,
     error,
   } = useQuery({
     queryKey: ["recent-albums"],
     queryFn: GetRecentReleases,
   });
+
+  if (isLoading) return <ItemCarouselLoading title="Recent Releases" />;
 
   const items = albums ?? [];
 
@@ -90,6 +100,7 @@ function RecentlyPlayedCarousel() {
   return (
     <ItemCarousel
       title="Recent Releases"
+      onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
       data={items}
@@ -111,11 +122,14 @@ function MostPlayedCarousel() {
   const {
     data: tracks,
     isLoading,
+    refetch,
     error,
   } = useQuery({
     queryKey: ["most-played-tracks"],
     queryFn: GetMostPlayedTracks,
   });
+
+  if (isLoading) return <ItemCarouselLoading title="Most Played Tracks" />;
 
   const items = tracks ?? [];
 
@@ -124,6 +138,7 @@ function MostPlayedCarousel() {
   return (
     <ItemCarousel
       title="Most Played Tracks"
+      onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
       data={items}

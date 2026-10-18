@@ -21,26 +21,29 @@ interface Player {
   playerElement: HTMLAudioElement | null;
   loaded: boolean;
   playerServerUrl?: string;
-  state?: PlaybackState;
 
+  // jellyfin specific
   jellyfin: {
     lastJellyfinProgressReport: Date;
     sessionId: string;
   };
 
+  state?: PlaybackState;
   duration?: number;
   progress?: number;
   volume: number;
   muted?: boolean;
   current?: Track;
   queue: Array<Track>;
+
+  largeCover: boolean;
+
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
   play: (song?: Track) => void;
   pause: () => void;
   next: () => void;
   toggle: () => void;
-  // from albumId & fetch ?
   addToQueue: (
     source: QueueSource,
     pos: "next" | "last",
@@ -51,6 +54,8 @@ interface Player {
   setVolume: (target: number) => void;
   mute: () => void;
   seek: (time: number) => void;
+
+  toggleLargeCover: () => void;
 }
 
 function onloadedmetadatahandler(store: StoreApi<Player>) {
@@ -172,11 +177,20 @@ export const usePlayer = create<Player>((set, get, store) => ({
   volume: 0.5,
   queue: [],
 
+  largeCover: false,
+
   load: async () => {
     const url = await GetUrl();
     const vol = window.localStorage.getItem("player:volume");
 
-    set({ playerServerUrl: url, loaded: true, volume: Number(vol) });
+    // TODO: load large cover from localstorage
+
+    set({
+      playerServerUrl: url,
+      loaded: true,
+      volume: Number(vol),
+      largeCover: Boolean(window.localStorage.getItem("player:largeCover")),
+    });
   },
 
   setPlayerElement: (element) => {
@@ -289,5 +303,14 @@ export const usePlayer = create<Player>((set, get, store) => ({
     if (!playerElement || !current) return;
     playerElement.currentTime = time;
     set({ progress: time });
+  },
+
+  toggleLargeCover: () => {
+    const { largeCover } = get();
+
+    const nextState = !largeCover;
+
+    window.localStorage.setItem("player:largeCover", nextState.toString());
+    set({ largeCover: nextState });
   },
 }));

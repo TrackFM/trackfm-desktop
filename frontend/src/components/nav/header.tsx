@@ -10,7 +10,7 @@ import {
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { Button } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
-import SettingsDialog from "../settings/settings-dialog";
+import UserProfile from "../auth/user-profile";
 import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
 import { usePlayer } from "@/stores/player";
@@ -21,6 +21,7 @@ export default function Header() {
   const router = useRouter();
   const canGoBack = useCanGoBack();
   const canGoForward = useCanGoForward();
+
   const togglePanel = usePanels((state) => state.togglePanel);
   const tasks = useTasks((state) => state.tasks);
   const queue = usePlayer((state) => state.queue);
@@ -58,12 +59,15 @@ export default function Header() {
             <ChevronRight />
           </Button>
         </ButtonGroup>
-        <SettingsDialog />
       </div>
       <div className="inline-flex gap-2">
-        <Button variant="outline" size="icon" className="rounded-full">
-          <Bell />
-        </Button>
+        <ButtonGroup className="rounded-full overflow-hidden border">
+          <Button variant="outline" className="rounded-none border-none">
+            <Bell />
+          </Button>
+
+          <UserProfile />
+        </ButtonGroup>
 
         <ButtonGroup>
           <Button

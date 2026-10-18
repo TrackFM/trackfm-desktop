@@ -1,25 +1,75 @@
-import { Music2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Info, Music2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useShallow } from "zustand/shallow";
 import Image from "../ui/image";
+import { Button } from "../ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
+import { cn } from "@/lib/utils";
 import { usePanels } from "@/stores/panels";
 
 export default function SongInfo() {
-  const song = usePlayer((state) => state.current);
   const togglePanel = usePanels((state) => state.togglePanel);
+  const { song, toggleLargeCover, largeCover } = usePlayer(
+    useShallow((state) => ({
+      song: state.current,
+      toggleLargeCover: state.toggleLargeCover,
+      largeCover: state.largeCover,
+    })),
+  );
 
   return (
-    <div className="flex gap-2.5 items-center">
-      <Image
-        className="size-16 hover:cursor-pointer group/image"
-        imgClassname="group-hover/image:scale-110 transition-transform duration-250"
-        src={song?.savedImage ?? song?.image ?? ""}
-        alt={song?.title ?? "Cover"}
-        onClick={() => togglePanel("song")}
+    <div className="flex gap-2.5 items-center overflow-hidden">
+      <div
+        className={cn(
+          "relative group/image transition-[margin-left] duration-200",
+          largeCover && "-ml-18.5",
+        )}
       >
-        <Music2 className="opacity-70 size-5" />
-      </Image>
-      {song && (
+        <Image
+          className="size-16 relative"
+          src={song?.savedImage ?? song?.image ?? ""}
+          alt={song?.title ?? "Cover"}
+        >
+          <Music2 className="opacity-70 size-5" />
+        </Image>
+        {!largeCover && (
+          <>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="secondary"
+                    size="icon-xs"
+                    className="absolute top-1 right-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                    onClick={toggleLargeCover}
+                  >
+                    <ChevronUp />
+                  </Button>
+                }
+              />
+              <TooltipContent>Expand</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    variant="secondary"
+                    size="icon-xs"
+                    className="absolute top-1 left-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                    onClick={() => togglePanel("song")}
+                  >
+                    <Info />
+                  </Button>
+                }
+              />
+              <TooltipContent>Infos</TooltipContent>
+            </Tooltip>
+          </>
+        )}
+      </div>
+      {song ? (
         <div className="min-w-0 flex-1">
           <Link
             className="hover:underline"
@@ -50,6 +100,8 @@ export default function SongInfo() {
             </p>
           </Link>
         </div>
+      ) : (
+        <h3 className="font-medium">No Song</h3>
       )}
     </div>
   );

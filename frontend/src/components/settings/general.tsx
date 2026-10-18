@@ -50,7 +50,7 @@ export function MetadataSeparatorField() {
   return (
     <Field orientation="horizontal">
       <FieldLabel htmlFor="separator">Metadata Separator</FieldLabel>
-      <Input id="separator" className="w-fit" {...metadataSeparatorField} />
+      <Input id="separator" className="w-25" {...metadataSeparatorField} />
     </Field>
   );
 }

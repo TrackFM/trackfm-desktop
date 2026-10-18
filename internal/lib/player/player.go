@@ -294,11 +294,6 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName()})
 	}
 
-	image := ""
-	if data.GetAlbumPrimaryImageTag() != "" {
-		image = utils.JellyfinImageUrl(serverUrl, data, 500)
-	}
-
 	mbzId := ""
 	if data.ProviderIds["MusicBrainzAlbum"] != nil {
 		mbzId = *data.ProviderIds["MusicBrainzAlbum"]
@@ -318,7 +313,7 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 		Artists:     artists,
 		ReleaseDate: &year,
 		PlayCount:   int64(*data.GetUserData().PlayCount),
-		Image:       image,
+		Image:       utils.JellyfinImageUrl(serverUrl, data, 500),
 	}
 }
 
@@ -331,11 +326,6 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 	mbzId := ""
 	if data.ProviderIds["MusicBrainzTrack"] != nil {
 		mbzId = *data.ProviderIds["MusicBrainzTrack"]
-	}
-
-	image := ""
-	if data.GetAlbumPrimaryImageTag() != "" {
-		image = utils.JellyfinImageUrl(serverUrl, data, 500)
 	}
 
 	var specs *TrackSpec
@@ -379,7 +369,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		Artists:    artists,
 		PlayCount:  int64(*data.GetUserData().PlayCount),
 		Specs:      specs,
-		Image:      image,
+		Image:      utils.JellyfinImageUrl(serverUrl, data, 500),
 		Source: Source{
 			Type:     Jellyfin,
 			ServerId: data.ServerId.Get(),
