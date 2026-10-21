@@ -184,6 +184,8 @@ type ImageData struct {
 }
 
 type AlbumData struct {
+	SrcId string
+
 	Id   string
 	Path string
 	Date string
@@ -211,6 +213,8 @@ type TrackSpec struct {
 }
 
 type AlbumTrack struct {
+	SrcId string
+
 	Id       string
 	Disc     int
 	Number   int

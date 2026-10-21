@@ -14,6 +14,7 @@ func RegisterSettingsEvents() {
 }
 
 type MusicSource struct {
+	Id         string          `json:"id"`
 	Provider   player.Provider `json:"provider"`
 	Name       string          `json:"name"`
 	Url        string          `json:"url,omitempty"`
@@ -142,11 +143,26 @@ func (s *SettingsService) SetSettings(new SettingsData) error {
 	}
 
 	s.settingsData = &new
-
 	s.app.Event.Emit("settings:updated", new)
 	return nil
 }
 
 func (s *SettingsService) ResetSettings() error {
 	return s.SetSettings(*defautlSettings)
+}
+
+func (s *SettingsService) RemoveSource(id string) error {
+	for i, src := range s.settingsData.Sources {
+		// TODO: change to a generic id
+		if src.KeyringKey == id {
+			s.settingsData.Sources = append(s.settingsData.Sources[:i], s.settingsData.Sources[i+1:]...)
+			break
+		}
+	}
+
+	if err := s.SetSettings(*s.settingsData); err != nil {
+		return err
+	}
+
+	return nil
 }

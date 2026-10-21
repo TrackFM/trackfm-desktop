@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS artists (
 
 CREATE TABLE IF NOT EXISTS albums (
     id TEXT PRIMARY KEY,
+    -- TODO add source id to know what to delete ???
     mbzid TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,

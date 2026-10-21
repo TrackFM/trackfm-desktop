@@ -82,6 +82,7 @@ export default function ItemCarousel<TData, TContext>({
         <Virtuoso
           {...props}
           horizontalDirection
+          overscan={{ main: 2, reverse: 2 }}
           scrollerRef={(el) => (scrollerRef.current = el as HTMLElement | null)}
           atTopStateChange={setAtStart}
           atBottomStateChange={setAtEnd}

@@ -183,8 +183,6 @@ export const usePlayer = create<Player>((set, get, store) => ({
     const url = await GetUrl();
     const vol = window.localStorage.getItem("player:volume");
 
-    // TODO: load large cover from localstorage
-
     set({
       playerServerUrl: url,
       loaded: true,

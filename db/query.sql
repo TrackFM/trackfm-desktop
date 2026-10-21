@@ -223,3 +223,5 @@ WHERE
     )
     AND id != sqlc.arg (exclude_album_id)
 ORDER BY released_date DESC;
+
+-- name: RemoveLocalFilesFromSource :exec

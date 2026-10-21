@@ -58,7 +58,7 @@ func NewFilesProviderService(app *application.App, db *generated.Queries, taskSe
 	}
 }
 
-func (f *FilesProvider) AddFolder(id string) error {
+func (f *FilesProvider) AddFolder() error {
 	settings, err := f.settings.GetSettings()
 	if err != nil {
 		return err
@@ -104,7 +104,9 @@ func (f *FilesProvider) AddFolder(id string) error {
 		return errors.New("given path is not a valid folder")
 	}
 
+	srcId := utils.UuidV7()
 	settings.Sources = append(settings.Sources, MusicSource{
+		Id:       srcId,
 		Provider: player.Files,
 		Name:     pathStat.Name(),
 		Url:      path,
@@ -114,7 +116,7 @@ func (f *FilesProvider) AddFolder(id string) error {
 		return err
 	}
 
-	go f.ScanFolder(id, path)
+	go f.ScanFolder(srcId, path)
 
 	return nil
 }
@@ -164,7 +166,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 			Id:    uuid.NewString(),
 			Label: path.Base(p),
 			Fn: func() error {
-				return f.identifyAlbumFolder(p, audioFiles)
+				return f.identifyAlbumFolder(id, p, audioFiles)
 			},
 		}
 		f.task.QueueTask(tasks, task)
@@ -187,7 +189,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 	return err
 }
 
-func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntry) error {
+func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry) error {
 	var tags tagsLib.Tags
 	var err error
 	albumIdTable := map[string]int{}
@@ -200,6 +202,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 	for i, t := range audioFiles {
 		trackPath := filepath.Join(path, t.Name())
 		track := &musicbrainz.AlbumTrack{
+			SrcId:  srcId,
 			Disc:   1,
 			Number: i + 1,
 			Title:  t.Name(),
@@ -223,6 +226,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 
 		if album == nil {
 			album = &musicbrainz.AlbumData{
+				SrcId:       srcId,
 				Path:        path,
 				TracksCount: len(audioFiles),
 				Name:        tags.Album(),
@@ -263,7 +267,7 @@ func (f *FilesProvider) identifyAlbumFolder(path string, audioFiles []fs.DirEntr
 		}
 	}
 
-	// TODO: if val on album tracks fe!tch from these
+	// TODO: if val on album tracks fetch from these
 	// else if not & val on release group fetch from these
 	// else text search from tags
 	// if no result add raw
@@ -437,6 +441,20 @@ func (f *FilesProvider) handlePicture(mbzid string, album *musicbrainz.AlbumData
 	}
 }
 
-func (f *FilesProvider) RevealTrackInExplorer(path string) error {
+func (f *FilesProvider) RevealInExplorer(path string) error {
 	return f.app.Env.OpenFileManager(path, true)
+}
+
+func (f *FilesProvider) RemoveLocalFolder(path string) error {
+	if err := f.settings.RemoveSource(path); err != nil {
+		return err
+	}
+
+	// delete in db saved tracks / albums
+
+	return nil
+}
+
+func (f *FilesProvider) Rescan(id string) error {
+	return nil
 }

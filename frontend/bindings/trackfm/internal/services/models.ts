@@ -29,6 +29,7 @@ export interface MetadataSettings {
 }
 
 export interface MusicSource {
+    "id": string;
     "provider": player$0.Provider;
     "name": string;
     "url"?: string;
@@ -39,6 +40,11 @@ export interface MusicSource {
 export interface PlayerSettings {
     "bind": string;
     "port": string;
+}
+
+export interface ServerStats {
+    "albums": number;
+    "tracks": number;
 }
 
 export interface SettingsData {

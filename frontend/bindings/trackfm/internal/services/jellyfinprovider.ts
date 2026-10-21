@@ -33,6 +33,10 @@ export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePro
     return $Call.ByID(203423609, serverId);
 }
 
+export function GetJellyfinServerStats(serverId: string): $CancellablePromise<$models.ServerStats | null> {
+    return $Call.ByID(2090282545, serverId);
+}
+
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
 }
@@ -47,6 +51,13 @@ export function GetJellyfinServersMostPlayedTracks(): $CancellablePromise<player
 
 export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
     return $Call.ByID(3576779156);
+}
+
+/**
+ * TODO: maybe do not use serverid / use an id for each sources will be simplier ?
+ */
+export function RemoveJellyfinServer(serverId: string): $CancellablePromise<void> {
+    return $Call.ByID(3919162390, serverId);
 }
 
 export function ReportPlaybackProgress(data: $models.JellyfinPlaybackData): $CancellablePromise<void> {

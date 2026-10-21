@@ -1,3 +1,4 @@
+import { stat } from "node:fs";
 import { ChevronLast, CornerUpRight, Music2, Pause, Play } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { memo } from "react";
@@ -86,6 +87,8 @@ export const AlbumItem = memo(function AlbumLink({
     1000,
   );
 
+  const isCurrent = album.id === current?.albumId;
+
   return (
     <Link
       to="/albums/$albumId"
@@ -105,10 +108,10 @@ export const AlbumItem = memo(function AlbumLink({
           <Music2 className="opacity-70 size-1/6" />
         </Image>
 
-        {album.id === current?.albumId && state === "playing" && (
+        {isCurrent && state === "playing" && (
           <Button
             size="icon-lg"
-            className="size-12 rounded-md absolute bottom-3 right-3"
+            className="size-12 rounded-full absolute bottom-4.5 right-3"
           >
             <MusicPlaying />
           </Button>
@@ -134,21 +137,20 @@ export const AlbumItem = memo(function AlbumLink({
               )}
             </div>
           )}
-
-          <div className="ml-auto mt-auto">
-            {album.id === current?.albumId && state === "playing" ? (
-              <Button
-                size="icon-lg"
-                className="size-12 rounded-md"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  pause();
-                }}
-              >
-                <Pause fill="white" stroke="white" className="size-6" />
-              </Button>
-            ) : (
+          {isCurrent && state === "playing" ? (
+            <Button
+              size="icon-lg"
+              className="size-12 rounded-full absolute bottom-4.5 right-3"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                pause();
+              }}
+            >
+              <Pause fill="white" stroke="white" className="size-6" />
+            </Button>
+          ) : (
+            <div className="ml-auto mt-auto">
               <div className="flex gap-1 items-center">
                 <div className="flex flex-col gap-1 justify-center">
                   <Button
@@ -191,8 +193,8 @@ export const AlbumItem = memo(function AlbumLink({
                   <Play fill="white" stroke="white" className="size-6" />
                 </Button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
       {infoBelow && (
@@ -265,6 +267,8 @@ export const TrackItem = memo(function TrackLink({
     1000,
   );
 
+  const isCurrent = track.id === current?.id;
+
   return (
     <Link
       to="/albums/$albumId"
@@ -290,10 +294,10 @@ export const TrackItem = memo(function TrackLink({
           <Music2 className="opacity-70 size-1/6" />
         </Image>
 
-        {track.id === current?.id && state === "playing" && (
+        {isCurrent && state === "playing" && (
           <Button
             size="icon-lg"
-            className="size-12 rounded-md absolute bottom-3 right-3"
+            className="size-12 rounded-full absolute bottom-4.5 right-3"
           >
             <MusicPlaying />
           </Button>
@@ -315,12 +319,20 @@ export const TrackItem = memo(function TrackLink({
             </div>
           )}
 
-          <div className="ml-auto mt-auto">
-            {track.id === current?.albumId ? (
-              <Button size="icon-lg" className="rounded-full">
-                <MusicPlaying />
-              </Button>
-            ) : (
+          {isCurrent && state === "playing" ? (
+            <Button
+              size="icon-lg"
+              className="size-12 rounded-full absolute bottom-4.5 right-3"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                pause();
+              }}
+            >
+              <Pause fill="white" stroke="white" className="size-6" />
+            </Button>
+          ) : (
+            <div className="ml-auto mt-auto">
               <div className="flex gap-1 items-center">
                 <div className="flex flex-col gap-1 justify-center">
                   <Button
@@ -363,8 +375,8 @@ export const TrackItem = memo(function TrackLink({
                   <Play fill="white" stroke="white" className="size-6" />
                 </Button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
       {infoBelow && (

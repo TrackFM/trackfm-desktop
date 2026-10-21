@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { useShallow } from "zustand/shallow";
-import { RevealTrackInExplorer } from "@services/internal/services/filesprovider";
+import { RevealInExplorer } from "@services/internal/services/filesprovider";
 import {
   ChevronLast,
   CornerUpRight,
@@ -307,7 +307,7 @@ interface SongContextMenuProps {
 
 function SongContextMenu({ trigger, track }: SongContextMenuProps) {
   const reavealInExplorer = async () =>
-    await RevealTrackInExplorer(track.source.uri as string);
+    await RevealInExplorer(track.source.uri as string);
 
   return (
     <ContextMenu>

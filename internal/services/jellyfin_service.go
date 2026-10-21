@@ -128,6 +128,7 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 	}
 
 	settings.Sources = append(settings.Sources, MusicSource{
+		Id:         auth.GetServerId(),
 		Provider:   player.Jellyfin,
 		Name:       name,
 		Url:        url,
@@ -148,6 +149,33 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 	return nil
 }
 
+// TODO: maybe do not use serverid / use an id for each sources will be simplier ?
+func (j *JellyfinProvider) RemoveJellyfinServer(serverId string) error {
+	key := fmt.Sprintf("jellyfin:%s", serverId)
+
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return err
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	if _, err = client.api.SessionAPI.ReportSessionEnded(ctx).Execute(); err != nil {
+		return err
+	}
+
+	if err = j.secrets.DeleteSecret(key); err != nil {
+		return err
+	}
+
+	if err := j.settings.RemoveSource(key); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
 	client, err := j.getClient(serverId)
 	if err != nil {
@@ -162,6 +190,31 @@ func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
 	}
 
 	return true
+}
+
+type ServerStats struct {
+	Albums int `json:"albums"`
+	Tracks int `json:"tracks"`
+}
+
+func (j *JellyfinProvider) GetJellyfinServerStats(serverId string) (*ServerStats, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	counts, _, err := client.api.LibraryAPI.GetItemCounts(ctx).Execute()
+	if err != nil {
+		return nil, err
+	}
+
+	return &ServerStats{
+		Albums: int(counts.GetAlbumCount()),
+		Tracks: int(counts.GetSongCount()),
+	}, nil
 }
 
 func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*player.JellyfinItems, error) {

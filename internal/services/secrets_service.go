@@ -47,3 +47,18 @@ func (s *SecretsService) DeleteSecret(key string) error {
 	return nil
 
 }
+
+func (s *SecretsService) GetAndDeleteSecret(key string) (string, error) {
+	value, err := s.GetSecret(key)
+	if err != nil {
+		return "", err
+	}
+
+	err = s.DeleteSecret(key)
+	if err != nil {
+		return value, err
+	}
+
+	return value, nil
+
+}

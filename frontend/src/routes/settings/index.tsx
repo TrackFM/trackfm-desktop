@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ResetSettings } from "@services/internal/services/settingsservice";
+import { DatabaseX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -15,6 +16,8 @@ import {
   PlayerServerPortField,
 } from "@/components/settings/advanced";
 import { useSettings } from "@/stores/settings";
+import SourceCard from "@/components/settings/sources/source-card";
+import AddSource from "@/components/settings/sources/add-source";
 
 export const Route = createFileRoute("/settings/")({
   component: RouteComponent,
@@ -28,7 +31,7 @@ function RouteComponent() {
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 gap-4">
+    <div className="flex flex-col flex-1 min-h-0 gap-4 mt-8">
       <div className="flex shrink-0 justify-between items-center pr-6">
         <h1 className="text-4xl font-semibold">Settings</h1>
         <Button variant="destructive" onClick={resetSettings}>
@@ -40,7 +43,10 @@ function RouteComponent() {
         defaultValue="general"
         className="flex-1 min-h-0 flex flex-col gap-4"
       >
-        <TabsList variant="primary" className="shrink-0 gap-1">
+        <TabsList
+          variant="primary"
+          className="shrink-0 gap-1 group-data-horizontal/tabs:h-9"
+        >
           <TabsTrigger value="general">General</TabsTrigger>
           <TabsTrigger value="playback">Playback</TabsTrigger>
           <TabsTrigger value="sources">Sources</TabsTrigger>
@@ -83,20 +89,28 @@ function GeneralSettings() {
 }
 
 function SourcesSettings() {
-  const sources = useSettings((state) => state.settings.sources);
+  const sources = useSettings((state) => state.settings.sources) ?? [];
 
   return (
     <ScrollArea className="flex-1 min-h-0">
-      <div className="pr-3 pb-3 space-y-5">
-        <h3 className="text-xl font-semibold mb-2.5">Sources</h3>
-        <div className="space-y-2">
-          {sources?.map((s) => (
-            <div>
-              <h3>{s.name}</h3>
-              <h3>{s.provider}</h3>
-            </div>
-          ))}
+      <div className="pr-3 pb-3 h-full flex flex-col gap-4">
+        <div className="flex justify-between items-center">
+          <h3 className="text-xl font-semibold mb-2.5">Sources</h3>
+          <AddSource />
         </div>
+
+        {sources?.length > 0 ? (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
+            {sources.map((s, i) => (
+              <SourceCard key={i} source={s} />
+            ))}
+          </div>
+        ) : (
+          <div className="h-full flex flex-col gap-3 items-center justify-center opacity-70">
+            <DatabaseX />
+            <p>No sources configured</p>
+          </div>
+        )}
       </div>
     </ScrollArea>
   );

@@ -14,6 +14,7 @@ import (
 	"log"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 	wailsEvents "github.com/wailsapp/wails/v3/pkg/events"
 )
 
@@ -106,7 +107,7 @@ func main() {
 		trackfmApp.appProtocolHandler(e)
 	})
 
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
+	window := app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title: "TrackFM",
 		// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
 		Width:  1000,
@@ -118,9 +119,17 @@ func main() {
 		},
 		BackgroundColour: application.NewRGB(23, 23, 23),
 		URL:              "/",
+		EnableFileDrop:   true,
 	})
 
-	fmt.Println("version", trackfmApp.core.Updater.CurrentVersion())
+	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
+		files := event.Context().DroppedFiles()
+		// details := event.Context().DropTargetDetails()
+
+		for _, file := range files {
+			fmt.Println("Dropped:", file)
+		}
+	})
 
 	systray := app.SystemTray.New()
 	systray.SetIcon(icon)

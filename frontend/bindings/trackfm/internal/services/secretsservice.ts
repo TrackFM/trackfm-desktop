@@ -9,6 +9,10 @@ export function DeleteSecret(key: string): $CancellablePromise<void> {
     return $Call.ByID(3351158683, key);
 }
 
+export function GetAndDeleteSecret(key: string): $CancellablePromise<string> {
+    return $Call.ByID(1182177058, key);
+}
+
 export function GetSecret(key: string): $CancellablePromise<string> {
     return $Call.ByID(56006944, key);
 }

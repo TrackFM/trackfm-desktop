@@ -13,6 +13,10 @@ export function GetSettings(): $CancellablePromise<$models.SettingsData | null> 
     return $Call.ByID(4042235485);
 }
 
+export function RemoveSource(id: string): $CancellablePromise<void> {
+    return $Call.ByID(3182328993, id);
+}
+
 export function ResetSettings(): $CancellablePromise<void> {
     return $Call.ByID(1990132766);
 }

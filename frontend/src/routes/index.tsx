@@ -49,15 +49,14 @@ function AlbumCarousel() {
     queryKey: ["albums-home"],
     queryFn: () => GetAlbums(true),
     staleTime: Infinity,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
   });
 
   if (isLoading)
     return <ItemCarouselLoading title="Explore from your library" />;
 
-  if (albums?.length === 0) return null;
+  const items = albums ?? [];
+
+  if (items.length === 0) return null;
 
   return (
     <ItemCarousel
@@ -65,7 +64,7 @@ function AlbumCarousel() {
       onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
-      data={albums}
+      data={items}
       totalCount={albums?.length}
       computeItemKey={(_, album) => album.id}
       defaultItemHeight={204}
