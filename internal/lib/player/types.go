@@ -84,6 +84,11 @@ type SearchItem struct {
 	AlbumID     *string `json:"album_id,omitempty"`
 }
 
+type SourceStats struct {
+	Albums int `json:"albums"`
+	Tracks int `json:"tracks"`
+}
+
 type JellyfinItems struct {
 	BaseUrl string
 	Items   []jellyfin.BaseItemDto

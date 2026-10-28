@@ -95,7 +95,10 @@ function SourcesSettings() {
     <ScrollArea className="flex-1 min-h-0">
       <div className="pr-3 pb-3 h-full flex flex-col gap-4">
         <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold mb-2.5">Sources</h3>
+          <div className="flex flex-col gap-2">
+            <h3 className="text-xl font-semibold">Sources</h3>
+            <p className="opacity-70 text-sm">Manage where your music lives</p>
+          </div>
           <AddSource />
         </div>
 

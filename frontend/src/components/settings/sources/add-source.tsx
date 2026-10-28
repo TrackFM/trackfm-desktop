@@ -75,11 +75,11 @@ export default function AddSource() {
 }
 
 function LocalTab() {
-  const taskIdRef = useRef(self.crypto.randomUUID());
-  const taskId = taskIdRef.current;
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleLocalFolderSelect = async () => {
-    const { error } = await tryCatch(AddFolder(taskId));
+    // TODO: method to select folder then pass it as path in the args to add it
+    const { error } = await tryCatch(AddFolder());
 
     if (error) {
       toast.add({
@@ -97,8 +97,7 @@ function LocalTab() {
 
   return (
     <div
-      onClick={handleLocalFolderSelect}
-      data-file-drop-target
+      onClick={() => inputRef.current?.click()}
       className="h-42 flex flex-col justify-center items-center gap-2 border border-dashed rounded-lg mt-2 hover:cursor-pointer hover:opacity-70 transition-opacity duration-200"
     >
       <FolderPlus strokeWidth={1.5} />

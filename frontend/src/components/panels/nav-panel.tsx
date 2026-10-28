@@ -6,6 +6,7 @@ import {
   Home,
   Info,
   Music2,
+  SixteenthNotes,
   UsersRound,
 } from "lucide-react";
 import { useShallow } from "zustand/shallow";
@@ -76,7 +77,7 @@ export default function NavPanel() {
                   className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
                   render={<Link to="/songs" />}
                 >
-                  <GalleryVerticalEnd />
+                  <SixteenthNotes />
                   Songs
                 </Button>
               </div>

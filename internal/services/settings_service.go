@@ -153,8 +153,7 @@ func (s *SettingsService) ResetSettings() error {
 
 func (s *SettingsService) RemoveSource(id string) error {
 	for i, src := range s.settingsData.Sources {
-		// TODO: change to a generic id
-		if src.KeyringKey == id {
+		if src.Id == id {
 			s.settingsData.Sources = append(s.settingsData.Sources[:i], s.settingsData.Sources[i+1:]...)
 			break
 		}

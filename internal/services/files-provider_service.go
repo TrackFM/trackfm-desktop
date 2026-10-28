@@ -235,10 +235,10 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 
 			if tags.AlbumArtists() != "" {
 				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtists(), separator) {
-					album.Artists = append(album.Artists, &musicbrainz.Artist{Name: a})
+					album.Artists = append(album.Artists, &musicbrainz.Artist{SrcId: srcId, Name: a})
 				}
 			} else if tags.Artist() != "" {
-				album.Artists = []*musicbrainz.Artist{{Name: tags.Artist()}}
+				album.Artists = []*musicbrainz.Artist{{SrcId: srcId, Name: tags.Artist()}}
 			}
 
 			if year := tags.ReleaseDate(); year != "" {
@@ -257,7 +257,7 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 		}
 
 		for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
-			track.Artists = append(track.Artists, &musicbrainz.Artist{Name: a})
+			track.Artists = append(track.Artists, &musicbrainz.Artist{SrcId: srcId, Name: a})
 		}
 
 		rawTracks = append(rawTracks, track)
@@ -289,16 +289,16 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 		albumData, err := musicbrainz.GetAlbumData(albumId)
 
 		if err == nil {
-			for _, t := range albumData.Tracks {
-				track := t
+			for _, track := range rawTracks {
+				track.SrcId = srcId
 
-				for _, rt := range rawTracks {
-					if rt.Disc == t.Disc && rt.Number == t.Number {
-						track.Path = rt.Path
-						track.Specs = rt.Specs
-
-						if t.Title != rt.Title {
-							track.Title = rt.Title
+				for _, t := range albumData.Tracks {
+					if track.Disc == t.Disc && track.Number == t.Number {
+						track.Id = t.Id
+						track.Duration = t.Duration
+						track.Artists = t.Artists
+						for _, artist := range track.Artists {
+							artist.SrcId = srcId
 						}
 
 						break
@@ -312,6 +312,9 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 
 			album.Id = albumId
 			album.Artists = albumData.Artists
+			for _, artist := range album.Artists {
+				artist.SrcId = srcId
+			}
 			album.Date = albumData.Date
 
 			if album.Name == "" {
@@ -339,19 +342,16 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 		albumData, err := musicbrainz.GetAlbumData(searchedAlbumId)
 
 		if err == nil {
-			for _, t := range albumData.Tracks {
-				track := t
-				// for _, rt := range rawTracks {
-				// 	fmt.Println(utils.NormalizeTrackName(t.Title), utils.NormalizeTrackName(rt.Title))
-				// }
+			for _, track := range rawTracks {
+				track.SrcId = srcId
 
-				for _, rt := range rawTracks {
-					if rt.Disc == t.Disc && rt.Number == t.Number {
-						track.Path = rt.Path
-						track.Specs = rt.Specs
-
-						if t.Title != rt.Title {
-							track.Title = rt.Title
+				for _, t := range albumData.Tracks {
+					if track.Disc == t.Disc && track.Number == t.Number {
+						track.Id = t.Id
+						track.Duration = t.Duration
+						track.Artists = t.Artists
+						for _, artist := range track.Artists {
+							artist.SrcId = srcId
 						}
 
 						break
@@ -365,6 +365,9 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 
 			album.Id = searchedAlbumId
 			album.Artists = albumData.Artists
+			for _, artist := range album.Artists {
+				artist.SrcId = srcId
+			}
 			album.Date = albumData.Date
 
 			if album.Name == "" {
@@ -445,16 +448,27 @@ func (f *FilesProvider) RevealInExplorer(path string) error {
 	return f.app.Env.OpenFileManager(path, true)
 }
 
-func (f *FilesProvider) RemoveLocalFolder(path string) error {
-	if err := f.settings.RemoveSource(path); err != nil {
-		return err
-	}
-
-	// delete in db saved tracks / albums
-
+func (f *FilesProvider) Rescan(id string) error {
 	return nil
 }
 
-func (f *FilesProvider) Rescan(id string) error {
+func (f *FilesProvider) RemoveLocalFolder(srcId string) error {
+
+	if err := f.settings.RemoveSource(srcId); err != nil {
+		return err
+	}
+
+	if err := f.db.RemoveTracksFromSource(f.ctx, srcId); err != nil {
+		return err
+	}
+
+	if err := f.db.RemoveAlbumsFromSource(f.ctx, srcId); err != nil {
+		return err
+	}
+
+	if err := f.db.RemoveArtistsFromSource(f.ctx, srcId); err != nil {
+		return err
+	}
+
 	return nil
 }

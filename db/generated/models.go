@@ -10,6 +10,7 @@ import (
 
 type Album struct {
 	ID             string  `json:"id"`
+	Srcid          string  `json:"srcid"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -27,6 +28,7 @@ type AlbumArtist struct {
 
 type AlbumWithArtist struct {
 	ID             string  `json:"id"`
+	Srcid          string  `json:"srcid"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -41,6 +43,7 @@ type AlbumWithArtist struct {
 
 type Artist struct {
 	ID       string  `json:"id"`
+	Srcid    string  `json:"srcid"`
 	Mbzid    *string `json:"mbzid"`
 	Name     string  `json:"name"`
 	ImageUrl string  `json:"image_url"`
@@ -56,6 +59,7 @@ type SearchIndex struct {
 
 type Track struct {
 	ID           string     `json:"id"`
+	Srcid        string     `json:"srcid"`
 	Mbzid        *string    `json:"mbzid"`
 	Path         string     `json:"path"`
 	Title        string     `json:"title"`

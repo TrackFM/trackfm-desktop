@@ -29,6 +29,10 @@ export function GetRecentReleases(): $CancellablePromise<player$0.Album[] | null
     return $Call.ByID(3793560792);
 }
 
+export function GetSourceStats(id: string, provider: player$0.Provider): $CancellablePromise<player$0.SourceStats | null> {
+    return $Call.ByID(778267447, id, provider);
+}
+
 export function GetUrl(): $CancellablePromise<string> {
     return $Call.ByID(1898399474);
 }

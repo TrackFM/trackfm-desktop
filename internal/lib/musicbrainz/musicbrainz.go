@@ -200,8 +200,9 @@ type AlbumData struct {
 }
 
 type Artist struct {
-	Id   string
-	Name string
+	Id    string
+	SrcId string
+	Name  string
 }
 
 type TrackSpec struct {

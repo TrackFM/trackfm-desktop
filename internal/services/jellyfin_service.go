@@ -192,12 +192,7 @@ func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
 	return true
 }
 
-type ServerStats struct {
-	Albums int `json:"albums"`
-	Tracks int `json:"tracks"`
-}
-
-func (j *JellyfinProvider) GetJellyfinServerStats(serverId string) (*ServerStats, error) {
+func (j *JellyfinProvider) getJellyfinServerStats(serverId string) (*player.SourceStats, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -211,7 +206,7 @@ func (j *JellyfinProvider) GetJellyfinServerStats(serverId string) (*ServerStats
 		return nil, err
 	}
 
-	return &ServerStats{
+	return &player.SourceStats{
 		Albums: int(counts.GetAlbumCount()),
 		Tracks: int(counts.GetSongCount()),
 	}, nil

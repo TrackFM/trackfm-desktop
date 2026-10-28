@@ -42,11 +42,6 @@ export interface PlayerSettings {
     "port": string;
 }
 
-export interface ServerStats {
-    "albums": number;
-    "tracks": number;
-}
-
 export interface SettingsData {
     "primaryColor": string;
     "metadata": MetadataSettings;

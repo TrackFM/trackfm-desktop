@@ -33,10 +33,6 @@ export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePro
     return $Call.ByID(203423609, serverId);
 }
 
-export function GetJellyfinServerStats(serverId: string): $CancellablePromise<$models.ServerStats | null> {
-    return $Call.ByID(2090282545, serverId);
-}
-
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
 }

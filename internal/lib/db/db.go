@@ -15,7 +15,7 @@ func Init(dbSchema []byte) *sql.DB {
 		panic(err)
 	}
 
-	dbString := filepath.Join(configDir, "trackfm.db")
+	dbString := filepath.Join(configDir, "trackfm", "trackfm.db")
 	db, err := sql.Open("sqlite", dbString)
 	if err != nil {
 		log.Fatal(err)

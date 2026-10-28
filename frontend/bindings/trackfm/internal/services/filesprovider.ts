@@ -9,8 +9,8 @@ export function AddFolder(): $CancellablePromise<void> {
     return $Call.ByID(2624940725);
 }
 
-export function RemoveLocalFolder(path: string): $CancellablePromise<void> {
-    return $Call.ByID(256811985, path);
+export function RemoveLocalFolder(srcId: string): $CancellablePromise<void> {
+    return $Call.ByID(256811985, srcId);
 }
 
 export function Rescan(id: string): $CancellablePromise<void> {

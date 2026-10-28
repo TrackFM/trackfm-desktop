@@ -46,7 +46,7 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 
 const getAlbumById = `-- name: GetAlbumById :one
 SELECT
-    a.id, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date,
+    a.id, a.srcid, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date,
     CAST(
         COALESCE(
             (
@@ -77,7 +77,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
+                            'id', t.id, 'srcId', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -107,6 +107,7 @@ WHERE
 
 type GetAlbumByIdRow struct {
 	ID             string  `json:"id"`
+	Srcid          string  `json:"srcid"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -125,6 +126,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 	var i GetAlbumByIdRow
 	err := row.Scan(
 		&i.ID,
+		&i.Srcid,
 		&i.Mbzid,
 		&i.Path,
 		&i.Title,
@@ -141,7 +143,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists FROM album_with_artists ORDER BY released_date DESC
+SELECT id, srcid, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists FROM album_with_artists ORDER BY released_date DESC
 `
 
 func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
@@ -155,6 +157,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 		var i AlbumWithArtist
 		if err := rows.Scan(
 			&i.ID,
+			&i.Srcid,
 			&i.Mbzid,
 			&i.Path,
 			&i.Title,
@@ -180,7 +183,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 }
 
 const getAlbumsFromArtist = `-- name: GetAlbumsFromArtist :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
+SELECT id, srcid, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     id IN (
@@ -209,6 +212,7 @@ func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArti
 		var i AlbumWithArtist
 		if err := rows.Scan(
 			&i.ID,
+			&i.Srcid,
 			&i.Mbzid,
 			&i.Path,
 			&i.Title,
@@ -234,7 +238,7 @@ func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArti
 }
 
 const getArtists = `-- name: GetArtists :many
-SELECT id, mbzid, name, image_url FROM artists ORDER BY name
+SELECT id, srcid, mbzid, name, image_url FROM artists ORDER BY name
 `
 
 func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
@@ -248,6 +252,7 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 		var i Artist
 		if err := rows.Scan(
 			&i.ID,
+			&i.Srcid,
 			&i.Mbzid,
 			&i.Name,
 			&i.ImageUrl,
@@ -267,7 +272,7 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 
 const getMostPlayedTracks = `-- name: GetMostPlayedTracks :many
 SELECT
-    t.id, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.play_count, t.last_played_at,
+    t.id, t.srcid, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.play_count, t.last_played_at,
     al.title AS album_title,
     al.saved_thumbnail as saved_thumbnail,
     al.thumbnail_url as thumbnail_url,
@@ -295,6 +300,7 @@ LIMIT 50
 
 type GetMostPlayedTracksRow struct {
 	ID             string     `json:"id"`
+	Srcid          string     `json:"srcid"`
 	Mbzid          *string    `json:"mbzid"`
 	Path           string     `json:"path"`
 	Title          string     `json:"title"`
@@ -325,6 +331,7 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 		var i GetMostPlayedTracksRow
 		if err := rows.Scan(
 			&i.ID,
+			&i.Srcid,
 			&i.Mbzid,
 			&i.Path,
 			&i.Title,
@@ -357,7 +364,7 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 }
 
 const getNewReleases = `-- name: GetNewReleases :many
-SELECT id, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
+SELECT id, srcid, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     released_date IS NOT NULL
@@ -376,6 +383,7 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 		var i AlbumWithArtist
 		if err := rows.Scan(
 			&i.ID,
+			&i.Srcid,
 			&i.Mbzid,
 			&i.Path,
 			&i.Title,
@@ -400,8 +408,30 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 	return items, nil
 }
 
+const getSourceAlbumsCount = `-- name: GetSourceAlbumsCount :one
+SELECT COUNT(*) FROM albums WHERE srcId = ?
+`
+
+func (q *Queries) GetSourceAlbumsCount(ctx context.Context, srcid string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getSourceAlbumsCount, srcid)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const getSourceTracksCount = `-- name: GetSourceTracksCount :one
+SELECT COUNT(*) FROM tracks WHERE srcId = ?
+`
+
+func (q *Queries) GetSourceTracksCount(ctx context.Context, srcid string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getSourceTracksCount, srcid)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getTrackById = `-- name: GetTrackById :one
-SELECT id, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, play_count, last_played_at FROM tracks WHERE id = ?
+SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, play_count, last_played_at FROM tracks WHERE id = ?
 `
 
 func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
@@ -409,6 +439,7 @@ func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 	var i Track
 	err := row.Scan(
 		&i.ID,
+		&i.Srcid,
 		&i.Mbzid,
 		&i.Path,
 		&i.Title,
@@ -424,6 +455,33 @@ func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 		&i.LastPlayedAt,
 	)
 	return i, err
+}
+
+const removeAlbumsFromSource = `-- name: RemoveAlbumsFromSource :exec
+DELETE FROM albums WHERE srcId = ?
+`
+
+func (q *Queries) RemoveAlbumsFromSource(ctx context.Context, srcid string) error {
+	_, err := q.db.ExecContext(ctx, removeAlbumsFromSource, srcid)
+	return err
+}
+
+const removeArtistsFromSource = `-- name: RemoveArtistsFromSource :exec
+DELETE FROM artists WHERE srcId = ?
+`
+
+func (q *Queries) RemoveArtistsFromSource(ctx context.Context, srcid string) error {
+	_, err := q.db.ExecContext(ctx, removeArtistsFromSource, srcid)
+	return err
+}
+
+const removeTracksFromSource = `-- name: RemoveTracksFromSource :exec
+DELETE FROM tracks WHERE srcId = ?
+`
+
+func (q *Queries) RemoveTracksFromSource(ctx context.Context, srcid string) error {
+	_, err := q.db.ExecContext(ctx, removeTracksFromSource, srcid)
+	return err
 }
 
 const searchItems = `-- name: SearchItems :many
@@ -494,6 +552,7 @@ const upsertAlbum = `-- name: UpsertAlbum :one
 INSERT INTO
     albums (
         id,
+        srcId,
         mbzid,
         path,
         title,
@@ -503,10 +562,11 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (path) DO
 UPDATE
 SET
+    srcId = excluded.srcId,
     mbzid = excluded.mbzid,
     title = excluded.title,
     thumbnail_url = excluded.thumbnail_url,
@@ -518,6 +578,7 @@ SET
 
 type UpsertAlbumParams struct {
 	ID             string  `json:"id"`
+	Srcid          string  `json:"srcid"`
 	Mbzid          *string `json:"mbzid"`
 	Path           string  `json:"path"`
 	Title          string  `json:"title"`
@@ -531,6 +592,7 @@ type UpsertAlbumParams struct {
 func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (string, error) {
 	row := q.db.QueryRowContext(ctx, upsertAlbum,
 		arg.ID,
+		arg.Srcid,
 		arg.Mbzid,
 		arg.Path,
 		arg.Title,
@@ -547,23 +609,30 @@ func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (strin
 
 const upsertArtist = `-- name: UpsertArtist :one
 INSERT INTO
-    artists (id, mbzid, name)
-VALUES (?, ?, ?)
+    artists (id, srcId, mbzid, name)
+VALUES (?, ?, ?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
+    srcId = excluded.srcId,
     mbzid = excluded.mbzid,
     name = excluded.name RETURNING id
 `
 
 type UpsertArtistParams struct {
 	ID    string  `json:"id"`
+	Srcid string  `json:"srcid"`
 	Mbzid *string `json:"mbzid"`
 	Name  string  `json:"name"`
 }
 
 func (q *Queries) UpsertArtist(ctx context.Context, arg UpsertArtistParams) (string, error) {
-	row := q.db.QueryRowContext(ctx, upsertArtist, arg.ID, arg.Mbzid, arg.Name)
+	row := q.db.QueryRowContext(ctx, upsertArtist,
+		arg.ID,
+		arg.Srcid,
+		arg.Mbzid,
+		arg.Name,
+	)
 	var id string
 	err := row.Scan(&id)
 	return id, err
@@ -573,6 +642,7 @@ const upsertTrack = `-- name: UpsertTrack :one
 INSERT INTO
     tracks (
         id,
+        srcId,
         mbzid,
         path,
         title,
@@ -597,11 +667,13 @@ VALUES (
         ?,
         ?,
         ?,
+        ?,
         ?
     )
 ON CONFLICT (path) DO
 UPDATE
 SET
+    srcId = excluded.srcId,
     mbzid = excluded.mbzid,
     title = excluded.title,
     album_id = excluded.album_id,
@@ -616,6 +688,7 @@ SET
 
 type UpsertTrackParams struct {
 	ID         string  `json:"id"`
+	Srcid      string  `json:"srcid"`
 	Mbzid      *string `json:"mbzid"`
 	Path       string  `json:"path"`
 	Title      string  `json:"title"`
@@ -632,6 +705,7 @@ type UpsertTrackParams struct {
 func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (string, error) {
 	row := q.db.QueryRowContext(ctx, upsertTrack,
 		arg.ID,
+		arg.Srcid,
 		arg.Mbzid,
 		arg.Path,
 		arg.Title,

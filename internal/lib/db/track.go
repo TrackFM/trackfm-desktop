@@ -16,6 +16,7 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, da
 
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
 			ID:         utils.UuidV7(),
+			Srcid:      t.SrcId,
 			Mbzid:      &t.Id,
 			Path:       t.Path,
 			AlbumID:    albumId,

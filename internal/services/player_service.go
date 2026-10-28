@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"trackfm/db/generated"
+	"trackfm/internal/lib/player"
 	playerLib "trackfm/internal/lib/player"
 
 	"github.com/go-chi/chi/v5"
@@ -172,10 +173,7 @@ func (p *Player) imageHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
-	fsAlbums, err := p.db.GetAlbums(p.ctx)
-	if err != nil {
-		return nil
-	}
+	fsAlbums, _ := p.db.GetAlbums(p.ctx)
 
 	jellyfinAlbums := p.jellfyin.GetJellyfinServersAlbums()
 
@@ -226,10 +224,7 @@ func (p *Player) PlayTrack(id string) error {
 }
 
 func (p *Player) GetRecentReleases() []playerLib.Album {
-	data, err := p.db.GetNewReleases(p.ctx)
-	if err != nil {
-		return nil
-	}
+	data, _ := p.db.GetNewReleases(p.ctx)
 
 	jellyfinAlbums := p.jellfyin.GetJellyfinServersRecentAlbums()
 
@@ -253,10 +248,7 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 }
 
 func (p *Player) GetMostPlayedTracks() []playerLib.Track {
-	fsTracks, err := p.db.GetMostPlayedTracks(p.ctx)
-	if err != nil {
-		return nil
-	}
+	fsTracks, _ := p.db.GetMostPlayedTracks(p.ctx)
 
 	jellyfinTracks := p.jellfyin.GetJellyfinServersMostPlayedTracks()
 
@@ -277,10 +269,7 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 }
 
 func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string) []playerLib.Album {
-	data, err := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
-	if err != nil {
-		return nil
-	}
+	data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
 
 	albums := make([]playerLib.Album, 0, len(data))
 
@@ -318,6 +307,33 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 	items = append(items, playerLib.JellyfinToSearchItems(jellyfinItems)...)
 
 	return items
+}
+
+func (p *Player) GetSourceStats(id string, provider playerLib.Provider) *playerLib.SourceStats {
+	switch provider {
+	case playerLib.Jellyfin:
+		if stats, err := p.jellfyin.getJellyfinServerStats(id); err != nil {
+			return stats
+		}
+		return nil
+	case player.Files:
+		tracksCount, err := p.db.GetSourceTracksCount(p.ctx, id)
+		if err != nil {
+			return nil
+		}
+
+		albumsCount, err := p.db.GetSourceAlbumsCount(p.ctx, id)
+		if err != nil {
+			return nil
+		}
+
+		return &player.SourceStats{
+			Albums: int(albumsCount),
+			Tracks: int(tracksCount),
+		}
+	default:
+		return nil
+	}
 }
 
 // handle search across all sources, send event for player, save queue / current, report playback when jellyfin item

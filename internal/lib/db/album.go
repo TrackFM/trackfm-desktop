@@ -15,6 +15,7 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.A
 
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
 		ID:             utils.UuidV7(),
+		Srcid:          data.SrcId,
 		Mbzid:          &data.Id,
 		Path:           data.Path,
 		Title:          data.Name,

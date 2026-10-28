@@ -3,11 +3,12 @@ SELECT * FROM artists ORDER BY name;
 
 -- name: UpsertArtist :one
 INSERT INTO
-    artists (id, mbzid, name)
-VALUES (?, ?, ?)
+    artists (id, srcId, mbzid, name)
+VALUES (?, ?, ?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
+    srcId = excluded.srcId,
     mbzid = excluded.mbzid,
     name = excluded.name RETURNING id;
 
@@ -15,6 +16,7 @@ SET
 INSERT INTO
     albums (
         id,
+        srcId,
         mbzid,
         path,
         title,
@@ -24,10 +26,11 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (path) DO
 UPDATE
 SET
+    srcId = excluded.srcId,
     mbzid = excluded.mbzid,
     title = excluded.title,
     thumbnail_url = excluded.thumbnail_url,
@@ -40,6 +43,7 @@ SET
 INSERT INTO
     tracks (
         id,
+        srcId,
         mbzid,
         path,
         title,
@@ -64,11 +68,13 @@ VALUES (
         ?,
         ?,
         ?,
+        ?,
         ?
     )
 ON CONFLICT (path) DO
 UPDATE
 SET
+    srcId = excluded.srcId,
     mbzid = excluded.mbzid,
     title = excluded.title,
     album_id = excluded.album_id,
@@ -128,7 +134,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
+                            'id', t.id, 'srcId', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -224,4 +230,17 @@ WHERE
     AND id != sqlc.arg (exclude_album_id)
 ORDER BY released_date DESC;
 
--- name: RemoveLocalFilesFromSource :exec
+-- name: GetSourceTracksCount :one
+SELECT COUNT(*) FROM tracks WHERE srcId = ?;
+
+-- name: GetSourceAlbumsCount :one
+SELECT COUNT(*) FROM albums WHERE srcId = ?;
+
+-- name: RemoveTracksFromSource :exec
+DELETE FROM tracks WHERE srcId = ?;
+
+-- name: RemoveAlbumsFromSource :exec
+DELETE FROM albums WHERE srcId = ?;
+
+-- name: RemoveArtistsFromSource :exec
+DELETE FROM artists WHERE srcId = ?;

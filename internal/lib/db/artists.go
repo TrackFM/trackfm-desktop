@@ -13,6 +13,7 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*musicbrai
 	for _, a := range data {
 		id, err := db.UpsertArtist(ctx, generated.UpsertArtistParams{
 			ID:    utils.UuidV7(),
+			Srcid: a.SrcId,
 			Mbzid: &a.Id,
 			Name:  a.Name,
 		})

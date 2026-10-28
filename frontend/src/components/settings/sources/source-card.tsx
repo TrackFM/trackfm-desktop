@@ -1,19 +1,22 @@
 import { Provider } from "@services/internal/lib/player";
 import {
   EllipsisVertical,
-  Folder,
+  FolderOpen,
   RotateCw,
   SquareArrowOutUpRight,
   Trash,
 } from "lucide-react";
 import {
-  GetJellyfinServerStats,
   GetJellyfinServerStatus,
   RemoveJellyfinServer,
 } from "@services/internal/services/jellyfinprovider";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Browser } from "@wailsio/runtime";
-import { RevealInExplorer } from "@services/internal/services/filesprovider";
+import {
+  RemoveLocalFolder,
+  RevealInExplorer,
+} from "@services/internal/services/filesprovider";
+import { GetSourceStats } from "@services/internal/services/player";
 import type { MusicSource } from "@services/internal/services";
 import { JellyfinIcon } from "@/components/jellyfin-icon";
 import { Button } from "@/components/ui/button";
@@ -34,6 +37,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { toast } from "@/components/ui/toast";
+import { Separator } from "@/components/ui/separator";
 
 interface SourceCardProps {
   source: MusicSource;
@@ -54,48 +58,61 @@ export default function SourceCard({ source }: SourceCardProps) {
   });
 
   const { data: items } = useQuery({
-    queryFn: () => GetJellyfinServerStats(source.id),
+    queryFn: () => GetSourceStats(source.id, source.provider),
     queryKey: [source.id, "stats"],
-    enabled: isJellyfin,
   });
 
   return (
-    <div className="rounded-lg bg-secondary p-3 space-y-4">
+    <div className="rounded-lg bg-secondary p-3 space-y-2">
       <div className="flex justify-between items-center">
-        <div className="inline-flex items-center gap-2.5">
-          {isLocalFolder && <Folder className="size-6 shrink-0" />}
-          {isJellyfin && <JellyfinIcon className="size-6 shrink-0" />}
-          <h3 className="font-medium">{source.name}</h3>
-          {isJellyfin && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  isLoading ? (
-                    <Loader />
-                  ) : (
-                    <div
-                      className={cn(
-                        "rounded-full size-1.5",
-                        status ? "bg-green-600" : "bg-destructive",
-                      )}
-                    />
-                  )
-                }
-              />
-              <TooltipContent>
-                {isLoading ? "Fetching" : status ? "Online" : "Unreachable"}
-              </TooltipContent>
-            </Tooltip>
+        <div className="inline-flex items-center gap-3">
+          {isLocalFolder && (
+            <FolderOpen className="size-8 shrink-0" strokeWidth={1} />
           )}
+          {isJellyfin && <JellyfinIcon className="size-8 shrink-0" />}
+          <div className="flex flex-col">
+            <div className="inline-flex gap-3 items-center">
+              <h3 className="font-medium text-base">{source.name}</h3>
+              {isJellyfin && (
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      isLoading ? (
+                        <Loader />
+                      ) : (
+                        <div
+                          className={cn(
+                            "size-2 rounded-xs",
+                            status ? "bg-green-600" : "bg-destructive",
+                          )}
+                        />
+                      )
+                    }
+                  />
+                  <TooltipContent>
+                    {isLoading ? "Fetching" : status ? "Online" : "Unreachable"}
+                  </TooltipContent>
+                </Tooltip>
+              )}
+            </div>
+            <p className="opacity-70 text-sm">
+              {isLocalFolder
+                ? "Local folder"
+                : isJellyfin
+                  ? "Jellyfin server"
+                  : null}
+            </p>
+          </div>
         </div>
 
         <SourceActions source={source} refresh={refetch} />
       </div>
-      {isJellyfin && (
-        <p className="opacity-70">
-          {items?.albums} Albums • {items?.tracks} Tracks
-        </p>
-      )}
+
+      <Separator />
+
+      <p className="opacity-70">
+        {items?.albums} Albums • {items?.tracks} Tracks
+      </p>
     </div>
   );
 }
@@ -110,7 +127,10 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
   const isLocalFolder = source.provider === Provider.Files;
   const isJellyfin = source.provider === Provider.Jellyfin;
 
-  const removeLocal = () => {};
+  const { mutate } = useMutation({
+    mutationFn: () => RemoveLocalFolder(source.id),
+    // TODO: invalidate albums queries
+  });
 
   const removeJellyfin = async () => {
     const { error } = await tryCatch(RemoveJellyfinServer(source.id));
@@ -182,7 +202,7 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
         <DropdownMenuGroup>
           <DropdownMenuItem
             variant="destructive"
-            onClick={isJellyfin ? removeJellyfin : () => {}}
+            onClick={isJellyfin ? removeJellyfin : () => mutate()}
           >
             <Trash />
             Remove

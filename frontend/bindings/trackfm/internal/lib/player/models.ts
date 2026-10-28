@@ -73,6 +73,11 @@ export interface Source {
     "uri"?: string | null;
 }
 
+export interface SourceStats {
+    "albums": number;
+    "tracks": number;
+}
+
 export interface Track {
     "source": Source;
     "id": string;

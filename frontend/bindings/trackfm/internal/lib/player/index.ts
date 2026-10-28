@@ -12,6 +12,7 @@ export type {
     JellyfinItems,
     SearchItem,
     Source,
+    SourceStats,
     Track,
     TrackSpec
 } from "./models.js";

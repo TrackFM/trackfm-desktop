@@ -17,7 +17,12 @@ type Querier interface {
 	GetArtists(ctx context.Context) ([]Artist, error)
 	GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTracksRow, error)
 	GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
+	GetSourceAlbumsCount(ctx context.Context, srcid string) (int64, error)
+	GetSourceTracksCount(ctx context.Context, srcid string) (int64, error)
 	GetTrackById(ctx context.Context, id string) (Track, error)
+	RemoveAlbumsFromSource(ctx context.Context, srcid string) error
+	RemoveArtistsFromSource(ctx context.Context, srcid string) error
+	RemoveTracksFromSource(ctx context.Context, srcid string) error
 	SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error)
 	UpdatePlayCount(ctx context.Context, id string) error
 	UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (string, error)

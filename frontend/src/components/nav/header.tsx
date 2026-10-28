@@ -4,6 +4,7 @@ import {
   ChevronRight,
   List,
   ListClock,
+  ListMusic,
   MessageSquareQuote,
   Sidebar,
 } from "lucide-react";
@@ -88,7 +89,7 @@ export default function Header() {
             className="relative"
             onClick={() => togglePanel("queue")}
           >
-            <List />
+            <ListMusic />
             {isQueued && <Indicator side="right" />}
           </Button>
         </ButtonGroup>
