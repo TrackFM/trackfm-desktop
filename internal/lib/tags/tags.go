@@ -121,10 +121,6 @@ func (t Tags) BitRate() int64 {
 	return int64(t.properties.BitRate) * 1000
 }
 
-func (t Tags) BitDepth() int64 {
-	return int64(t.properties.BitDepth)
-}
-
 func (t Tags) SampleRate() int64 {
 	return int64(t.properties.SampleRate)
 }

@@ -11,6 +11,7 @@ const (
 )
 
 type Source struct {
+	Id       string   `json:"id"`
 	Type     Provider `json:"type"`
 	ServerId *string  `json:"serverId,omitempty"`
 	Url      string   `json:"url"`
@@ -27,7 +28,6 @@ type Artist struct {
 
 type TrackSpec struct {
 	BitRate    int64
-	BitDepth   int64
 	SampleRate int64
 	Channels   int64
 	Format     string
@@ -101,6 +101,7 @@ type artistDB struct {
 
 type trackDB struct {
 	Id             string     `json:"id"`
+	SrcId          string     `json:"srcid"`
 	MbzId          *string    `json:"mbzid"`
 	Title          string     `json:"title"`
 	Path           string     `json:"path"`

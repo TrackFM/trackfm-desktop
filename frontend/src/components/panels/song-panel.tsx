@@ -1,4 +1,4 @@
-import { Folder, Ghost, Music2 } from "lucide-react";
+import { Files, Ghost, Music2 } from "lucide-react";
 import { Provider } from "@services/internal/lib/player";
 import { Panel } from "../ui/panel";
 import Image from "../ui/image";
@@ -11,7 +11,6 @@ export default function SongPanel() {
   const song = usePlayer((state) => state.current);
   const sources = useSettings((state) => state.settings.sources);
 
-  console.log(song);
   return (
     <Panel name="song" group="right" side="right" shortcut="Control+S">
       <div className="flex flex-col gap-4 mx-1 h-full">
@@ -59,6 +58,12 @@ export default function SongPanel() {
                     {song.pos}
                   </td>
                 </tr>
+                <tr>
+                  <td className="text-sm opacity-70">Play Count</td>
+                  <td className="max-w-24 truncate text-sm text-end">
+                    {song.playCount}
+                  </td>
+                </tr>
               </tbody>
             </table>
 
@@ -81,10 +86,12 @@ export default function SongPanel() {
                   </span>
                 </div>
               ) : null}
-              {song.specs?.BitDepth ? (
+              {song.specs?.SampleRate ? (
                 <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
-                  <p className="text-xs opacity-70">BitDepth</p>
-                  <span className="text-sm">{song.specs?.BitDepth} Bit</span>
+                  <p className="text-xs opacity-70">Sample Rate</p>
+                  <span className="text-sm">
+                    {song.specs?.SampleRate / 1000} kHz
+                  </span>
                 </div>
               ) : null}
             </div>
@@ -98,15 +105,10 @@ export default function SongPanel() {
                     <JellyfinIcon className="size-5" />
                   )}
                   {song.source.type === Provider.Files && (
-                    <Folder className="size-5" strokeWidth={1.5} />
+                    <Files className="size-5" strokeWidth={1.5} />
                   )}
 
-
-                  {/* TODO: better way to have source name, add source id in songs / album source field */}
-                  {
-                    sources?.find((s) => song.source.uri?.includes(s.url ?? ""))
-                      ?.name
-                  }
+                  {sources.find((s) => s.id === song.source.id)?.name}
                 </div>
 
                 <p className="text-xs opacity-70 line-clamp-5 min-w-0 wrap-anywhere">

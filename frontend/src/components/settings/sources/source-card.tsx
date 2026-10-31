@@ -3,7 +3,6 @@ import {
   EllipsisVertical,
   Files,
   FolderOpen,
-  Music2,
   RotateCw,
   SquareArrowOutUpRight,
   Trash,
@@ -75,27 +74,14 @@ export default function SourceCard({ source }: SourceCardProps) {
   return (
     <div className="rounded-md border bg-secondary px-3 py-2.5">
       <div className="flex items-center gap-2.5">
-        <span className="shrink-0 text-muted-foreground">
-          {isLocalFolder ? (
-            <FolderOpen
-              className="size-5"
-              strokeWidth={1.5}
-              aria-hidden="true"
-            />
-          ) : isJellyfin ? (
-            <JellyfinIcon className="size-8" />
-          ) : (
-            <Files className="size-8" strokeWidth={1.5} />
-          )}
-        </span>
-
-        <div className="flex-1 sapce-y-0.5 min-w-0">
+        {isLocalFolder && <Files className="size-8" strokeWidth={1.25} />}
+        {isJellyfin && <JellyfinIcon className="size-8" />}
+        <div className="flex-1 space-y-0.5 min-w-0">
           <h3 className="truncate text-sm font-medium">{source.name}</h3>
           <p className="truncate text-xs text-muted-foreground">
             {source.url || providerLabel}
           </p>
         </div>
-
         <SourceActions source={source} refresh={refetch} />
       </div>
 

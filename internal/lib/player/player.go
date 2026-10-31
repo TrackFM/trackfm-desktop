@@ -79,6 +79,7 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 			SavedImage: &thumbnail,
 
 			Source: Source{
+				Id:   r.SrcId,
 				Type: Files,
 				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.Id),
 				Uri:  &r.Path,
@@ -109,6 +110,7 @@ func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithA
 
 	return Album{
 		Source: Source{
+			Id:   row.Srcid,
 			Type: Files,
 			Uri:  &row.Path,
 		},
@@ -142,6 +144,7 @@ func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow)
 
 	return Album{
 		Source: Source{
+			Id:   row.Srcid,
 			Type: Files,
 			Uri:  &row.Path,
 		},
@@ -233,6 +236,7 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 		SavedImage: thumbnail,
 
 		Source: Source{
+			Id:   row.Srcid,
 			Type: Files,
 			Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, row.ID),
 			Uri:  &row.Path,
@@ -271,6 +275,7 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 
 	return Album{
 		Source: Source{
+			Id:       data.GetServerId(),
 			Type:     Jellyfin,
 			ServerId: data.ServerId.Get(),
 			Uri:      &uri,
@@ -303,6 +308,7 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 
 	return Album{
 		Source: Source{
+			Id:       data.GetServerId(),
 			Type:     Jellyfin,
 			ServerId: data.SeriesId.Get(),
 			Uri:      &uri,
@@ -343,7 +349,6 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 			}
 
 			specs.Format = s.GetCodec()
-			specs.BitDepth = int64(s.GetBitDepth())
 			specs.SampleRate = int64(s.GetSampleRate())
 			specs.Channels = int64(s.GetChannels())
 
@@ -371,6 +376,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		Specs:      specs,
 		Image:      utils.JellyfinImageUrl(serverUrl, data, 500),
 		Source: Source{
+			Id:       data.GetServerId(),
 			Type:     Jellyfin,
 			ServerId: data.ServerId.Get(),
 			Url:      utils.ItemUrl(serverUrl, token, data),
@@ -428,6 +434,7 @@ func jellyfinItemToSearchItem(baseUrl, token string, data jellyfin.BaseItemDto) 
 
 	return SearchItem{
 		Source: Source{
+			Id:       data.GetServerId(),
 			Type:     Jellyfin,
 			ServerId: data.ServerId.Get(),
 			Url:      url,

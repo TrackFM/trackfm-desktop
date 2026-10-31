@@ -264,6 +264,10 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 		}
 	}
 
+	slices.SortFunc(tracks, func(a, b player.Track) int {
+		return int(b.PlayCount - a.PlayCount)
+	})
+
 	return tracks
 
 }

@@ -58,7 +58,7 @@ func NewFilesProviderService(app *application.App, db *generated.Queries, taskSe
 	}
 }
 
-func (f *FilesProvider) AddFolder(path string) error {
+func (f *FilesProvider) AddFolder(name, path string) error {
 	settings, err := f.settings.GetSettings()
 	if err != nil {
 		return err
@@ -96,8 +96,8 @@ func (f *FilesProvider) AddFolder(path string) error {
 	srcId := utils.UuidV7()
 	settings.Sources = append(settings.Sources, MusicSource{
 		Id:       srcId,
+		Name:     name,
 		Provider: player.Files,
-		Name:     pathStat.Name(),
 		Url:      path,
 	})
 
@@ -207,7 +207,6 @@ func (f *FilesProvider) identifyAlbumFolder(srcId, path string, audioFiles []fs.
 		track.Duration = tags.Duration()
 		track.Specs = musicbrainz.TrackSpec{
 			BitRate:    tags.BitRate(),
-			BitDepth:   tags.BitDepth(),
 			SampleRate: tags.SampleRate(),
 			Channels:   tags.Channels(),
 			Format:     tags.Format(),

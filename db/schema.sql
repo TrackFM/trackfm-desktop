@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS artists (
     id TEXT PRIMARY KEY,
     srcId TEXT NOT NULL,
-    a mbzid TEXT DEFAULT NULL,
+    mbzid TEXT DEFAULT NULL,
     name TEXT NOT NULL UNIQUE,
     image_url TEXT NOT NULL DEFAULT '/artist/default.png'
 );

@@ -67,6 +67,7 @@ export enum SearchItemType {
 };
 
 export interface Source {
+    "id": string;
     "type": Provider;
     "serverId"?: string | null;
     "url": string;
@@ -97,7 +98,6 @@ export interface Track {
 
 export interface TrackSpec {
     "BitRate": number;
-    "BitDepth": number;
     "SampleRate": number;
     "Channels": number;
     "Format": string;
