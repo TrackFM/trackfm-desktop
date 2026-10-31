@@ -1,3 +1,4 @@
+import { stat } from "node:fs";
 import {
   Pause,
   Play,
@@ -12,6 +13,8 @@ import { useHotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
+import Loader from "../icons/loader";
+import { TooltipText } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 import { formatTime } from "@/lib/utils";
 
@@ -34,32 +37,78 @@ export default function PlayerControls() {
 
   useHotkey("Space", toggle);
 
+  console.log(state);
+
   return (
     <div className="flex flex-col items-center gap-2.5 w-full justify-center">
       <div className="flex items-center gap-3">
-        <Button size="icon-sm" variant="ghost">
-          <Shuffle />
-        </Button>
-        <Button size="icon-sm" variant="ghost" disabled={!state}>
-          <SkipBack fill="white" />
-        </Button>
-        <Button
-          size="icon-lg"
-          className={cn(
-            "size-10 transition-[border-radius] duration-200",
-            state === "playing" ? "rounded-md" : "rounded-6xl",
-          )}
-          onClick={toggle}
-          disabled={!state}
-        >
-          {state === "playing" ? <Pause fill="white" /> : <Play fill="white" />}
-        </Button>
-        <Button size="icon-sm" variant="ghost" disabled={!state} onClick={next}>
-          <SkipForward fill="white" />
-        </Button>
-        <Button size="icon-sm" variant="ghost" disabled={!state}>
-          <Repeat />
-        </Button>
+        <TooltipText
+          text="Shuffle"
+          trigger={
+            <Button size="icon-sm" variant="ghost">
+              <Shuffle />
+            </Button>
+          }
+        />
+        <TooltipText
+          text={"Previous"}
+          trigger={
+            <Button size="icon-sm" variant="ghost" disabled={!state}>
+              <SkipBack fill="white" />
+            </Button>
+          }
+        />
+
+        <TooltipText
+          text={
+            state === "playing"
+              ? "Pause"
+              : state === "loading"
+                ? "Loading"
+                : "Play"
+          }
+          trigger={
+            <Button
+              size="icon-lg"
+              className={cn(
+                "size-10 transition-[border-radius] duration-200",
+                state === "playing" ? "rounded-md" : "rounded-6xl",
+              )}
+              onClick={toggle}
+              disabled={!state || state === "loading"}
+            >
+              {state === "playing" ? (
+                <Pause fill="white" />
+              ) : state === "loading" ? (
+                <Loader />
+              ) : (
+                <Play fill="white" />
+              )}
+            </Button>
+          }
+        />
+
+        <TooltipText
+          text="Next"
+          trigger={
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={!state}
+              onClick={next}
+            >
+              <SkipForward fill="white" />
+            </Button>
+          }
+        />
+        <TooltipText
+          text="Repeat"
+          trigger={
+            <Button size="icon-sm" variant="ghost" disabled={!state}>
+              <Repeat />
+            </Button>
+          }
+        />
       </div>
       <div className="hidden items-center gap-2 w-full @xl/player:flex">
         <span className="text-xs opacity-70 w-10 text-right">

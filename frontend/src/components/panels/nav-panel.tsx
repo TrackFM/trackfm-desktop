@@ -15,7 +15,7 @@ import { Button } from "../ui/button";
 import { Panel } from "../ui/panel";
 import { ScrollArea } from "../ui/scroll-area";
 import Image from "../ui/image";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { TooltipText } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 import { usePanels } from "@/stores/panels";
@@ -108,36 +108,32 @@ export default function NavPanel() {
             >
               <Music2 className="opacity-70 size-10" />
             </Image>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    className="absolute top-1.5 right-1.5 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
-                    onClick={toggleLargeCover}
-                  >
-                    <ChevronDown />
-                  </Button>
-                }
-              />
-              <TooltipContent>Collapse</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="secondary"
-                    size="icon"
-                    className="absolute top-1.5 left-1.5 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
-                    onClick={() => togglePanel("song")}
-                  >
-                    <Info />
-                  </Button>
-                }
-              />
-              <TooltipContent>Infos</TooltipContent>
-            </Tooltip>
+            <TooltipText
+              text="Collapse"
+              trigger={
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="absolute top-1.5 right-1.5 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                  onClick={toggleLargeCover}
+                >
+                  <ChevronDown />
+                </Button>
+              }
+            />
+            <TooltipText
+              text="Infos"
+              trigger={
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="absolute top-1.5 left-1.5 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                  onClick={() => togglePanel("song")}
+                >
+                  <Info />
+                </Button>
+              }
+            />
           </div>
         </div>
       </div>

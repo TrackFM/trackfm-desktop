@@ -34,6 +34,7 @@ import {
 import { useLongPress } from "@/hooks/use-long-press";
 import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
+import { TooltipText } from "@/components/ui/tooltip";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
@@ -151,32 +152,47 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
 
   return variant === "full" ? (
     <div className="flex gap-2">
-      <Button
-        className="h-10 font-semibold max-w-38 w-full"
-        onClick={play}
-        {...shuffle}
-      >
-        <Play fill="white" stroke="white" />
-        Play
-      </Button>
-      <Button
-        size="icon"
-        variant="outline"
-        className="size-10"
-        onClick={next}
-        {...shuffleNext}
-      >
-        <CornerUpRight />
-      </Button>
-      <Button
-        size="icon"
-        variant="outline"
-        className="size-10"
-        onClick={last}
-        {...shuffleLast}
-      >
-        <ChevronLast />
-      </Button>
+      <TooltipText
+        text="Play (Hold to shuffle)"
+        trigger={
+          <Button
+            className="h-10 font-semibold max-w-38 w-full"
+            onClick={play}
+            {...shuffle}
+          >
+            <Play fill="white" stroke="white" />
+            Play
+          </Button>
+        }
+      />
+      <TooltipText
+        text="Next (Hold to shuffle)"
+        trigger={
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-10"
+            onClick={next}
+            {...shuffleNext}
+          >
+            <CornerUpRight />
+          </Button>
+        }
+      />
+      <TooltipText
+        text="Last (Hold to shuffle)"
+        trigger={
+          <Button
+            size="icon"
+            variant="outline"
+            className="size-10"
+            onClick={last}
+            {...shuffleLast}
+          >
+            <ChevronLast />
+          </Button>
+        }
+      />
     </div>
   ) : (
     <div className="space-y-1">

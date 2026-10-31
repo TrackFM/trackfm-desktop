@@ -1,10 +1,9 @@
-import { ChevronDown, ChevronUp, Info, Music2 } from "lucide-react";
+import { ChevronUp, Info, Music2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useShallow } from "zustand/shallow";
 import Image from "../ui/image";
 import { Button } from "../ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
-import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
+import { TooltipText } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 import { usePanels } from "@/stores/panels";
@@ -36,36 +35,32 @@ export default function SongInfo() {
         </Image>
         {!largeCover && (
           <>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="secondary"
-                    size="icon-xs"
-                    className="absolute top-1 right-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
-                    onClick={toggleLargeCover}
-                  >
-                    <ChevronUp />
-                  </Button>
-                }
-              />
-              <TooltipContent>Expand</TooltipContent>
-            </Tooltip>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    variant="secondary"
-                    size="icon-xs"
-                    className="absolute top-1 left-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
-                    onClick={() => togglePanel("song")}
-                  >
-                    <Info />
-                  </Button>
-                }
-              />
-              <TooltipContent>Infos</TooltipContent>
-            </Tooltip>
+            <TooltipText
+              text="Expand"
+              trigger={
+                <Button
+                  variant="secondary"
+                  size="icon-xs"
+                  className="absolute top-1 right-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                  onClick={toggleLargeCover}
+                >
+                  <ChevronUp />
+                </Button>
+              }
+            />
+            <TooltipText
+              text="Infos"
+              trigger={
+                <Button
+                  variant="secondary"
+                  size="icon-xs"
+                  className="absolute top-1 left-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                  onClick={() => togglePanel("song")}
+                >
+                  <Info />
+                </Button>
+              }
+            />
           </>
         )}
       </div>

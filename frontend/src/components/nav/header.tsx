@@ -12,6 +12,7 @@ import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { Button } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
 import UserProfile from "../auth/user-profile";
+import { TooltipText } from "../ui/tooltip";
 import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
 import { usePlayer } from "@/stores/player";
@@ -35,63 +36,99 @@ export default function Header() {
   return (
     <div className="absolute top-3 left-3 right-3 pointer-events-auto flex justify-between z-10">
       <div className="inline-flex gap-2">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => togglePanel("nav")}
-        >
-          <Sidebar />
-        </Button>
+        <TooltipText
+          text="Toggle Sidebar"
+          trigger={
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => togglePanel("nav")}
+            >
+              <Sidebar />
+            </Button>
+          }
+        />
         <ButtonGroup>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => router.history.back()}
-            disabled={!canGoBack}
-          >
-            <ChevronLeft />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => router.history.forward()}
-            disabled={!canGoForward}
-          >
-            <ChevronRight />
-          </Button>
+          <TooltipText
+            text="Go Back"
+            trigger={
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => router.history.back()}
+                disabled={!canGoBack}
+              >
+                <ChevronLeft />
+              </Button>
+            }
+          />
+          <TooltipText
+            text="Go Froward"
+            trigger={
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => router.history.forward()}
+                disabled={!canGoForward}
+              >
+                <ChevronRight />
+              </Button>
+            }
+          />
         </ButtonGroup>
       </div>
       <div className="inline-flex gap-2">
         <ButtonGroup className="rounded-full overflow-hidden border">
-          <Button variant="outline" className="rounded-none border-none">
-            <Bell />
-          </Button>
+          <TooltipText
+            text="Notifications"
+            trigger={
+              <Button variant="outline" className="rounded-none border-none">
+                <Bell />
+              </Button>
+            }
+          />
 
           <UserProfile />
         </ButtonGroup>
 
         <ButtonGroup>
-          <Button
-            variant="outline"
-            size="icon"
-            className="relative"
-            onClick={() => togglePanel("tasks")}
-          >
-            <ListClock />
-            {isTaskRunning && <Indicator />}
-          </Button>
-          <Button variant="outline" size="icon">
-            <MessageSquareQuote />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className="relative"
-            onClick={() => togglePanel("queue")}
-          >
-            <ListMusic />
-            {isQueued && <Indicator side="right" />}
-          </Button>
+          <TooltipText
+            text="Tasks"
+            trigger={
+              <Button
+                variant="outline"
+                size="icon"
+                className="relative"
+                onClick={() => togglePanel("tasks")}
+              >
+                <ListClock />
+                {isTaskRunning && <Indicator />}
+              </Button>
+            }
+          />
+
+          <TooltipText
+            text="Lyrics"
+            trigger={
+              <Button variant="outline" size="icon">
+                <MessageSquareQuote />
+              </Button>
+            }
+          />
+          <TooltipText
+            text="Queue"
+            trigger={
+              <Button
+                variant="outline"
+                size="icon"
+                className="relative"
+                onClick={() => togglePanel("queue")}
+              >
+                <ListMusic />
+                {isQueued && <Indicator side="right" />}
+              </Button>
+            }
+          />
         </ButtonGroup>
       </div>
     </div>

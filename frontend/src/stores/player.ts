@@ -11,7 +11,7 @@ import type { Source, Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
 import { shuffleArray, tryCatch } from "@/lib/utils";
 
-type PlaybackState = "paused" | "playing" | "ready" | "ended";
+type PlaybackState = "paused" | "playing" | "ready" | "ended" | "loading";
 
 type QueueSource =
   | { type: "tracks"; tracks: Array<Track> }
@@ -19,7 +19,6 @@ type QueueSource =
 
 interface Player {
   playerElement: HTMLAudioElement | null;
-  loaded: boolean;
   playerServerUrl?: string;
 
   // jellyfin specific
@@ -72,13 +71,12 @@ function onloadedmetadatahandler(store: StoreApi<Player>) {
 }
 
 function onplayhandler(store: StoreApi<Player>) {
-  const { getState: get, setState: set } = store;
+  const { getState: get } = store;
 
   const { playerElement, current, jellyfin, state } = get();
   if (!playerElement || !current) return;
 
   const pausedBefore = state === "paused";
-  set({ state: "playing" });
 
   if (current.source.type !== Provider.Jellyfin) return;
 
@@ -165,8 +163,20 @@ function onendedhandler(store: StoreApi<Player>) {
   next();
 }
 
+function onplayinghandler(store: StoreApi<Player>) {
+  const { setState: set, getState: get } = store;
+  if (!get().current) return;
+  set({ state: "playing" });
+}
+
+function onwaitinghandler(store: StoreApi<Player>) {
+  const { setState: set, getState: get } = store;
+  const { playerElement, current } = get();
+  if (!playerElement || !current || playerElement.paused) return;
+  set({ state: "loading" });
+}
+
 export const usePlayer = create<Player>((set, get, store) => ({
-  loaded: false,
   playerElement: null,
 
   jellyfin: {
@@ -187,7 +197,6 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     set({
       playerServerUrl: url,
-      loaded: true,
       volume: Number(vol),
       largeCover: largeCover,
     });
@@ -197,12 +206,17 @@ export const usePlayer = create<Player>((set, get, store) => ({
     if (!element) return;
     set({ playerElement: element });
     element.onplay = () => onplayhandler(store);
+    element.onplaying = () => onplayinghandler(store);
+    element.onwaiting = () => onwaitinghandler(store);
     element.onpause = () => onpausehandler(store);
     element.onended = () => onendedhandler(store);
     element.onvolumechange = () =>
       set({ volume: Number(element.volume.toFixed(1)) });
     element.ontimeupdate = () => ontimeupdatehandler(store);
     element.onloadedmetadata = () => onloadedmetadatahandler(store);
+    element.oncanplaythrough = () => {
+      if (get().state === "loading" && element.paused) set({ state: "ready" });
+    };
   },
 
   play: (song) => {
@@ -211,7 +225,12 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     if (song) {
       playerElement.src = song.source.url;
-      set({ current: song, progress: 0 });
+      set({
+        current: song,
+        progress: 0,
+        state: "loading",
+        duration: undefined,
+      });
 
       PlayTrack(song.id);
 

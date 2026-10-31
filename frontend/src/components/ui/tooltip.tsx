@@ -2,6 +2,7 @@
 
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import { cn } from "cn";
+import type { ReactElement, ReactNode } from "react";
 
 function TooltipProvider({
   delay = 0,
@@ -62,3 +63,17 @@ function TooltipContent({
 }
 
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+
+interface TooltipTextProps extends TooltipPrimitive.Popup.Props {
+  trigger: ReactElement;
+  text: string;
+}
+
+export function TooltipText({ trigger, text, ...props }: TooltipTextProps) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={trigger} />
+      <TooltipContent {...props}>{text}</TooltipContent>
+    </Tooltip>
+  );
+}

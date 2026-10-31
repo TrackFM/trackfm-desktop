@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, RefreshCcw, RotateCw } from "lucide-react";
+import { ChevronLeft, ChevronRight, RotateCw } from "lucide-react";
 import React, { useRef, useState } from "react";
 import { Virtuoso } from "react-virtuoso";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
+import { TooltipText } from "./ui/tooltip";
 import type { VirtuosoProps } from "react-virtuoso";
 
 interface ItemCarouselProps<TData, TContext> extends VirtuosoProps<
@@ -46,16 +46,14 @@ export default function ItemCarousel<TData, TContext>({
         <div className="flex gap-2 items-center">
           <h3 className="text-2xl font-semibold">{title}</h3>
           {onRefesh && (
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button size="icon-xs" variant="ghost" onClick={onRefesh}>
-                    <RotateCw className="opacity-60" />
-                  </Button>
-                }
-              />
-              <TooltipContent>Refresh</TooltipContent>
-            </Tooltip>
+            <TooltipText
+              text="Refresh"
+              trigger={
+                <Button size="icon-xs" variant="ghost" onClick={onRefesh}>
+                  <RotateCw className="opacity-60" />
+                </Button>
+              }
+            />
           )}
         </div>
         <div className="flex gap-2">

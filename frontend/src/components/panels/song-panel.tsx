@@ -108,7 +108,7 @@ export default function SongPanel() {
                     <Files className="size-5" strokeWidth={1.5} />
                   )}
 
-                  {sources.find((s) => s.id === song.source.id)?.name}
+                  {sources?.find((s) => s.id === song.source.id)?.name}
                 </div>
 
                 <p className="text-xs opacity-70 line-clamp-5 min-w-0 wrap-anywhere">

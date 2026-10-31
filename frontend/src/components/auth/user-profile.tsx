@@ -12,6 +12,7 @@ import {
 } from "../ui/dropdown-menu";
 import { useSession } from "@/stores/session";
 import { tryCatch } from "@/lib/utils";
+import { TooltipText } from "../ui/tooltip";
 
 export default function UserProfile() {
   const { session, isPending, refetch } = useSession(
@@ -39,16 +40,24 @@ export default function UserProfile() {
 
   return session ? (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="outline" className="rounded-none border-none px-1.5">
-            <Avatar className="size-6">
-              <AvatarImage src={session?.user.image as string} />
-              <AvatarFallback className="text-[12px]">
-                {session?.user.name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-          </Button>
+      <TooltipText
+        text="User Profile"
+        trigger={
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="outline"
+                className="rounded-none border-none px-1.5"
+              >
+                <Avatar className="size-6">
+                  <AvatarImage src={session?.user.image as string} />
+                  <AvatarFallback className="text-[12px]">
+                    {session?.user.name.charAt(0).toUpperCase()}
+                  </AvatarFallback>
+                </Avatar>
+              </Button>
+            }
+          />
         }
       />
       <DropdownMenuContent className="w-38" align="end" sideOffset={8}>

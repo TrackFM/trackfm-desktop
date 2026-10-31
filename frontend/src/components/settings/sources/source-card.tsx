@@ -72,8 +72,8 @@ export default function SourceCard({ source }: SourceCardProps) {
       : "Unreachable";
 
   return (
-    <div className="rounded-md border bg-secondary px-3 py-2.5">
-      <div className="flex items-center gap-2.5">
+    <div className="rounded-md border bg-muted/30">
+      <div className="flex items-center bg-secondary gap-2.5 px-3 border-b py-2.5 rounded-b-md">
         {isLocalFolder && <Files className="size-8" strokeWidth={1.25} />}
         {isJellyfin && <JellyfinIcon className="size-8" />}
         <div className="flex-1 space-y-0.5 min-w-0">
@@ -85,9 +85,7 @@ export default function SourceCard({ source }: SourceCardProps) {
         <SourceActions source={source} refresh={refetch} />
       </div>
 
-      <Separator className="my-3.5" />
-
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground px-3 py-2.5">
         {isJellyfin ? (
           <span className="inline-flex items-center gap-1.5">
             {isFetching ? (
