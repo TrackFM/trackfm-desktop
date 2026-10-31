@@ -9,7 +9,7 @@ import {
 import { useShallow } from "zustand/shallow";
 import { cn } from "cn";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
 import { usePlayer } from "@/stores/player";
@@ -90,9 +90,8 @@ interface DurationProps {
 }
 
 function Duration({ sliderValue, duration }: DurationProps) {
-  // TODO: set this in settings
   const [remaining, setRemaining] = useState(
-    Boolean(window.localStorage.getItem("duration-display")),
+    window.localStorage.getItem("duration-display") === "true",
   );
 
   const changeMode = () => {

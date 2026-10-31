@@ -181,13 +181,15 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
   load: async () => {
     const url = await GetUrl();
-    const vol = window.localStorage.getItem("player:volume");
+    const vol = window.localStorage.getItem("player:volume") ?? 0.5;
+    const largeCover =
+      window.localStorage.getItem("player:largeCover") === "true";
 
     set({
       playerServerUrl: url,
       loaded: true,
       volume: Number(vol),
-      largeCover: Boolean(window.localStorage.getItem("player:largeCover")),
+      largeCover: largeCover,
     });
   },
 

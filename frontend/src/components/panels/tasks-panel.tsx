@@ -1,6 +1,6 @@
 import { CircleAlert, Hourglass, ListPlus } from "lucide-react";
 import { Panel } from "../ui/panel";
-import Loader from "../ui/loader";
+import Loader from "../icons/loader";
 import { ScrollArea } from "../ui/scroll-area";
 import {
   Accordion,

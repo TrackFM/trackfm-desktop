@@ -1,14 +1,13 @@
 CREATE TABLE IF NOT EXISTS artists (
     id TEXT PRIMARY KEY,
     srcId TEXT NOT NULL,
-    mbzid TEXT DEFAULT NULL,
+    a mbzid TEXT DEFAULT NULL,
     name TEXT NOT NULL UNIQUE,
     image_url TEXT NOT NULL DEFAULT '/artist/default.png'
 );
 
 CREATE TABLE IF NOT EXISTS albums (
     id TEXT PRIMARY KEY,
-    -- TODO add source id to know what to delete ???
     srcId TEXT NOT NULL,
     mbzid TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,

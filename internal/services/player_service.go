@@ -268,16 +268,21 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 
 }
 
-func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string) []playerLib.Album {
-	data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
+func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string, provider player.Provider) []playerLib.Album {
+	switch provider {
+	case player.Files:
+		data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
 
-	albums := make([]playerLib.Album, 0, len(data))
+		albums := make([]playerLib.Album, 0, len(data))
 
-	for _, a := range data {
-		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+		for _, a := range data {
+			albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+		}
+	case player.Jellyfin:
+		return nil
 	}
 
-	return albums
+	return nil
 }
 
 func (p *Player) SearchItems(search string) []playerLib.SearchItem {
@@ -310,22 +315,14 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 }
 
 func (p *Player) GetSourceStats(id string, provider playerLib.Provider) *playerLib.SourceStats {
+
 	switch provider {
 	case playerLib.Jellyfin:
-		if stats, err := p.jellfyin.getJellyfinServerStats(id); err != nil {
-			return stats
-		}
-		return nil
+		stats, _ := p.jellfyin.getJellyfinServerStats(id)
+		return stats
 	case player.Files:
-		tracksCount, err := p.db.GetSourceTracksCount(p.ctx, id)
-		if err != nil {
-			return nil
-		}
-
-		albumsCount, err := p.db.GetSourceAlbumsCount(p.ctx, id)
-		if err != nil {
-			return nil
-		}
+		tracksCount, _ := p.db.GetSourceTracksCount(p.ctx, id)
+		albumsCount, _ := p.db.GetSourceAlbumsCount(p.ctx, id)
 
 		return &player.SourceStats{
 			Albums: int(albumsCount),

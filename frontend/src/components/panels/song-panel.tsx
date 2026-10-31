@@ -2,7 +2,7 @@ import { Folder, Ghost, Music2 } from "lucide-react";
 import { Provider } from "@services/internal/lib/player";
 import { Panel } from "../ui/panel";
 import Image from "../ui/image";
-import { JellyfinIcon } from "../jellyfin-icon";
+import { JellyfinIcon } from "../icons/jellyfin-icon";
 import { usePlayer } from "@/stores/player";
 import { channelsLabel, toKbps } from "@/lib/utils";
 import { useSettings } from "@/stores/settings";
@@ -101,7 +101,8 @@ export default function SongPanel() {
                     <Folder className="size-5" strokeWidth={1.5} />
                   )}
 
-                  {/* TODO: better way to have source name */}
+
+                  {/* TODO: better way to have source name, add source id in songs / album source field */}
                   {
                     sources?.find((s) => song.source.uri?.includes(s.url ?? ""))
                       ?.name

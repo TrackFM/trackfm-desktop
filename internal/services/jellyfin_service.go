@@ -149,7 +149,6 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 	return nil
 }
 
-// TODO: maybe do not use serverid / use an id for each sources will be simplier ?
 func (j *JellyfinProvider) RemoveJellyfinServer(serverId string) error {
 	key := fmt.Sprintf("jellyfin:%s", serverId)
 
@@ -169,7 +168,7 @@ func (j *JellyfinProvider) RemoveJellyfinServer(serverId string) error {
 		return err
 	}
 
-	if err := j.settings.RemoveSource(key); err != nil {
+	if err := j.settings.RemoveSource(serverId); err != nil {
 		return err
 	}
 
@@ -469,6 +468,9 @@ func (j *JellyfinProvider) GetJellyfinServersMostPlayedTracks() []player.Jellyfi
 
 	return allAlbums
 }
+
+// func (j *JellyfinProvider) GetArtistAlbums(serverId, mbzid, excludedAlbumMbzId string) ([]player.JellyfinItems, error) {
+// }
 
 func (j *JellyfinProvider) GetJellyfinServersRecentAlbums() []player.JellyfinItems {
 	var (

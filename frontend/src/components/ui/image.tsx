@@ -25,7 +25,7 @@ export default function Image({
     <div
       onClick={onClick}
       className={cn(
-        "relative rounded-xl overflow-hidden size-full shrink-0",
+        "relative rounded-md overflow-hidden size-full shrink-0",
         className,
       )}
     >

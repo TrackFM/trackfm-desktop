@@ -34,7 +34,6 @@ import {
 import { useLongPress } from "@/hooks/use-long-press";
 import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
-import JsonViewer from "@/components/dev/json-viewer";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
@@ -107,11 +106,13 @@ function RouteComponent() {
 
       <div className="w-full mt-12">
         {album.artists?.map((a) => (
-          <MoreFromArtistCarousel artist={a} excludedAlbumId={album.id} />
+          <MoreFromArtistCarousel
+            artist={a}
+            excludedAlbumId={album.id}
+            provider={album.source.type}
+          />
         ))}
       </div>
-
-      {/* <JsonViewer data={album} /> */}
     </>
   );
 }
@@ -362,17 +363,20 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
 interface MoreFromArtistCarouselProps {
   excludedAlbumId?: string;
   artist: Artist;
+  provider: Provider;
 }
 
 function MoreFromArtistCarousel({
   artist,
+  provider,
   excludedAlbumId = "",
 }: MoreFromArtistCarouselProps) {
   const { data: albums } = useQuery({
     queryKey: ["artist-albums", artist.id, excludedAlbumId],
-    queryFn: () => GetArtistAlbums(artist.id, excludedAlbumId),
+    queryFn: () => GetArtistAlbums(artist.id, excludedAlbumId, provider),
   });
 
+  console.log(albums);
   const items = albums ?? [];
 
   if (albums?.length === 0) return null;

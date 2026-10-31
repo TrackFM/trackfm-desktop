@@ -49,9 +49,6 @@ export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.J
     return $Call.ByID(3576779156);
 }
 
-/**
- * TODO: maybe do not use serverid / use an id for each sources will be simplier ?
- */
 export function RemoveJellyfinServer(serverId: string): $CancellablePromise<void> {
     return $Call.ByID(3919162390, serverId);
 }

@@ -240,7 +240,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 		return nil, err
 	}
 
-	//TODO: chek if any cover art else take from releasegroupid here in this fn or separate
+	//TODO: check if any cover art else take from releasegroupid here in this fn or separate
 	albumData := new(AlbumData)
 
 	albumData.Id = data.Id

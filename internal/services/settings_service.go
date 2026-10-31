@@ -165,3 +165,11 @@ func (s *SettingsService) RemoveSource(id string) error {
 
 	return nil
 }
+
+func (s *SettingsService) SelectFolder(title string) (string, error) {
+	return s.app.Dialog.OpenFile().
+		CanChooseDirectories(true).
+		CanChooseFiles(false).
+		SetTitle(title).
+		PromptForSingleSelection()
+}

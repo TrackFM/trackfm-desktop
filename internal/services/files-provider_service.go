@@ -58,21 +58,10 @@ func NewFilesProviderService(app *application.App, db *generated.Queries, taskSe
 	}
 }
 
-func (f *FilesProvider) AddFolder() error {
+func (f *FilesProvider) AddFolder(path string) error {
 	settings, err := f.settings.GetSettings()
 	if err != nil {
 		return err
-	}
-
-	path, err := f.app.Dialog.OpenFile().
-		CanChooseDirectories(true).
-		CanChooseFiles(false).
-		SetTitle("Select Local Music Folder").
-		PromptForSingleSelection()
-
-	// on cancel, path is empty, so we ignore it
-	if path == "" {
-		return nil
 	}
 
 	for i := 0; i < len(settings.Sources); i++ {

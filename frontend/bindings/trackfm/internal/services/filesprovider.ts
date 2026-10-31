@@ -5,8 +5,8 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
-export function AddFolder(): $CancellablePromise<void> {
-    return $Call.ByID(2624940725);
+export function AddFolder(path: string): $CancellablePromise<void> {
+    return $Call.ByID(2624940725, path);
 }
 
 export function RemoveLocalFolder(srcId: string): $CancellablePromise<void> {

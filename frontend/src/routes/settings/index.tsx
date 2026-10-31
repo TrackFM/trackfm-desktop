@@ -103,9 +103,9 @@ function SourcesSettings() {
         </div>
 
         {sources?.length > 0 ? (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-            {sources.map((s, i) => (
-              <SourceCard key={i} source={s} />
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] items-start gap-3">
+            {sources.map((source) => (
+              <SourceCard key={`${source.provider}-${source.id}`} source={source} />
             ))}
           </div>
         ) : (

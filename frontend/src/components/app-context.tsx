@@ -1,7 +1,7 @@
-import { Suspense, lazy, useEffect, useReducer } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { useShallow } from "zustand/shallow";
 import { LogoFull } from "./brand/logo";
-import Loader from "./ui/loader";
+import Loader from "./icons/loader";
 import type { PropsWithChildren } from "react";
 import { useSettings } from "@/stores/settings";
 import { useTasks } from "@/stores/tasks";
@@ -16,11 +16,9 @@ const DevPanel = import.meta.env.DEV
 export default function AppContext({ children }: PropsWithChildren) {
   const isSettingsLoaded = useSettings((state) => state.loaded);
   const isTasksLoaded = useTasks((state) => state.loaded);
-  const isPlayerLoaded = usePlayer((state) => state.loaded);
   const isSessionPending = useSession((state) => state.isPending);
 
-  const isLoaded =
-    isSettingsLoaded && isTasksLoaded && isPlayerLoaded && !isSessionPending;
+  const isLoaded = isSettingsLoaded && isTasksLoaded && !isSessionPending;
 
   return (
     <AppSettings>

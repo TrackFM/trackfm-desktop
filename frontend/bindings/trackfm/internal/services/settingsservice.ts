@@ -21,6 +21,10 @@ export function ResetSettings(): $CancellablePromise<void> {
     return $Call.ByID(1990132766);
 }
 
+export function SelectFolder(title: string): $CancellablePromise<string> {
+    return $Call.ByID(3480293048, title);
+}
+
 export function SetSettings($new: $models.SettingsData): $CancellablePromise<void> {
     return $Call.ByID(2964084161, $new);
 }
