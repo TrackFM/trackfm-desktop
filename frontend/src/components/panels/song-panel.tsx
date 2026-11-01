@@ -3,6 +3,7 @@ import { Provider } from "@services/internal/lib/player";
 import { Panel } from "../ui/panel";
 import Image from "../ui/image";
 import { JellyfinIcon } from "../icons/jellyfin-icon";
+import SourceIcon from "../icons/source-icon";
 import { usePlayer } from "@/stores/player";
 import { channelsLabel, toKbps } from "@/lib/utils";
 import { useSettings } from "@/stores/settings";
@@ -101,12 +102,7 @@ export default function SongPanel() {
 
               <div className="rounded-xl space-y-2 bg-muted/50 p-2">
                 <div className="flex gap-2 items-center">
-                  {song.source.type === Provider.Jellyfin && (
-                    <JellyfinIcon className="size-5" />
-                  )}
-                  {song.source.type === Provider.Files && (
-                    <Files className="size-5" strokeWidth={1.5} />
-                  )}
+                  <SourceIcon type={song.source.type} className="size-5" />
 
                   {sources?.find((s) => s.id === song.source.id)?.name}
                 </div>

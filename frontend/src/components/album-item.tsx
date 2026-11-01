@@ -1,4 +1,3 @@
-import { stat } from "node:fs";
 import { ChevronLast, CornerUpRight, Music2, Pause, Play } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { memo } from "react";
@@ -8,10 +7,12 @@ import { useShallow } from "zustand/shallow";
 import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
+import SourceIcon from "./icons/source-icon";
 import type { Album, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 import { useLongPress } from "@/hooks/use-long-press";
+import { useSettings } from "@/stores/settings";
 
 interface AlbumLinkProps {
   className?: string;
@@ -28,6 +29,7 @@ export const AlbumItem = memo(function AlbumLink({
   infoBelow = true,
   hideFields = new Set(),
 }: AlbumLinkProps) {
+  const sources = useSettings((state) => state.settings.sources);
   const { current, state, pause } = usePlayer(
     useShallow((state) => ({
       current: state.current,
@@ -118,6 +120,16 @@ export const AlbumItem = memo(function AlbumLink({
         )}
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded">
+          <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
+            <p className="text-xs opacity-70">from</p>
+            <div className="flex items-center gap-1 min-w-0">
+              <SourceIcon type={album.source.type} className="size-4" />
+              <p className="text-sm truncate min-w-0">
+                {sources?.find((s) => s.id === album.source.id)?.name}
+              </p>
+            </div>
+          </div>
+
           {infoOnHover && (
             <div className="w-full">
               {!hideFields.has("title") && (
@@ -229,6 +241,7 @@ export const TrackItem = memo(function TrackLink({
   infoBelow = true,
   hideFields = new Set(),
 }: TrackItemProps) {
+  const sources = useSettings((state) => state.settings.sources);
   const { current, pause, state } = usePlayer(
     useShallow((state) => ({
       current: state.current,
@@ -304,6 +317,16 @@ export const TrackItem = memo(function TrackLink({
         )}
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded">
+          <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
+            <p className="text-xs opacity-70">from</p>
+            <div className="flex items-center gap-1 min-w-0">
+              <SourceIcon type={track.source.type} className="size-4" />
+              <p className="text-sm truncate min-w-0">
+                {sources?.find((s) => s.id === track.source.id)?.name}
+              </p>
+            </div>
+          </div>
+
           {infoOnHover && (
             <div className="w-full">
               {!hideFields.has("title") && (

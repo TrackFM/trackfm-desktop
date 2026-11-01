@@ -35,6 +35,7 @@ import Loader from "@/components/icons/loader";
 import { toast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
+import SourceIcon from "@/components/icons/source-icon";
 
 interface SourceCardProps {
   source: MusicSource;
@@ -74,8 +75,8 @@ export default function SourceCard({ source }: SourceCardProps) {
   return (
     <div className="rounded-md border bg-muted/30">
       <div className="flex items-center bg-secondary gap-2.5 px-3 border-b py-2.5 rounded-b-md">
-        {isLocalFolder && <Files className="size-8" strokeWidth={1.25} />}
-        {isJellyfin && <JellyfinIcon className="size-8" />}
+        <SourceIcon type={source.provider} className="size-8" />
+
         <div className="flex-1 space-y-0.5 min-w-0">
           <h3 className="truncate text-sm font-medium">{source.name}</h3>
           <p className="truncate text-xs text-muted-foreground">

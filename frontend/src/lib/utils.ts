@@ -20,7 +20,7 @@ export function greeter(name?: string): string {
 }
 
 export function formatTime(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "--:--";
+  if (!Number.isFinite(seconds)) return "--:--";
 
   const {
     hours = 0,

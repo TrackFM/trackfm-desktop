@@ -29,6 +29,7 @@ interface Player {
   state?: PlaybackState;
   duration?: number;
   progress?: number;
+  buffered?: TimeRanges;
   volume: number;
   muted?: boolean;
   current?: Track;
@@ -114,6 +115,7 @@ function ontimeupdatehandler(store: StoreApi<Player>) {
 
   set({
     progress: playerElement.currentTime,
+    buffered: playerElement.buffered,
     ...(playbackState !== state && { state: playbackState }),
   });
 
@@ -187,17 +189,6 @@ function onplayinghandler(store: StoreApi<Player>) {
   set({ state: "playing" });
 }
 
-function onwaitinghandler(store: StoreApi<Player>) {
-  const { getState: get, setState: set } = store;
-
-  const { playerElement, current } = get();
-  if (!playerElement || !current || playerElement.paused) return;
-
-  if (playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
-
-  set({ state: "loading" });
-}
-
 export const usePlayer = create<Player>((set, get, store) => ({
   playerElement: null,
 
@@ -231,7 +222,6 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     element.onplay = () => onplayhandler(store);
     element.onplaying = () => onplayinghandler(store);
-    element.onwaiting = () => onwaitinghandler(store);
     element.onpause = () => onpausehandler(store);
     element.onended = () => onendedhandler(store);
 
@@ -241,9 +231,17 @@ export const usePlayer = create<Player>((set, get, store) => ({
     element.ontimeupdate = () => ontimeupdatehandler(store);
     element.onloadedmetadata = () => onloadedmetadatahandler(store);
 
-    element.oncanplay = () => {
-      if (!get().current || element.paused || element.seeking) return;
-      if (get().state === "loading") set({ state: "playing" });
+    element.onseeking = () => {
+      if (!get().current) return;
+
+      const { buffered, currentTime } = element;
+      for (let i = 0; i < buffered.length; i++) {
+        if (currentTime >= buffered.start(i) && currentTime < buffered.end(i)) {
+          return;
+        }
+      }
+
+      set({ state: "loading" });
     };
 
     element.onseeked = () => {
@@ -271,10 +269,10 @@ export const usePlayer = create<Player>((set, get, store) => ({
         current: song,
         progress: 0,
         state: "loading",
-        duration: undefined,
+        duration: song.duration > 0 ? song.duration / 1000 : undefined,
       });
 
-      PlayTrack(song.id);
+      if (song.source.type === Provider.Files) PlayTrack(song.id);
 
       navigator.mediaSession.metadata = new MediaMetadata({
         album: song.albumTitle,

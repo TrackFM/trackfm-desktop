@@ -1,4 +1,3 @@
-import { stat } from "node:fs";
 import {
   Pause,
   Play,
@@ -19,7 +18,16 @@ import { usePlayer } from "@/stores/player";
 import { formatTime } from "@/lib/utils";
 
 export default function PlayerControls() {
-  const { state, toggle, progress, next, seek, duration } = usePlayer(
+  const {
+    state,
+    toggle,
+    progress,
+    next,
+    seek,
+    duration,
+    buffered,
+    isQueueEmpty,
+  } = usePlayer(
     useShallow((state) => ({
       state: state.state,
       toggle: state.toggle,
@@ -28,6 +36,8 @@ export default function PlayerControls() {
       duration: state.duration,
       seek: state.seek,
       next: state.next,
+      buffered: state.buffered,
+      isQueueEmpty: state.queue.length === 0,
     })),
   );
 
@@ -37,7 +47,10 @@ export default function PlayerControls() {
 
   useHotkey("Space", toggle);
 
-  console.log(state);
+  const bufferedPercentage =
+    buffered && buffered.length > 0 && duration && duration > 0
+      ? (buffered.end(buffered.length - 1) / duration) * 100
+      : 0;
 
   return (
     <div className="flex flex-col items-center gap-2.5 w-full justify-center">
@@ -94,7 +107,7 @@ export default function PlayerControls() {
             <Button
               size="icon-sm"
               variant="ghost"
-              disabled={!state}
+              disabled={!state || isQueueEmpty}
               onClick={next}
             >
               <SkipForward fill="white" />
@@ -112,13 +125,14 @@ export default function PlayerControls() {
       </div>
       <div className="hidden items-center gap-2 w-full @xl/player:flex">
         <span className="text-xs opacity-70 w-10 text-right">
-          {progress ? formatTime(sliderValue) : null}
+          {progress !== undefined ? formatTime(sliderValue) : null}
         </span>
         <Slider
           min={0}
           max={duration || 100}
           step={0.1}
           value={sliderValue}
+          bufferedValue={bufferedPercentage}
           onValueChange={(value) => setPreviewDuration(value as number)}
           onValueCommitted={(value) => {
             seek(value as number);

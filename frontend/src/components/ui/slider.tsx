@@ -4,17 +4,21 @@ import { useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 import { cn } from "@/lib/utils";
 
+interface SliderProps extends SliderPrimitive.Root.Props {
+  formatter?: (value: number) => string;
+  bufferedValue?: number;
+}
+
 function Slider({
   className,
   defaultValue,
   value,
   min = 0,
   max = 100,
+  bufferedValue,
   formatter,
   ...props
-}: SliderPrimitive.Root.Props & {
-  formatter?: (value: number) => string;
-}) {
+}: SliderProps) {
   const _values = Array.isArray(value)
     ? value
     : Array.isArray(defaultValue)
@@ -46,18 +50,23 @@ function Slider({
           data-slot="slider-track"
           className="relative grow overflow-hidden rounded bg-background/70 select-none data-horizontal:h-1.75 data-horizontal:w-full data-vertical:h-full data-vertical:w-1"
         >
+          {bufferedValue != null && (
+            <div
+              className="absolute h-full bg-white/15 select-none rounded transition-[width] duration-250 ease-out"
+              style={{ width: `${bufferedValue}%` }}
+            />
+          )}
           <SliderPrimitive.Indicator
             data-slot="slider-range"
             className="group-hover/slider:bg-primary bg-white transition-colors duration-200 select-none data-horizontal:h-full data-vertical:w-full rounded"
           />
         </SliderPrimitive.Track>
         {Array.from({ length: _values.length }, (_, index) => (
-          <Tooltip open={tooltipVisible}>
+          <Tooltip key={index} open={tooltipVisible}>
             <TooltipTrigger
               render={
                 <SliderPrimitive.Thumb
                   data-slot="slider-thumb"
-                  key={index}
                   className="opacity-0 group-hover/slider:opacity-100 duration-200 relative block size-4 shrink-0 rounded-full border border-ring bg-primary ring-ring/50 transition-[color,box-shadow,opacity] select-none after:absolute after:-inset-2 hover:ring-2 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
                 />
               }
