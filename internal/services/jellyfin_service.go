@@ -16,6 +16,7 @@ import (
 
 type jellyfinClient struct {
 	userId string
+	token  string
 	api    *jellyfin.APIClient
 }
 
@@ -26,7 +27,8 @@ type JellyfinProvider struct {
 	task     *TaskService
 	settings *SettingsService
 
-	clients map[string]*jellyfinClient
+	clientId string
+	clients  map[string]*jellyfinClient
 
 	ctx context.Context
 }
@@ -37,6 +39,7 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 		panic(err)
 	}
 
+	clientId := utils.UuidV7()
 	clients := make(map[string]*jellyfinClient)
 
 	for _, u := range settings.Sources {
@@ -60,6 +63,7 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 
 			clients[u.KeyringKey] = &jellyfinClient{
 				userId: user.GetId(),
+				token:  token,
 				api:    client,
 			}
 		}
@@ -72,6 +76,7 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 		taskService,
 		settingsService,
 
+		clientId,
 		clients,
 
 		ctx,
@@ -143,6 +148,7 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 	client.GetConfig().DefaultHeader = utils.JellyfinDefaultHeader(auth.GetAccessToken())
 	j.clients[key] = &jellyfinClient{
 		userId: *auth.GetUser().Id,
+		token:  token,
 		api:    client,
 	}
 
@@ -223,7 +229,10 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*player.Jel
 	}
 
 	albums := &player.JellyfinItems{
-		BaseUrl: baseUrl,
+		BaseUrl:  baseUrl,
+		UserId:   client.userId,
+		DeviceId: j.clientId,
+		Token:    client.token,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -256,7 +265,10 @@ func (j *JellyfinProvider) GetJellyfinServerRecentAlbums(serverId string) (*play
 	}
 
 	albums := &player.JellyfinItems{
-		BaseUrl: baseUrl,
+		BaseUrl:  baseUrl,
+		UserId:   client.userId,
+		DeviceId: j.clientId,
+		Token:    client.token,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -291,7 +303,10 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 	}
 
 	albums := &player.JellyfinItems{
-		BaseUrl: baseUrl,
+		BaseUrl:  baseUrl,
+		UserId:   client.userId,
+		DeviceId: j.clientId,
+		Token:    client.token,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -327,7 +342,10 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string
 	}
 
 	albums := &player.JellyfinItems{
-		BaseUrl: baseUrl,
+		BaseUrl:  baseUrl,
+		UserId:   client.userId,
+		DeviceId: j.clientId,
+		Token:    client.token,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
@@ -392,7 +410,10 @@ func (j *JellyfinProvider) SearchJellyfinServer(serverId, search string) (*playe
 	}
 
 	albums := &player.JellyfinItems{
-		BaseUrl: baseUrl,
+		BaseUrl:  baseUrl,
+		UserId:   client.userId,
+		DeviceId: j.clientId,
+		Token:    client.token,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)

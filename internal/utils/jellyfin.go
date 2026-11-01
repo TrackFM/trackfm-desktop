@@ -2,6 +2,7 @@ package utils
 
 import (
 	"fmt"
+	"net/url"
 
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
@@ -13,7 +14,8 @@ func ItemUri(serverUrl string, item jellyfin.BaseItemDto) string {
 
 // item url to consumme it
 func ItemUrl(serverUrl, token string, item jellyfin.BaseItemDto) string {
-	return fmt.Sprintf("%s/Audio/%s/stream?static=true&api_key=%s", serverUrl, item.GetId(), token)
+	return fmt.Sprintf("%s/Items/%s/Download?apiKey=%s",
+		serverUrl, item.GetId(), url.QueryEscape(token))
 }
 
 func JellyfinImageUrl(baseUrl string, item jellyfin.BaseItemDto, width int) string {

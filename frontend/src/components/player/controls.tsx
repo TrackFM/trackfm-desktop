@@ -126,6 +126,7 @@ export default function PlayerControls() {
           }}
           className="flex-1"
           formatter={(value) => formatTime(value)}
+          disabled={state === "loading"}
         />
         <Duration sliderValue={sliderValue} duration={duration} />
       </div>

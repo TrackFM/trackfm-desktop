@@ -323,7 +323,7 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 	}
 }
 
-func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Track {
+func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Track {
 	artists := make([]Artist, 0, len(data.Artists))
 	for _, a := range data.Artists {
 		artists = append(artists, Artist{Name: a})
@@ -385,7 +385,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 	}
 }
 
-func JellyfinDataToAlbumWithTracks(serverUrl, token string, data []jellyfin.BaseItemDto) Album {
+func JellyfinDataToAlbumWithTracks(serverUrl, userId, deviceId, token string, data []jellyfin.BaseItemDto) Album {
 	if len(data) == 0 {
 		return Album{}
 	}
@@ -393,7 +393,7 @@ func JellyfinDataToAlbumWithTracks(serverUrl, token string, data []jellyfin.Base
 	tracks := make([]Track, 0, len(data))
 
 	for _, t := range data {
-		tracks = append(tracks, JellyfinDataToTrack(serverUrl, token, t))
+		tracks = append(tracks, JellyfinDataToTrack(serverUrl, userId, deviceId, token, t))
 	}
 
 	album := jellyfinTrackToAlbum(serverUrl, data[0])
@@ -458,7 +458,7 @@ func JellyfinToSearchItems(data []JellyfinItems) []SearchItem {
 
 	for _, d := range data {
 		for _, i := range d.Items {
-			items = append(items, jellyfinItemToSearchItem(d.BaseUrl, "", i))
+			items = append(items, jellyfinItemToSearchItem(d.BaseUrl, d.Token, i))
 		}
 	}
 

@@ -90,8 +90,11 @@ type SourceStats struct {
 }
 
 type JellyfinItems struct {
-	BaseUrl string
-	Items   []jellyfin.BaseItemDto
+	BaseUrl  string
+	UserId   string
+	DeviceId string
+	Token    string
+	Items    []jellyfin.BaseItemDto
 }
 
 type artistDB struct {

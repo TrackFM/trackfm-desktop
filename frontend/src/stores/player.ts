@@ -21,7 +21,6 @@ interface Player {
   playerElement: HTMLAudioElement | null;
   playerServerUrl?: string;
 
-  // jellyfin specific
   jellyfin: {
     lastJellyfinProgressReport: Date;
     sessionId: string;
@@ -102,10 +101,21 @@ function onplayhandler(store: StoreApi<Player>) {
 function ontimeupdatehandler(store: StoreApi<Player>) {
   const { getState: get, setState: set } = store;
 
-  const { playerElement, jellyfin, current, state } = get();
+  const { playerElement, jellyfin, current, state, progress } = get();
   if (!playerElement || !current) return;
 
-  set({ progress: playerElement.currentTime });
+  const isPlaying =
+    !playerElement.paused &&
+    !playerElement.seeking &&
+    progress !== undefined &&
+    playerElement.currentTime > progress + 0.01;
+
+  const playbackState = state === "loading" && isPlaying ? "playing" : state;
+
+  set({
+    progress: playerElement.currentTime,
+    ...(playbackState !== state && { state: playbackState }),
+  });
 
   if (current.source.type !== Provider.Jellyfin) return;
 
@@ -114,14 +124,19 @@ function ontimeupdatehandler(store: StoreApi<Player>) {
   if (
     differenceInMilliseconds(now, jellyfin.lastJellyfinProgressReport) >= 10_000
   ) {
-    set({ jellyfin: { ...jellyfin, lastJellyfinProgressReport: now } });
+    set({
+      jellyfin: {
+        ...jellyfin,
+        lastJellyfinProgressReport: now,
+      },
+    });
 
     Events.Emit("player:jellyfin-progress", {
       serverId: current.source.serverId as string,
       id: current.id,
       progress: playerElement.currentTime,
       sessionId: jellyfin.sessionId,
-      paused: state !== "playing",
+      paused: playerElement.paused,
     });
   }
 }
@@ -153,12 +168,14 @@ function onendedhandler(store: StoreApi<Player>) {
 
   set({ state: "ended" });
 
-  Events.Emit("player:jellyfin-stop", {
-    serverId: current.source.serverId as string,
-    id: current.id,
-    sessionId: jellyfin.sessionId,
-    progress: playerElement.duration,
-  });
+  if (current.source.type === Provider.Jellyfin) {
+    Events.Emit("player:jellyfin-stop", {
+      serverId: current.source.serverId as string,
+      id: current.id,
+      sessionId: jellyfin.sessionId,
+      progress: playerElement.duration,
+    });
+  }
 
   next();
 }
@@ -166,13 +183,18 @@ function onendedhandler(store: StoreApi<Player>) {
 function onplayinghandler(store: StoreApi<Player>) {
   const { setState: set, getState: get } = store;
   if (!get().current) return;
+
   set({ state: "playing" });
 }
 
 function onwaitinghandler(store: StoreApi<Player>) {
-  const { setState: set, getState: get } = store;
+  const { getState: get, setState: set } = store;
+
   const { playerElement, current } = get();
   if (!playerElement || !current || playerElement.paused) return;
+
+  if (playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+
   set({ state: "loading" });
 }
 
@@ -198,24 +220,43 @@ export const usePlayer = create<Player>((set, get, store) => ({
     set({
       playerServerUrl: url,
       volume: Number(vol),
-      largeCover: largeCover,
+      largeCover,
     });
   },
 
   setPlayerElement: (element) => {
     if (!element) return;
+
     set({ playerElement: element });
+
     element.onplay = () => onplayhandler(store);
     element.onplaying = () => onplayinghandler(store);
     element.onwaiting = () => onwaitinghandler(store);
     element.onpause = () => onpausehandler(store);
     element.onended = () => onendedhandler(store);
+
     element.onvolumechange = () =>
       set({ volume: Number(element.volume.toFixed(1)) });
+
     element.ontimeupdate = () => ontimeupdatehandler(store);
     element.onloadedmetadata = () => onloadedmetadatahandler(store);
-    element.oncanplaythrough = () => {
-      if (get().state === "loading" && element.paused) set({ state: "ready" });
+
+    element.oncanplay = () => {
+      if (!get().current || element.paused || element.seeking) return;
+      if (get().state === "loading") set({ state: "playing" });
+    };
+
+    element.onseeked = () => {
+      if (!get().current) return;
+
+      if (element.paused) {
+        set({ state: "paused" });
+        return;
+      }
+
+      if (element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+        set({ state: "playing" });
+      }
     };
   },
 
@@ -225,6 +266,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     if (song) {
       playerElement.src = song.source.url;
+
       set({
         current: song,
         progress: 0,
@@ -248,12 +290,13 @@ export const usePlayer = create<Player>((set, get, store) => ({
       });
     }
 
-    playerElement.play();
+    playerElement.play().catch((e) => console.error(e));
   },
 
   pause: () => {
     const { playerElement } = get();
     if (!playerElement) return;
+
     playerElement.pause();
   },
 
@@ -270,10 +313,10 @@ export const usePlayer = create<Player>((set, get, store) => ({
   },
 
   toggle: () => {
-    const { playerElement, state, play, pause, current } = get();
+    const { playerElement, play, pause, current } = get();
     if (!playerElement || !current) return;
 
-    if (state !== "playing") play();
+    if (playerElement.paused) play();
     else pause();
   },
 
@@ -282,11 +325,13 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     let songList: Array<Track> = [];
 
-    if (src.type === "tracks") songList = src.tracks;
-    else {
+    if (src.type === "tracks") {
+      songList = src.tracks;
+    } else {
       const { data } = await tryCatch(
         GetAlbum(src.source.type, src.source.serverId ?? "", src.id),
       );
+
       if (data && data.tracks) songList = data.tracks;
     }
 
@@ -298,28 +343,36 @@ export const usePlayer = create<Player>((set, get, store) => ({
     const newQueue =
       pos === "next" ? [...toAdd, ...baseQueue] : [...baseQueue, ...toAdd];
 
-    set({ queue: newQueue, current: clear === "all" ? undefined : current });
+    set({
+      queue: newQueue,
+      current: clear === "all" ? undefined : current,
+    });
 
     if (!current || clear === "all") next();
   },
+
   clearQueue: () => set({ queue: [] }),
+
   setVolume: (vol) => {
     const { playerElement } = get();
     if (!playerElement || vol > 1 || vol < 0) return;
+
     playerElement.volume = Number(vol.toFixed(1));
     window.localStorage.setItem("player:volume", vol.toString());
   },
+
   mute: () => {
     const { playerElement } = get();
     if (!playerElement) return;
 
     playerElement.muted = !playerElement.muted;
-    console.log(playerElement.muted);
     set({ muted: playerElement.muted });
   },
+
   seek: (time) => {
     const { playerElement, current } = get();
     if (!playerElement || !current) return;
+
     playerElement.currentTime = time;
     set({ progress: time });
   },

@@ -28,6 +28,9 @@ export interface Artist {
 
 export interface JellyfinItems {
     "BaseUrl": string;
+    "UserId": string;
+    "DeviceId": string;
+    "Token": string;
     "Items": api$0.BaseItemDto[] | null;
 }
 

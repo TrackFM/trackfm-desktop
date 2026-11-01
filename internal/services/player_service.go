@@ -213,7 +213,7 @@ func (p *Player) GetAlbum(provider playerLib.Provider, sourceId, albumId string)
 			return playerLib.Album{}
 		}
 
-		return playerLib.JellyfinDataToAlbumWithTracks(jellyfinAlbums.BaseUrl, "", jellyfinAlbums.Items)
+		return playerLib.JellyfinDataToAlbumWithTracks(jellyfinAlbums.BaseUrl, jellyfinAlbums.UserId, jellyfinAlbums.DeviceId, jellyfinAlbums.Token, jellyfinAlbums.Items)
 	default:
 		return playerLib.Album{}
 	}
@@ -260,7 +260,7 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 
 	for _, a := range jellyfinTracks {
 		for _, i := range a.Items {
-			tracks = append(tracks, playerLib.JellyfinDataToTrack(a.BaseUrl, "", i))
+			tracks = append(tracks, playerLib.JellyfinDataToTrack(a.BaseUrl, a.UserId, a.DeviceId, a.Token, i))
 		}
 	}
 

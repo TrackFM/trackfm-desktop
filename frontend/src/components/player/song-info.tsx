@@ -67,7 +67,7 @@ export default function SongInfo() {
       {song ? (
         <div className="min-w-0 flex-1">
           <Link
-            className="hover:underline"
+            className="block w-fit max-w-full hover:underline"
             to="/albums/$albumId"
             params={{ albumId: song.albumId }}
             search={{
@@ -82,7 +82,7 @@ export default function SongInfo() {
             {song?.artists?.map((a) => a.name).join(", ")}
           </p>
           <Link
-            className="hover:underline"
+            className="block w-fit max-w-[calc(100%-2rem)] hover:underline"
             to="/albums/$albumId"
             params={{ albumId: song.albumId }}
             search={{
@@ -90,9 +90,7 @@ export default function SongInfo() {
               sourceId: song.source.serverId,
             }}
           >
-            <p className="opacity-70 text-sm truncate max-w-[calc(100%-2rem)]">
-              {song.albumTitle}
-            </p>
+            <p className="opacity-70 text-sm truncate">{song.albumTitle}</p>
           </Link>
         </div>
       ) : (
