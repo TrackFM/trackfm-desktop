@@ -13,6 +13,8 @@ import { shuffleArray, tryCatch } from "@/lib/utils";
 
 type PlaybackState = "paused" | "playing" | "ready" | "ended" | "loading";
 
+let playbackRequest = 0;
+
 type QueueSource =
   | { type: "tracks"; tracks: Array<Track> }
   | { type: "album"; source: Source; id: string };
@@ -24,6 +26,7 @@ interface Player {
   jellyfin: {
     lastJellyfinProgressReport: Date;
     sessionId: string;
+    started: boolean;
   };
 
   state?: PlaybackState;
@@ -57,6 +60,18 @@ interface Player {
   toggleLargeCover: () => void;
 }
 
+function isCurrentTimeBuffered(element: HTMLAudioElement) {
+  const { buffered, currentTime } = element;
+
+  for (let i = 0; i < buffered.length; i++) {
+    if (currentTime >= buffered.start(i) && currentTime < buffered.end(i)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function onloadedmetadatahandler(store: StoreApi<Player>) {
   const { getState: get, setState: set } = store;
 
@@ -71,16 +86,14 @@ function onloadedmetadatahandler(store: StoreApi<Player>) {
 }
 
 function onplayhandler(store: StoreApi<Player>) {
-  const { getState: get } = store;
+  const { getState: get, setState: set } = store;
 
-  const { playerElement, current, jellyfin, state } = get();
-  if (!playerElement || !current) return;
-
-  const pausedBefore = state === "paused";
+  const { playerElement, current, jellyfin } = get();
+  if (!playerElement || !current || playerElement.paused) return;
 
   if (current.source.type !== Provider.Jellyfin) return;
 
-  if (pausedBefore) {
+  if (jellyfin.started) {
     Events.Emit("player:jellyfin-progress", {
       serverId: current.source.serverId as string,
       id: current.id,
@@ -89,6 +102,8 @@ function onplayhandler(store: StoreApi<Player>) {
       paused: false,
     });
   } else {
+    set({ jellyfin: { ...jellyfin, started: true } });
+
     Events.Emit("player:jellyfin-start", {
       id: current.id,
       serverId: current.source.serverId as string,
@@ -111,7 +126,7 @@ function ontimeupdatehandler(store: StoreApi<Player>) {
     progress !== undefined &&
     playerElement.currentTime > progress + 0.01;
 
-  const playbackState = state === "loading" && isPlaying ? "playing" : state;
+  const playbackState = isPlaying ? "playing" : state;
 
   set({
     progress: playerElement.currentTime,
@@ -147,7 +162,14 @@ function onpausehandler(store: StoreApi<Player>) {
   const { getState: get, setState: set } = store;
 
   const { playerElement, jellyfin, current } = get();
-  if (!playerElement || !current || playerElement.ended) return;
+  if (
+    !playerElement ||
+    !current ||
+    playerElement.ended ||
+    !playerElement.paused
+  ) {
+    return;
+  }
 
   set({ state: "paused" });
 
@@ -184,7 +206,8 @@ function onendedhandler(store: StoreApi<Player>) {
 
 function onplayinghandler(store: StoreApi<Player>) {
   const { setState: set, getState: get } = store;
-  if (!get().current) return;
+  const { current, playerElement } = get();
+  if (!current || !playerElement || playerElement.paused) return;
 
   set({ state: "playing" });
 }
@@ -195,6 +218,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
   jellyfin: {
     lastJellyfinProgressReport: new Date(),
     sessionId: "",
+    started: false,
   },
 
   volume: 0.5,
@@ -224,6 +248,19 @@ export const usePlayer = create<Player>((set, get, store) => ({
     element.onplaying = () => onplayinghandler(store);
     element.onpause = () => onpausehandler(store);
     element.onended = () => onendedhandler(store);
+    element.onwaiting = () => {
+      if (!get().current || element.paused) return;
+      if (
+        element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+        isCurrentTimeBuffered(element)
+      ) {
+        return;
+      }
+
+      set({ state: "loading" });
+    };
+
+    element.onerror = () => set({ state: "paused" });
 
     element.onvolumechange = () =>
       set({ volume: Number(element.volume.toFixed(1)) });
@@ -232,14 +269,9 @@ export const usePlayer = create<Player>((set, get, store) => ({
     element.onloadedmetadata = () => onloadedmetadatahandler(store);
 
     element.onseeking = () => {
-      if (!get().current) return;
+      if (!get().current || element.paused) return;
 
-      const { buffered, currentTime } = element;
-      for (let i = 0; i < buffered.length; i++) {
-        if (currentTime >= buffered.start(i) && currentTime < buffered.end(i)) {
-          return;
-        }
-      }
+      if (isCurrentTimeBuffered(element)) return;
 
       set({ state: "loading" });
     };
@@ -252,15 +284,20 @@ export const usePlayer = create<Player>((set, get, store) => ({
         return;
       }
 
-      if (element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+      if (
+        element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+        isCurrentTimeBuffered(element)
+      ) {
         set({ state: "playing" });
       }
     };
   },
 
   play: (song) => {
-    const { playerElement } = get();
-    if (!playerElement) return;
+    const { playerElement, current, jellyfin } = get();
+    if (!playerElement || (!song && !current)) return;
+
+    const request = ++playbackRequest;
 
     if (song) {
       playerElement.src = song.source.url;
@@ -269,6 +306,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
         current: song,
         progress: 0,
         state: "loading",
+        jellyfin: { ...jellyfin, started: false },
         duration: song.duration > 0 ? song.duration / 1000 : undefined,
       });
 
@@ -288,13 +326,29 @@ export const usePlayer = create<Player>((set, get, store) => ({
       });
     }
 
-    playerElement.play().catch((e) => console.error(e));
+    set({
+      state:
+        !song &&
+        (playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+          isCurrentTimeBuffered(playerElement))
+          ? "playing"
+          : "loading",
+    });
+
+    playerElement.play().catch((error) => {
+      if (request !== playbackRequest) return;
+
+      set({ state: "paused" });
+      console.error(error);
+    });
   },
 
   pause: () => {
     const { playerElement } = get();
     if (!playerElement) return;
 
+    ++playbackRequest;
+    set({ state: "paused" });
     playerElement.pause();
   },
 
@@ -306,16 +360,16 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     if (!next) return;
 
-    set({ queue: updatedQueue });
+    set({ queue: updatedQueue, buffered: undefined });
     play(next);
   },
 
   toggle: () => {
-    const { playerElement, play, pause, current } = get();
+    const { playerElement, play, pause, current, state } = get();
     if (!playerElement || !current) return;
 
-    if (playerElement.paused) play();
-    else pause();
+    if (state === "playing" || state === "loading") pause();
+    else play();
   },
 
   addToQueue: async (src, pos, shuffle = false, clear) => {

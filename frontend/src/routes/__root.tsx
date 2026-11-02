@@ -1,4 +1,4 @@
-import { Outlet, createRootRouteWithContext, useMatch } from "@tanstack/react-router";
+import { Outlet, createRootRouteWithContext } from "@tanstack/react-router";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import type { RouterContext } from "@/main";
 import AppWrapper from "@/components/app-context";
@@ -18,8 +18,6 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootComponent() {
-  const settingsMatch = useMatch({ from: "/settings/", shouldThrow: false });
-
   return (
     <AppWrapper>
       <HotkeysProvider
@@ -34,7 +32,7 @@ function RootComponent() {
               <NavPanel />
               <div className="rounded-2xl bg-secondary/25 border flex-1 min-h-0 relative overflow-hidden flex flex-col">
                 <Header />
-                <AppContent scrollable={!settingsMatch}>
+                <AppContent>
                   <Outlet />
                 </AppContent>
               </div>

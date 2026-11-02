@@ -76,14 +76,16 @@ func main() {
 		},
 	})
 
+	trackfmApp.core = app
+	//init settings first to create config dir
+	trackfmApp.settings = services.NewSettingsService(trackfmApp.core)
+
 	db := db.Init(dbSchema)
 	defer db.Close()
 
 	trackfmApp.db = generated.New(db)
 
-	trackfmApp.core = app
 	trackfmApp.secrets = services.NewSecretsService(trackfmApp.core)
-	trackfmApp.settings = services.NewSettingsService(trackfmApp.core)
 	trackfmApp.task = services.NewTaskService(trackfmApp.core, trackfmApp.ctx)
 	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
 	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.ctx)

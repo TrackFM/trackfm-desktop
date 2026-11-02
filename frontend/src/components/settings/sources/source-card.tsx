@@ -80,7 +80,7 @@ export default function SourceCard({ source }: SourceCardProps) {
         <div className="flex-1 space-y-0.5 min-w-0">
           <h3 className="truncate text-sm font-medium">{source.name}</h3>
           <p className="truncate text-xs text-muted-foreground">
-            {source.url || providerLabel}
+            {source.url?.split("://")[1] || providerLabel}
           </p>
         </div>
         <SourceActions source={source} refresh={refetch} />
