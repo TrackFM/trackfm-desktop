@@ -23,6 +23,7 @@ export default function PlayerControls() {
     toggle,
     progress,
     next,
+    previous,
     seek,
     duration,
     buffered,
@@ -36,6 +37,7 @@ export default function PlayerControls() {
       duration: state.duration,
       seek: state.seek,
       next: state.next,
+      previous: state.previous,
       buffered: state.buffered,
       isQueueEmpty: state.queue.length === 0,
     })),
@@ -66,7 +68,12 @@ export default function PlayerControls() {
         <TooltipText
           text={"Previous"}
           trigger={
-            <Button size="icon-sm" variant="ghost" disabled={!state}>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              disabled={!state}
+              onClick={previous}
+            >
               <SkipBack fill="white" />
             </Button>
           }
@@ -108,7 +115,7 @@ export default function PlayerControls() {
               size="icon-sm"
               variant="ghost"
               disabled={!state || isQueueEmpty}
-              onClick={next}
+              onClick={() => next()}
             >
               <SkipForward fill="white" />
             </Button>

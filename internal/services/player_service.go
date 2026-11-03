@@ -193,6 +193,10 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 		rand.Shuffle(len(albums), func(i, j int) {
 			albums[i], albums[j] = albums[j], albums[i]
 		})
+	} else {
+		slices.SortFunc(albums, func(i, j playerLib.Album) int {
+			return strings.Compare(i.Title, j.Title)
+		})
 	}
 
 	return albums

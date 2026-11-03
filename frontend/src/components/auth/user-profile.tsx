@@ -10,9 +10,9 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { TooltipText } from "../ui/tooltip";
 import { useSession } from "@/stores/session";
 import { tryCatch } from "@/lib/utils";
-import { TooltipText } from "../ui/tooltip";
 
 export default function UserProfile() {
   const { session, isPending, refetch } = useSession(
@@ -47,6 +47,7 @@ export default function UserProfile() {
             render={
               <Button
                 variant="outline"
+                press="none"
                 className="rounded-none border-none px-1.5"
               >
                 <Avatar className="size-6">

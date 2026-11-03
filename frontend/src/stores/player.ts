@@ -36,6 +36,7 @@ interface Player {
   volume: number;
   muted?: boolean;
   current?: Track;
+  previousQueue: Array<Track>;
   queue: Array<Track>;
 
   largeCover: boolean;
@@ -44,7 +45,8 @@ interface Player {
   setPlayerElement: (element: HTMLAudioElement | null) => void;
   play: (song?: Track) => void;
   pause: () => void;
-  next: () => void;
+  previous: () => void;
+  next: (pos?: number) => void;
   toggle: () => void;
   addToQueue: (
     source: QueueSource,
@@ -222,6 +224,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
   },
 
   volume: 0.5,
+  previousQueue: [],
   queue: [],
 
   largeCover: false,
@@ -352,15 +355,46 @@ export const usePlayer = create<Player>((set, get, store) => ({
     playerElement.pause();
   },
 
-  next: () => {
-    const { playerElement, queue, play } = get();
+  previous: () => {
+    const { playerElement, queue, previousQueue, play, current } = get();
+    if (!playerElement) return;
+
+    if (playerElement.currentTime > 3 || previousQueue.length === 0) {
+      playerElement.currentTime = 0;
+      set({ progress: 0 });
+      return;
+    }
+
+    const previous = previousQueue[previousQueue.length - 1];
+
+    set({
+      previousQueue: previousQueue.slice(0, -1),
+      queue: current ? [current, ...queue] : queue,
+      buffered: undefined,
+    });
+
+    play(previous);
+  },
+
+  next: (pos = 0) => {
+    const { playerElement, queue, previousQueue, play, current } = get();
     if (!playerElement || queue.length === 0) return;
 
-    const [next, ...updatedQueue] = queue;
-
+    const next = queue[pos];
     if (!next) return;
 
-    set({ queue: updatedQueue, buffered: undefined });
+    const skipped = queue.slice(0, pos);
+
+    set({
+      queue: queue.slice(pos + 1),
+      previousQueue: [
+        ...previousQueue,
+        ...(current ? [current] : []),
+        ...skipped,
+      ],
+      buffered: undefined,
+    });
+
     play(next);
   },
 

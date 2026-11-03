@@ -41,6 +41,7 @@ export default function Header() {
           trigger={
             <Button
               variant="outline"
+              press="none"
               size="icon"
               onClick={() => togglePanel("nav")}
             >
@@ -54,6 +55,7 @@ export default function Header() {
             trigger={
               <Button
                 variant="outline"
+                press="none"
                 size="icon"
                 onClick={() => router.history.back()}
                 disabled={!canGoBack}
@@ -63,10 +65,11 @@ export default function Header() {
             }
           />
           <TooltipText
-            text="Go Froward"
+            text="Go Forward"
             trigger={
               <Button
                 variant="outline"
+                press="none"
                 size="icon"
                 onClick={() => router.history.forward()}
                 disabled={!canGoForward}
@@ -82,7 +85,11 @@ export default function Header() {
           <TooltipText
             text="Notifications"
             trigger={
-              <Button variant="outline" className="rounded-none border-none">
+              <Button
+                variant="outline"
+                className="rounded-none border-none"
+                press="none"
+              >
                 <Bell />
               </Button>
             }
@@ -97,6 +104,7 @@ export default function Header() {
             trigger={
               <Button
                 variant="outline"
+                press="none"
                 size="icon"
                 className="relative"
                 onClick={() => togglePanel("tasks")}
@@ -110,7 +118,7 @@ export default function Header() {
           <TooltipText
             text="Lyrics"
             trigger={
-              <Button variant="outline" size="icon">
+              <Button variant="outline" size="icon" press="none">
                 <MessageSquareQuote />
               </Button>
             }
@@ -120,6 +128,7 @@ export default function Header() {
             trigger={
               <Button
                 variant="outline"
+                press="none"
                 size="icon"
                 className="relative"
                 onClick={() => togglePanel("queue")}
