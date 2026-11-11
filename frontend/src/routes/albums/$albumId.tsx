@@ -58,8 +58,6 @@ function RouteComponent() {
 
   if (!album) return null;
 
-  console.log(album);
-
   return (
     <>
       <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
