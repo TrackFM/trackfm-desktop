@@ -60,7 +60,7 @@ function AlbumCarousel() {
 
   return (
     <ItemCarousel
-      title="Explore from your library"
+      heading="Explore from your library"
       onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
@@ -98,7 +98,7 @@ function RecentReleasesCaroussel() {
 
   return (
     <ItemCarousel
-      title="Recent Releases"
+      heading="Recent Releases"
       onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
@@ -136,7 +136,7 @@ function MostPlayedCarousel() {
 
   return (
     <ItemCarousel
-      title="Most Played Tracks"
+      heading="Most Played Tracks"
       onRefesh={refetch}
       className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}

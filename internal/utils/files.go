@@ -2,8 +2,11 @@ package utils
 
 import (
 	"bytes"
+	"fmt"
 	"image"
+	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -74,4 +77,37 @@ func ImgToFile(data []byte, filePath string, width, height int) error {
 	defer out.Close()
 
 	return imaging.Encode(out, resized, imaging.JPEG, imaging.JPEGQuality(85))
+}
+
+func SaveImageToCache(url, cacheDir, imageName string) error {
+	resp, err := http.Get(url)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to download image: %s", resp.Status)
+	}
+
+	imagePath := filepath.Join(cacheDir, "image", imageName)
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+
+	if err := os.WriteFile(imagePath, body, 0644); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func ImgFromCache(playerBaseUrl string, imageID *string) *string {
+	if imageID == nil || *imageID == "" {
+		return nil
+	}
+	url := PlayerImage(playerBaseUrl, *imageID)
+	return &url
 }

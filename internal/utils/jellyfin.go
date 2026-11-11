@@ -18,31 +18,38 @@ func ItemUrl(serverUrl, token string, item jellyfin.BaseItemDto) string {
 		serverUrl, item.GetId(), url.QueryEscape(token))
 }
 
+// TODO: one fn for all images
+
 func JellyfinImageUrl(baseUrl string, item jellyfin.BaseItemDto, width int) string {
 	id := item.GetId()
 	tag := ""
 
-	if primary := item.ImageTags["Primary"]; primary != nil {
+	if primary, ok := item.GetImageTags()["Primary"]; ok {
 		tag = *primary
 	}
 
 	if tag == "" {
-		albumID := item.GetAlbumId()
-		albumTag := item.GetAlbumPrimaryImageTag()
-
-		if albumID == "" || albumTag == "" {
-			return ""
-		}
-
-		id = albumID
-		tag = albumTag
+		id = item.GetAlbumId()
+		tag = item.GetAlbumPrimaryImageTag()
 	}
 
-	return fmt.Sprintf(
-		"%s/Items/%s/Images/Primary?tag=%s&maxWidth=%d&quality=90",
-		baseUrl,
-		id,
-		tag,
-		width,
-	)
+	if id == "" || tag == "" {
+		return ""
+	}
+
+	return fmt.Sprintf("%s/Items/%s/Images/Primary?tag=%s&maxWidth=%d&quality=90", baseUrl, id, tag, width)
+}
+
+func JellyfinImageUrlById(baseUrl, id, imageType string, width int) string {
+	if id == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s/Items/%s/Images/%s?maxWidth=%d&quality=90", baseUrl, id, imageType, width)
+}
+
+func JellyfinBackdropUrlById(baseUrl, id string, index, width int) string {
+	if id == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s/Items/%s/Images/Backdrop/%d?maxWidth=%d&quality=90", baseUrl, id, index, width)
 }

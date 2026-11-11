@@ -23,6 +23,7 @@ export type {
     MetadataSettings,
     MusicSource,
     PlayerSettings,
+    SelectFolderData,
     SettingsData,
     TaskEventData
 } from "./models.js";

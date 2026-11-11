@@ -42,11 +42,16 @@ type AlbumWithArtist struct {
 }
 
 type Artist struct {
-	ID       string  `json:"id"`
-	Srcid    string  `json:"srcid"`
-	Mbzid    *string `json:"mbzid"`
-	Name     string  `json:"name"`
-	ImageUrl string  `json:"image_url"`
+	ID           string  `json:"id"`
+	Srcid        string  `json:"srcid"`
+	Mbzid        *string `json:"mbzid"`
+	Name         string  `json:"name"`
+	PrimaryUrl   string  `json:"primary_url"`
+	SavedPrimary *string `json:"saved_primary"`
+	LogoUrl      *string `json:"logo_url"`
+	SavedLogo    *string `json:"saved_logo"`
+	FanartUrl    *string `json:"fanart_url"`
+	SavedFanart  *string `json:"saved_fanart"`
 }
 
 type SearchIndex struct {

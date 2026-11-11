@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"net/url"
 	"os"
 )
 
@@ -38,4 +40,27 @@ func JellyfinDefaultHeader(token string) map[string]string {
 	}
 
 	return map[string]string{"Authorization": fmt.Sprintf(`MediaBrowser Client="TrackFM", Device="%s", DeviceId="01a0ed5a-e5af-76ef-bc79-86e8571b20e4", Version="dev", Token="%s`, hostname, token)}
+}
+
+func BuildUrl(baseUrl *url.URL, pathElt []string, queries map[string]string) *url.URL {
+	url := baseUrl.JoinPath(pathElt...)
+	query := url.Query()
+
+	for k, v := range queries {
+		query.Add(k, v)
+	}
+
+	url.RawQuery = query.Encode()
+
+	return url
+}
+
+func BuildRequest(method string, url *url.URL, body io.Reader) (*http.Request, error) {
+	req, err := http.NewRequest(method, url.String(), body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "TrackFM/0.0.1 ( https://trackfm.app/contact )")
+	req.Header.Set("Accept", "application/json")
+	return req, nil
 }

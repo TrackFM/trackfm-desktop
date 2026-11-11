@@ -456,7 +456,12 @@ function AddLocal({ close }: SetupStepProps) {
   const { mutate: selectFolder } = useMutation({
     mutationFn: () => SelectFolder("Select a Music Folder"),
     onSuccess: (data) => {
-      if (data) form.setFieldValue("path", data);
+      if (data) {
+        if (!form.state.values.name) {
+          form.setFieldValue("name", () => data.name);
+        }
+        form.setFieldValue("path", () => data.path);
+      }
     },
   });
 

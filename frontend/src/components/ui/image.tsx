@@ -29,7 +29,7 @@ export default function Image({
         className,
       )}
     >
-      {src ? (
+      {src && src != "/album/default.png" ? (
         <>
           <img
             src={src}

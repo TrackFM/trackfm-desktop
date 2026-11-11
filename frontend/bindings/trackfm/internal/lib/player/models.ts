@@ -20,10 +20,15 @@ export interface Album {
 
 export interface Artist {
     "id": string;
-    "mbzid"?: string | null;
+    "srcid": string;
+    "mbzid": string | null;
     "name": string;
-    "image": string;
-    "savedImage"?: string | null;
+    "primary_url": string;
+    "saved_primary": string | null;
+    "logo_url": string | null;
+    "saved_logo": string | null;
+    "fanart_url": string | null;
+    "saved_fanart": string | null;
 }
 
 export interface JellyfinItems {

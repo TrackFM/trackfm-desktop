@@ -19,11 +19,16 @@ type Source struct {
 }
 
 type Artist struct {
-	Id         string  `json:"id"`
-	MbzId      *string `json:"mbzid,omitempty"`
-	Name       string  `json:"name"`
-	Image      string  `json:"image"`
-	SavedImage *string `json:"savedImage,omitempty"`
+	Id           string  `json:"id"`
+	SrcId        string  `json:"srcid"`
+	MbzId        *string `json:"mbzid"`
+	Name         string  `json:"name"`
+	PrimaryUrl   string  `json:"primary_url"`
+	SavedPrimary *string `json:"saved_primary"`
+	LogoUrl      *string `json:"logo_url"`
+	SavedLogo    *string `json:"saved_logo"`
+	FanartUrl    *string `json:"fanart_url"`
+	SavedFanart  *string `json:"saved_fanart"`
 }
 
 type TrackSpec struct {
@@ -97,28 +102,23 @@ type JellyfinItems struct {
 	Items    []jellyfin.BaseItemDto
 }
 
-type artistDB struct {
-	Id   string `json:"id"`
-	Name string `json:"name"`
-}
-
 type trackDB struct {
-	Id             string     `json:"id"`
-	SrcId          string     `json:"srcid"`
-	MbzId          *string    `json:"mbzid"`
-	Title          string     `json:"title"`
-	Path           string     `json:"path"`
-	AlbumId        string     `json:"album_id"`
-	AlbumTitle     string     `json:"album_title"`
-	ThumbnailUrl   string     `json:"thumbnail_url"`
-	SavedThumbnail *string    `json:"saved_thumbnail"`
-	DiscNo         int64      `json:"disc_no"`
-	TrackNo        int64      `json:"track_no"`
-	DurationMs     int64      `json:"duration_ms"`
-	Artists        []artistDB `json:"artists"`
-	PlayCount      int64      `json:"play_count"`
-	Bitrate        int64      `json:"bitrate"`
-	SampleRate     int64      `json:"sample_rate"`
-	Channels       int64      `json:"channels"`
-	Format         string     `json:"format"`
+	Id             string   `json:"id"`
+	SrcId          string   `json:"srcid"`
+	MbzId          *string  `json:"mbzid"`
+	Title          string   `json:"title"`
+	Path           string   `json:"path"`
+	AlbumId        string   `json:"album_id"`
+	AlbumTitle     string   `json:"album_title"`
+	ThumbnailUrl   string   `json:"thumbnail_url"`
+	SavedThumbnail *string  `json:"saved_thumbnail"`
+	DiscNo         int64    `json:"disc_no"`
+	TrackNo        int64    `json:"track_no"`
+	DurationMs     int64    `json:"duration_ms"`
+	Artists        []Artist `json:"artists"`
+	PlayCount      int64    `json:"play_count"`
+	Bitrate        int64    `json:"bitrate"`
+	SampleRate     int64    `json:"sample_rate"`
+	Channels       int64    `json:"channels"`
+	Format         string   `json:"format"`
 }

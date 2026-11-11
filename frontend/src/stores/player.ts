@@ -206,12 +206,61 @@ function onendedhandler(store: StoreApi<Player>) {
   next();
 }
 
+function onwaitinghandler(store: StoreApi<Player>) {
+  const { getState: get, setState: set } = store;
+
+  const { playerElement, current } = get();
+
+  if (!playerElement || !current || playerElement.paused) return;
+
+  if (
+    playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+    isCurrentTimeBuffered(playerElement)
+  ) {
+    return;
+  }
+
+  set({ state: "loading" });
+}
+
+function onseekinghandler(store: StoreApi<Player>) {
+  const { getState: get, setState: set } = store;
+
+  const { playerElement, current } = get();
+
+  if (!playerElement || !current || playerElement.paused) return;
+
+  if (isCurrentTimeBuffered(playerElement)) return;
+
+  set({ state: "loading" });
+}
+
 function onplayinghandler(store: StoreApi<Player>) {
   const { setState: set, getState: get } = store;
   const { current, playerElement } = get();
   if (!current || !playerElement || playerElement.paused) return;
 
   set({ state: "playing" });
+}
+
+function onseekedhandler(store: StoreApi<Player>) {
+  const { getState: get, setState: set } = store;
+
+  const { playerElement } = get();
+
+  if (!playerElement) return;
+
+  if (playerElement.paused) {
+    set({ state: "paused" });
+    return;
+  }
+
+  if (
+    playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+    isCurrentTimeBuffered(playerElement)
+  ) {
+    set({ state: "playing" });
+  }
 }
 
 export const usePlayer = create<Player>((set, get, store) => ({
@@ -251,49 +300,14 @@ export const usePlayer = create<Player>((set, get, store) => ({
     element.onplaying = () => onplayinghandler(store);
     element.onpause = () => onpausehandler(store);
     element.onended = () => onendedhandler(store);
-    element.onwaiting = () => {
-      if (!get().current || element.paused) return;
-      if (
-        element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
-        isCurrentTimeBuffered(element)
-      ) {
-        return;
-      }
-
-      set({ state: "loading" });
-    };
-
+    element.onwaiting = () => onwaitinghandler(store);
     element.onerror = () => set({ state: "paused" });
-
     element.onvolumechange = () =>
       set({ volume: Number(element.volume.toFixed(1)) });
-
     element.ontimeupdate = () => ontimeupdatehandler(store);
     element.onloadedmetadata = () => onloadedmetadatahandler(store);
-
-    element.onseeking = () => {
-      if (!get().current || element.paused) return;
-
-      if (isCurrentTimeBuffered(element)) return;
-
-      set({ state: "loading" });
-    };
-
-    element.onseeked = () => {
-      if (!get().current) return;
-
-      if (element.paused) {
-        set({ state: "paused" });
-        return;
-      }
-
-      if (
-        element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
-        isCurrentTimeBuffered(element)
-      ) {
-        set({ state: "playing" });
-      }
-    };
+    element.onseeking = () => onseekinghandler(store);
+    element.onseeked = () => onseekedhandler(store);
   },
 
   play: (song) => {

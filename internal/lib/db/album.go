@@ -3,11 +3,11 @@ package db
 import (
 	"context"
 	"trackfm/db/generated"
-	"trackfm/internal/lib/musicbrainz"
+	"trackfm/internal/lib/metadata"
 	"trackfm/internal/utils"
 )
 
-func UpsertAlbum(db *generated.Queries, ctx context.Context, data *musicbrainz.AlbumData) (string, error) {
+func UpsertAlbum(db *generated.Queries, ctx context.Context, data *metadata.AlbumData) (string, error) {
 	artists, err := upsertArtists(db, ctx, data.Artists)
 	if err != nil {
 		return "", err

@@ -67,7 +67,7 @@ function Slider({
               render={
                 <SliderPrimitive.Thumb
                   data-slot="slider-thumb"
-                  className="opacity-0 group-hover/slider:opacity-100 duration-200 relative block size-4 shrink-0 rounded-full border border-ring bg-primary ring-ring/50 transition-[color,box-shadow,opacity] select-none after:absolute after:-inset-2 hover:ring-2 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
+                  className="opacity-0 group-hover/slider:opacity-100 duration-200 relative block w-2 h-4 shrink-0 rounded-full border border-ring bg-primary ring-ring/50 transition-[color,box-shadow,opacity] select-none after:absolute after:-inset-2 hover:ring-2 focus-visible:ring-3 focus-visible:outline-hidden active:ring-3 disabled:pointer-events-none disabled:opacity-50"
                 />
               }
             />

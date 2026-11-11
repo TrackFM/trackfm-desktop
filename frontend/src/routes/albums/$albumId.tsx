@@ -10,6 +10,7 @@ import {
   PenLine,
   Play,
   PlayIcon,
+  UserRound,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
@@ -35,6 +36,7 @@ import { useLongPress } from "@/hooks/use-long-press";
 import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
 import { TooltipText } from "@/components/ui/tooltip";
+import Loader from "@/components/icons/loader";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
@@ -56,13 +58,19 @@ function RouteComponent() {
 
   if (!album) return null;
 
+  console.log(album);
+
   return (
     <>
       <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
-        <div
-          className="bg-cover bg-position-[center_15%] border h-100 @xl/app-content:blur-3xl mask-[linear-gradient(to_bottom,black_0%,transparent_100%)]"
-          style={{ backgroundImage: `url(${album.savedImage ?? album.image})` }}
-        />
+        <div className="h-100 mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]">
+          <div
+            className="h-full bg-cover bg-position-[center_15%] @xl/app-content:blur-md"
+            style={{
+              backgroundImage: `url(${album.savedImage ?? album.image})`,
+            }}
+          />
+        </div>
         <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
           <Image
             src={album.savedImage ?? album.image}
@@ -73,13 +81,24 @@ function RouteComponent() {
           </Image>
 
           <div className="flex flex-col gap-4">
-            <div className="flex flex-col justify-end flex-1">
+            <div className="flex flex-col justify-end flex-1 gap-2">
               <h1 className="font-bold line-clamp-2 text-5xl mb-1 leading-tight">
                 {album.title}
               </h1>
-              <h1 className="line-clamp-2 text-2xl mb-1">
-                {album.artists?.map((a) => a.name).join(", ")}
-              </h1>
+              <div className="flex items-center gap-2">
+                {album.artists?.map((a) => (
+                  <div className="inline-flex items-center gap-2">
+                    <Image
+                      className="size-6 rounded-full"
+                      src={a.saved_primary ?? a.primary_url ?? ""}
+                      alt=""
+                    >
+                      <UserRound className="size-3 opacity-70" />
+                    </Image>
+                    <h4 className="font-semibold opacity-70">{a.name}</h4>
+                  </div>
+                ))}
+              </div>
               <AlbumInfo album={album} />
             </div>
             {album.tracks && <PlayButtons tracks={album.tracks} />}
@@ -89,11 +108,20 @@ function RouteComponent() {
         <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
           {album.tracks && <PlayButtons tracks={album.tracks} variant="mini" />}
 
-          <div className="space-y-px">
+          <div className="space-y-3">
             <h3 className="text-4xl font-bold">{album.title}</h3>
-            <h4 className="font-semibold opacity-70">
-              {album.artists?.map((a) => a.name).join(", ")}
-            </h4>
+            <div className="flex items-center gap-2">
+              {album.artists?.map((a) => (
+                <div className="inline-flex items-center gap-2">
+                  <Image
+                    className="size-6 rounded-full"
+                    src={a.saved_primary ?? a.primary_url}
+                    alt=""
+                  />
+                  <h4 className="font-semibold opacity-70">{a.name}</h4>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
@@ -277,6 +305,8 @@ function TracksTable({ tracks }: TracksTableProps) {
                   {current?.id == t.id ? (
                     state === "playing" ? (
                       <MusicPlaying className="bg-primary" />
+                    ) : state === "loading" ? (
+                      <Loader className="size-5 fill-primary" />
                     ) : (
                       <PlayIcon className="size-4 fill-primary stroke-primary" />
                     )
@@ -392,14 +422,27 @@ function MoreFromArtistCarousel({
     queryFn: () => GetArtistAlbums(artist.id, excludedAlbumId, provider),
   });
 
-  console.log(albums);
   const items = albums ?? [];
 
   if (albums?.length === 0) return null;
 
   return (
     <ItemCarousel
-      title={`More from ${artist.name}`}
+      heading={
+        <div className="flex items-center text-2xl font-semibold gap-2">
+          More from{" "}
+          {/* <span className="inline-flex items-center gap-1">
+            <Image
+              className="size-6 rounded-full"
+              src={artist.saved_primary ?? artist.primary_url ?? ""}
+              alt=""
+            >
+              <UserRound className="size-3 opacity-70" />
+            </Image> */}
+          {artist.name}
+          {/* </span> */}
+        </div>
+      }
       className="-mr-3 h-68 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
       data={items}

@@ -13,15 +13,17 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "auth:success": boolean;
+            "metadata:folder:end": string;
+            "metadata:folder:error": services$0.FolderScanErrorEventData;
+            "metadata:folder:start": string;
             "player:jellyfin-progress": services$0.JellyfinPlaybackData;
             "player:jellyfin-start": services$0.JellyfinPlaybackData;
             "player:jellyfin-stop": services$0.JellyfinPlaybackData;
             "player:next": string;
+            "player:previous": string;
             "player:seek": number;
+            "player:timeupdate": number;
             "player:toggle": string;
-            "scan:folder:end": string;
-            "scan:folder:error": services$0.FolderScanErrorEventData;
-            "scan:folder:start": string;
             "secret:deleted": string;
             "secret:set": string;
             "settings:updated": services$0.SettingsData;

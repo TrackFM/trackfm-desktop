@@ -12,24 +12,22 @@ import (
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
-func parseArtistsJSON(raw string) []Artist {
+func parseArtistsJSON(playerBaseUrl, raw string) []Artist {
 	if raw == "" {
 		return nil
 	}
 
-	var refs []artistDB
+	var artists []Artist
 
-	if err := json.Unmarshal([]byte(raw), &refs); err != nil {
+	if err := json.Unmarshal([]byte(raw), &artists); err != nil {
 		return nil
 	}
 
-	artists := make([]Artist, 0, len(refs))
-
-	for _, r := range refs {
-		artists = append(artists, Artist{
-			Id:   r.Id,
-			Name: r.Name,
-		})
+	for i := range artists {
+		a := &artists[i]
+		a.SavedPrimary = utils.ImgFromCache(playerBaseUrl, a.SavedPrimary)
+		a.SavedLogo = utils.ImgFromCache(playerBaseUrl, a.SavedLogo)
+		a.SavedFanart = utils.ImgFromCache(playerBaseUrl, a.SavedFanart)
 	}
 
 	return artists
@@ -49,18 +47,16 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 	tracks := make([]Track, 0, len(refs))
 
 	for _, r := range refs {
-		artists := make([]Artist, 0, len(r.Artists))
-
-		for _, artist := range r.Artists {
-			artists = append(artists, Artist{
-				Id:   artist.Id,
-				Name: artist.Name,
-			})
+		thumbnail := ""
+		if r.SavedThumbnail != nil && *r.SavedThumbnail != "" {
+			thumbnail = utils.PlayerImage(playerBaseUrl, *r.SavedThumbnail)
 		}
 
-		thumbnail := ""
-		if *r.SavedThumbnail != "" {
-			thumbnail = fmt.Sprintf("%s/image/%s", playerBaseUrl, *r.SavedThumbnail)
+		for i := range r.Artists {
+			a := &r.Artists[i]
+			a.SavedPrimary = utils.ImgFromCache(playerBaseUrl, a.SavedPrimary)
+			a.SavedLogo = utils.ImgFromCache(playerBaseUrl, a.SavedLogo)
+			a.SavedFanart = utils.ImgFromCache(playerBaseUrl, a.SavedFanart)
 		}
 
 		tracks = append(tracks, Track{
@@ -70,7 +66,7 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 			AlbumId:    r.AlbumId,
 			AlbumTitle: r.AlbumTitle,
 			Duration:   r.DurationMs,
-			Artists:    artists,
+			Artists:    r.Artists,
 			DiscNo:     r.DiscNo,
 			TrackNo:    r.TrackNo,
 
@@ -98,14 +94,14 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 }
 
 func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithArtist) Album {
-	img := *row.SavedCover
+	img := row.SavedCover
 	if thumbnail {
-		img = *row.SavedThumbnail
+		img = row.SavedThumbnail
 	}
 
 	cover := ""
-	if img != "" {
-		cover = fmt.Sprintf("%s/image/%s", playerBaseUrl, img)
+	if img != nil && *img != "" {
+		cover = utils.PlayerImage(playerBaseUrl, *img)
 	}
 
 	return Album{
@@ -118,7 +114,7 @@ func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithA
 		Id:          row.ID,
 		MbzId:       row.Mbzid,
 		Title:       row.Title,
-		Artists:     parseArtistsJSON(row.Artists),
+		Artists:     parseArtistsJSON(playerBaseUrl, row.Artists),
 		ReleaseDate: row.ReleasedDate,
 		PlayCount:   row.PlayCount,
 		Image:       row.CoverUrl,
@@ -138,7 +134,7 @@ func AlbumsFromRows(playerBaseUrl string, rows []generated.AlbumWithArtist) []Al
 
 func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow) Album {
 	cover := row.CoverUrl
-	if *row.SavedCover != "" {
+	if row.SavedCover != nil && *row.SavedCover != "" {
 		cover = utils.PlayerImage(playerBaseUrl, *row.SavedCover)
 	}
 
@@ -152,7 +148,7 @@ func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow)
 		Id:          row.ID,
 		MbzId:       row.Mbzid,
 		Title:       row.Title,
-		Artists:     parseArtistsJSON(row.Artists),
+		Artists:     parseArtistsJSON(playerBaseUrl, row.Artists),
 		Tracks:      parseTracksJSON(playerBaseUrl, row.Tracks),
 		ReleaseDate: row.ReleasedDate,
 		PlayCount:   row.PlayCount,
@@ -202,20 +198,8 @@ func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) Search
 }
 
 func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Track {
-
-	artistsDB := parseArtistsJSON(row.Artists)
-
-	artists := make([]Artist, 0, len(row.Artists))
-
-	for _, artist := range artistsDB {
-		artists = append(artists, Artist{
-			Id:   artist.Id,
-			Name: artist.Name,
-		})
-	}
-
 	thumbnail := new(string)
-	if *row.SavedThumbnail != "" {
+	if row.SavedThumbnail != nil && *row.SavedThumbnail != "" {
 		url := utils.PlayerImage(playerBaseUrl, *row.SavedThumbnail)
 		thumbnail = &url
 	}
@@ -227,7 +211,7 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 		AlbumId:    row.AlbumID,
 		AlbumTitle: row.AlbumTitle,
 		Duration:   row.DurationMs,
-		Artists:    artists,
+		Artists:    parseArtistsJSON(playerBaseUrl, row.Artists),
 		DiscNo:     row.DiscNo,
 		TrackNo:    row.TrackNo,
 
@@ -296,7 +280,13 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 
 	artists := make([]Artist, 0, len(data.AlbumArtists))
 	for _, a := range data.AlbumArtists {
-		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName()})
+		banner := utils.JellyfinBackdropUrlById(serverUrl, a.GetId(), 0, 1000)
+		logo := utils.JellyfinImageUrlById(serverUrl, a.GetId(), "Logo", 500)
+
+		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName(),
+			PrimaryUrl: utils.JellyfinImageUrlById(serverUrl, a.GetId(), "Primary", 500),
+			FanartUrl:  &banner,
+			LogoUrl:    &logo})
 	}
 
 	mbzId := ""

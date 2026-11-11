@@ -42,6 +42,11 @@ export interface PlayerSettings {
     "port": string;
 }
 
+export interface SelectFolderData {
+    "name": string;
+    "path": string;
+}
+
 export interface SettingsData {
     "primaryColor": string;
     "metadata": MetadataSettings;

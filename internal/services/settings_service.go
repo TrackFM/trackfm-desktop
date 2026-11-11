@@ -166,10 +166,24 @@ func (s *SettingsService) RemoveSource(id string) error {
 	return nil
 }
 
-func (s *SettingsService) SelectFolder(title string) (string, error) {
-	return s.app.Dialog.OpenFile().
+type SelectFolderData struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+func (s *SettingsService) SelectFolder(title string) (*SelectFolderData, error) {
+	path, err := s.app.Dialog.OpenFile().
 		CanChooseDirectories(true).
 		CanChooseFiles(false).
 		SetTitle(title).
 		PromptForSingleSelection()
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &SelectFolderData{
+		Name: filepath.Base(path),
+		Path: path,
+	}, nil
 }

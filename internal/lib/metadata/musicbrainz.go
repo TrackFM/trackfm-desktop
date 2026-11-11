@@ -1,10 +1,9 @@
-package musicbrainz
+package metadata
 
 import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"slices"
@@ -27,30 +26,7 @@ var MBZurl = &url.URL{
 	Path:   "/ws/2",
 }
 
-func buildUrl(pathElt []string, queries map[string]string) *url.URL {
-	url := MBZurl.JoinPath(pathElt...)
-	query := url.Query()
-
-	for k, v := range queries {
-		query.Add(k, v)
-	}
-
-	url.RawQuery = query.Encode()
-
-	return url
-}
-
-func buildRequest(method string, url *url.URL, body io.Reader) (*http.Request, error) {
-	req, err := http.NewRequest(method, url.String(), body)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", "TrackFM/0.0.1 ( https://trackfm.app/contact )")
-	req.Header.Set("Accept", "application/json")
-	return req, nil
-}
-
-var fetchTicker = time.Tick(2 * time.Second)
+var fetchTicker = time.Tick(3500 * time.Millisecond)
 
 // rate limiter got 1/req sec but multiple go routines call it
 func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
@@ -61,7 +37,7 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 	for attempt := 1; attempt != retry; attempt++ {
 		<-fetchTicker
 
-		req, reqErr := buildRequest(method, url, nil)
+		req, reqErr := utils.BuildRequest(method, url, nil)
 		if reqErr != nil {
 			return nil, reqErr
 		}
@@ -73,7 +49,7 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 		}
 
 		status = response.StatusCode
-		if status == http.StatusOK {
+		if status == http.StatusOK || status == http.StatusNotFound {
 			break
 		}
 
@@ -96,22 +72,6 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 	}
 
 	return body, nil
-}
-
-type MBZTags string
-
-const (
-	trackId        MBZTags = "musicbrainz_trackid"
-	releaseGroupId MBZTags = "musicbrainz_releasegroupid"
-	albumId        MBZTags = "musicbrainz_albumid"
-	artistId       MBZTags = "musicbrainz_artistid"
-)
-
-type MusicBrainzTags struct {
-	TrackId        string
-	ReleaseGroupId string
-	AlbumId        string
-	ArtistId       string
 }
 
 func ParseTags(tags map[string]any) (*MusicBrainzTags, error) {
@@ -142,89 +102,6 @@ func ParseTags(tags map[string]any) (*MusicBrainzTags, error) {
 	return data, nil
 }
 
-// TODO: separate like realease media etc in its own struct
-type MBZReleaseResponse struct {
-	Id        string `json:"id"`
-	Title     string `json:"title"`
-	Date      string `json:"date"`
-	CoversArt struct {
-		Count int `json:"count"`
-	} `json:"cover-art-archive"`
-	ArtistCredit []struct {
-		Name   string `json:"name"`
-		Artist struct {
-			Id string `json:"id"`
-		} `json:"artist"`
-	} `json:"artist-credit"`
-	Media []struct {
-		TrackCount int `json:"track-count"`
-		Tracks     []struct {
-			Number    string `json:"number"`
-			Recording struct {
-				Id           string `json:"id"`
-				Title        string `json:"title"`
-				ArtistCredit []struct {
-					Artist struct {
-						Id   string `json:"id"`
-						Name string `json:"name"`
-					} `json:"artist"`
-				} `json:"artist-credit"`
-			} `json:"recording"`
-			Length int `json:"length"`
-		} `json:"tracks"`
-		Position int `json:"position"`
-	} `json:"media"`
-}
-
-type ImageData struct {
-	ThumbnailUrl      string
-	CoverUrl          string
-	SavedThumbnailUrl string
-	SavedCoverUrl     string
-}
-
-type AlbumData struct {
-	SrcId string
-
-	Id   string
-	Path string
-	Date string
-	Name string
-
-	Images *ImageData
-
-	Artists     []*Artist
-	TracksCount int
-	Tracks      []*AlbumTrack
-	// add genre maybe later if usefull
-}
-
-type Artist struct {
-	Id    string
-	SrcId string
-	Name  string
-}
-
-type TrackSpec struct {
-	BitRate    int64
-	SampleRate int64
-	Channels   int64
-	Format     string
-}
-
-type AlbumTrack struct {
-	SrcId string
-
-	Id       string
-	Disc     int
-	Number   int
-	Title    string
-	Duration int
-	Path     string
-	Artists  []*Artist
-	Specs    TrackSpec
-}
-
 func GetAlbumData(albumId string) (*AlbumData, error) {
 	pathElt := []string{"release", albumId}
 	queries := map[string]string{
@@ -232,9 +109,9 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 		"inc": "artist-credits+recordings",
 	}
 
-	url := buildUrl(pathElt, queries)
+	url := utils.BuildUrl(MBZurl, pathElt, queries)
 
-	data, err := getDataFromMbz[MBZReleaseResponse]("GET", url, -1)
+	data, err := getDataFromMbz[MBZReleaseResponse](http.MethodGet, url, -1)
 	if err != nil {
 		return nil, err
 	}
@@ -274,19 +151,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	return albumData, nil
 }
 
-type MBZQueryResponse struct {
-	Releases []struct {
-		Id           string `json:"id"`
-		Score        int    `json:"score"`
-		ReleaseGroup struct {
-			Id string `json:"id"`
-		} `json:"release-group"`
-		TrackCount int `json:"track-count"`
-	} `json:"releases"`
-}
-
 func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
-
 	pathElt := []string{"release"}
 	queries := map[string]string{
 		"fmt": "json",
@@ -298,9 +163,9 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 		),
 	}
 
-	url := buildUrl(pathElt, queries)
+	url := utils.BuildUrl(MBZurl, pathElt, queries)
 
-	data, err := getDataFromMbz[MBZQueryResponse]("GET", url, -1)
+	data, err := getDataFromMbz[MBZQueryResponse](http.MethodGet, url, -1)
 	if err != nil {
 		return "", "", err
 	}
@@ -317,4 +182,27 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 	}
 
 	return "", "", errors.New("no album matched")
+}
+
+func GetArtistData(mbzid string) (*Artist, error) {
+	pathElt := []string{"artist", mbzid}
+	queries := map[string]string{
+		"fmt": "json",
+		"inc": "genres",
+	}
+
+	url := utils.BuildUrl(MBZurl, pathElt, queries)
+
+	data, err := getDataFromMbz[MBZArtistResponse](http.MethodGet, url, -1)
+	if err != nil {
+		return nil, err
+	}
+
+	artist := new(Artist)
+	artist.Id = mbzid
+	artist.Name = data.Name
+
+	artist.Images = GetArtistImages(mbzid)
+
+	return artist, nil
 }

@@ -10,12 +10,12 @@ interface ItemCarouselProps<TData, TContext> extends VirtuosoProps<
   TData,
   TContext
 > {
-  title: string;
+  heading: React.ReactElement | string;
   onRefesh?: () => void;
 }
 
 export default function ItemCarousel<TData, TContext>({
-  title,
+  heading,
   onRefesh,
   ...props
 }: ItemCarouselProps<TData, TContext>) {
@@ -44,7 +44,11 @@ export default function ItemCarousel<TData, TContext>({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex gap-2 items-center">
-          <h3 className="text-2xl font-semibold">{title}</h3>
+          {typeof heading === "string" ? (
+            <h3 className="text-2xl font-semibold">{heading}</h3>
+          ) : (
+            heading
+          )}
           {onRefesh && (
             <TooltipText
               text="Refresh"

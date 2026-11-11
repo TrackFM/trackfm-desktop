@@ -30,7 +30,9 @@ type JellyfinPlaybackData struct {
 func RegisterPlayerEvents() {
 	application.RegisterEvent[string]("player:toggle")
 	application.RegisterEvent[string]("player:next")
+	application.RegisterEvent[string]("player:previous")
 	application.RegisterEvent[float64]("player:seek")
+	application.RegisterEvent[float64]("player:timeupdate")
 
 	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-start")
 	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-progress")
@@ -286,6 +288,7 @@ func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string, provider play
 		for _, a := range data {
 			albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 		}
+		return albums
 	case player.Jellyfin:
 		return nil
 	}
