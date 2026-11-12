@@ -99,7 +99,7 @@ export const AlbumItem = memo(function AlbumLink({
         className,
       )}
       params={{ albumId: album.id }}
-      search={{ provider: album.source.type, sourceId: album.source.serverId }}
+      search={{ sourceId: album.source.serverId }}
     >
       <div className="relative aspect-square w-full">
         <Image
@@ -291,7 +291,6 @@ export const TrackItem = memo(function TrackLink({
       )}
       params={{ albumId: track.albumId }}
       search={{
-        provider: track.source.type,
         ...(track.source.type !== Provider.Files && {
           sourceId: track.source.serverId,
         }),

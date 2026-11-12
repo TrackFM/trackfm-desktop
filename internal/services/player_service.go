@@ -205,7 +205,16 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 }
 
 // TODO: instead of passing provider get it from settings with sourceId
-func (p *Player) GetAlbum(provider playerLib.Provider, sourceId, albumId string) playerLib.Album {
+func (p *Player) GetAlbum(sourceId, albumId string) playerLib.Album {
+	provider := playerLib.Files
+
+	for _, p := range p.settings.settingsData.Sources {
+		if p.Id == sourceId {
+			provider = p.Provider
+			break
+		}
+	}
+
 	switch provider {
 	case playerLib.Files:
 		data, err := p.db.GetAlbumById(p.ctx, albumId)

@@ -429,7 +429,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
       songList = src.tracks;
     } else {
       const { data } = await tryCatch(
-        GetAlbum(src.source.type, src.source.serverId ?? "", src.id),
+        GetAlbum(src.source.serverId ?? "", src.id),
       );
 
       if (data && data.tracks) songList = data.tracks;

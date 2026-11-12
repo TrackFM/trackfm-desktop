@@ -42,17 +42,16 @@ export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
     trackId: z.string().optional(),
     sourceId: z.string().nullable().optional(),
-    provider: z.enum(Provider),
   }),
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { provider, sourceId } = Route.useSearch();
+  const { sourceId } = Route.useSearch();
 
   const { data: album } = useQuery({
-    queryFn: () => GetAlbum(provider, sourceId ?? "", albumId),
+    queryFn: () => GetAlbum(sourceId ?? "", albumId),
     queryKey: [albumId, "tracks"],
   });
 
@@ -115,7 +114,9 @@ function RouteComponent() {
                     className="size-6 rounded-full"
                     src={a.saved_primary ?? a.primary_url}
                     alt=""
-                  />
+                  >
+                    <UserRound className="size-3 opacity-70" />
+                  </Image>
                   <h4 className="font-semibold opacity-70">{a.name}</h4>
                 </div>
               ))}

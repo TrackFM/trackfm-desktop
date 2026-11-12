@@ -9,8 +9,11 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 // @ts-ignore: Unused imports
 import * as player$0 from "../lib/player/models.js";
 
-export function GetAlbum(provider: player$0.Provider, sourceId: string, albumId: string): $CancellablePromise<player$0.Album> {
-    return $Call.ByID(680270648, provider, sourceId, albumId);
+/**
+ * TODO: instead of passing provider get it from settings with sourceId
+ */
+export function GetAlbum(sourceId: string, albumId: string): $CancellablePromise<player$0.Album> {
+    return $Call.ByID(680270648, sourceId, albumId);
 }
 
 export function GetAlbums(shuffle: boolean): $CancellablePromise<player$0.Album[] | null> {
