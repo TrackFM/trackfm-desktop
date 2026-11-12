@@ -3,6 +3,7 @@ package utils
 import (
 	"fmt"
 	"net/url"
+	"strconv"
 
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
@@ -18,38 +19,28 @@ func ItemUrl(serverUrl, token string, item jellyfin.BaseItemDto) string {
 		serverUrl, item.GetId(), url.QueryEscape(token))
 }
 
-// TODO: one fn for all images
-
-func JellyfinImageUrl(baseUrl string, item jellyfin.BaseItemDto, width int) string {
-	id := item.GetId()
-	tag := ""
-
-	if primary, ok := item.GetImageTags()["Primary"]; ok {
-		tag = *primary
-	}
-
-	if tag == "" {
-		id = item.GetAlbumId()
-		tag = item.GetAlbumPrimaryImageTag()
-	}
-
-	if id == "" || tag == "" {
+func JellyfinImageUrl(baseUrl, id, imageType, tag string, index, width int) string {
+	if id == "" || imageType == "" {
 		return ""
 	}
 
-	return fmt.Sprintf("%s/Items/%s/Images/Primary?tag=%s&maxWidth=%d&quality=90", baseUrl, id, tag, width)
-}
-
-func JellyfinImageUrlById(baseUrl, id, imageType string, width int) string {
-	if id == "" {
+	imgUrl, err := url.Parse(baseUrl)
+	if err != nil {
 		return ""
 	}
-	return fmt.Sprintf("%s/Items/%s/Images/%s?maxWidth=%d&quality=90", baseUrl, id, imageType, width)
-}
 
-func JellyfinBackdropUrlById(baseUrl, id string, index, width int) string {
-	if id == "" {
-		return ""
+	imgUrl = imgUrl.JoinPath("Items", id, "Images", imageType)
+	if imageType == "Backdrop" {
+		imgUrl = imgUrl.JoinPath(strconv.Itoa(index))
 	}
-	return fmt.Sprintf("%s/Items/%s/Images/Backdrop/%d?maxWidth=%d&quality=90", baseUrl, id, index, width)
+
+	q := imgUrl.Query()
+	q.Set("maxWidth", strconv.Itoa(width))
+	q.Set("quality", "90")
+	if tag != "" {
+		q.Set("tag", tag)
+	}
+	imgUrl.RawQuery = q.Encode()
+
+	return imgUrl.String()
 }

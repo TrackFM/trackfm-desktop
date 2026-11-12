@@ -252,7 +252,7 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 	image := ""
 	// getter get for parent so doesnt work on album itself since it has no parent
 	if tag := data.ImageTags["Primary"]; tag != nil && *tag != "" {
-		image = utils.JellyfinImageUrl(serverUrl, data, 500)
+		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", *tag, 0, 500)
 	}
 
 	uri := utils.ItemUri(serverUrl, data)
@@ -280,13 +280,14 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 
 	artists := make([]Artist, 0, len(data.AlbumArtists))
 	for _, a := range data.AlbumArtists {
-		banner := utils.JellyfinBackdropUrlById(serverUrl, a.GetId(), 0, 1000)
-		logo := utils.JellyfinImageUrlById(serverUrl, a.GetId(), "Logo", 500)
+		banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+		logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
 
 		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName(),
-			PrimaryUrl: utils.JellyfinImageUrlById(serverUrl, a.GetId(), "Primary", 500),
+			PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
 			FanartUrl:  &banner,
-			LogoUrl:    &logo})
+			LogoUrl:    &logo,
+		})
 	}
 
 	mbzId := ""
@@ -309,7 +310,7 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 		Artists:     artists,
 		ReleaseDate: &year,
 		PlayCount:   int64(*data.GetUserData().PlayCount),
-		Image:       utils.JellyfinImageUrl(serverUrl, data, 500),
+		Image:       utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500),
 	}
 }
 
@@ -364,7 +365,7 @@ func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfi
 		Artists:    artists,
 		PlayCount:  int64(*data.GetUserData().PlayCount),
 		Specs:      specs,
-		Image:      utils.JellyfinImageUrl(serverUrl, data, 500),
+		Image:      utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500),
 		Source: Source{
 			Id:       data.GetServerId(),
 			Type:     Jellyfin,
@@ -422,6 +423,14 @@ func jellyfinItemToSearchItem(baseUrl, token string, data jellyfin.BaseItemDto) 
 
 	uri := utils.ItemUri(baseUrl, data)
 
+	id, tag := data.GetId(), ""
+	if p, ok := data.GetImageTags()["Primary"]; ok && p != nil {
+		tag = *p
+	}
+	if tag == "" {
+		id, tag = data.GetAlbumId(), data.GetAlbumPrimaryImageTag()
+	}
+
 	return SearchItem{
 		Source: Source{
 			Id:       data.GetServerId(),
@@ -433,7 +442,7 @@ func jellyfinItemToSearchItem(baseUrl, token string, data jellyfin.BaseItemDto) 
 		Id:          data.GetId(),
 		Type:        itemType,
 		Title:       data.GetName(),
-		ImageUrl:    utils.JellyfinImageUrl(baseUrl, data, 120),
+		ImageUrl:    utils.JellyfinImageUrl(baseUrl, id, "Primary", tag, 0, 120),
 		ArtistNames: artists,
 		AlbumID:     albumId,
 	}
