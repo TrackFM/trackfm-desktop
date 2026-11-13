@@ -24,6 +24,10 @@ export function GetArtistAlbums(artistId: string, excludedAlbumId: string, provi
     return $Call.ByID(3631748350, artistId, excludedAlbumId, provider);
 }
 
+export function GetArtists(): $CancellablePromise<player$0.Artist[] | null> {
+    return $Call.ByID(871824203);
+}
+
 export function GetMostPlayedTracks(): $CancellablePromise<player$0.Track[] | null> {
     return $Call.ByID(2920185065);
 }

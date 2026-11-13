@@ -285,7 +285,30 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 	})
 
 	return tracks
+}
 
+func (p *Player) GetArtists() []playerLib.Artist {
+	fsArtists, _ := p.db.GetArtists(p.ctx)
+
+	jellyfinArtists := p.jellfyin.GetJellyfinServersArtists()
+
+	artists := make([]playerLib.Artist, 0, len(fsArtists)+len(jellyfinArtists))
+
+	for _, a := range fsArtists {
+		artists = append(artists, playerLib.ArtistFromRow(p.GetUrl(), a))
+	}
+
+	for _, a := range jellyfinArtists {
+		for _, i := range a.Items {
+			artists = append(artists, playerLib.JellyfinDataToArtist(a.BaseUrl, a.UserId, a.DeviceId, a.Token, i))
+		}
+	}
+
+	slices.SortFunc(artists, func(i, j playerLib.Artist) int {
+		return strings.Compare(i.Name, j.Name)
+	})
+
+	return artists
 }
 
 func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string, provider player.Provider) []playerLib.Album {

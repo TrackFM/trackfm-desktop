@@ -20,7 +20,7 @@ type Source struct {
 
 type Artist struct {
 	Id           string  `json:"id"`
-	SrcId        string  `json:"srcid"`
+	Source       Source  `json:"source"`
 	MbzId        *string `json:"mbzid"`
 	Name         string  `json:"name"`
 	PrimaryUrl   string  `json:"primary_url"`

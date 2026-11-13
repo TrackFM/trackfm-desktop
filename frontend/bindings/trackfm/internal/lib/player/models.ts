@@ -20,7 +20,7 @@ export interface Album {
 
 export interface Artist {
     "id": string;
-    "srcid": string;
+    "source": Source;
     "mbzid": string | null;
     "name": string;
     "primary_url": string;

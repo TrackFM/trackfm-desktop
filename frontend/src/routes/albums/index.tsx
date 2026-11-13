@@ -35,6 +35,7 @@ function RouteComponent() {
           customScrollParent={scrollParent}
           totalCount={albums.length}
           listClassName="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
+          overscan={750}
           itemContent={(index) =>
             albums[index] && <AlbumItem album={albums[index]} />
           }

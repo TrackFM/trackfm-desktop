@@ -29,12 +29,18 @@ SET
         excluded.saved_primary,
         artists.saved_primary
     ),
-    logo_url = COALESCE(excluded.logo_url, artists.logo_url),
+    logo_url = COALESCE(
+        excluded.logo_url,
+        artists.logo_url
+    ),
     saved_logo = COALESCE(
         excluded.saved_logo,
         artists.saved_logo
     ),
-    fanart_url = COALESCE(excluded.fanart_url, artists.fanart_url),
+    fanart_url = COALESCE(
+        excluded.fanart_url,
+        artists.fanart_url
+    ),
     saved_fanart = COALESCE(
         excluded.saved_fanart,
         artists.saved_fanart
@@ -149,16 +155,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', ar.id,
-                            'srcid', ar.srcId,
-                            'mbzid', ar.mbzid,
-                            'name', ar.name,
-                            'primary_url', ar.primary_url,
-                            'saved_primary', ar.saved_primary,
-                            'logo_url', ar.logo_url,
-                            'saved_logo', ar.saved_logo,
-                            'fanart_url', ar.fanart_url,
-                            'saved_fanart', ar.saved_fanart
+                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
                         )
                     )
                 FROM album_artists aa
@@ -178,16 +175,7 @@ SELECT
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
-                                                'id', ar2.id,
-                                                'srcid', ar2.srcId,
-                                                'mbzid', ar2.mbzid,
-                                                'name', ar2.name,
-                                                'primary_url', ar2.primary_url,
-                                                'saved_primary', ar2.saved_primary,
-                                                'logo_url', ar2.logo_url,
-                                                'saved_logo', ar2.saved_logo,
-                                                'fanart_url', ar2.fanart_url,
-                                                'saved_fanart', ar2.saved_fanart
+                                                'id', ar2.id, 'srcid', ar2.srcId, 'mbzid', ar2.mbzid, 'name', ar2.name, 'primary_url', ar2.primary_url, 'saved_primary', ar2.saved_primary, 'logo_url', ar2.logo_url, 'saved_logo', ar2.saved_logo, 'fanart_url', ar2.fanart_url, 'saved_fanart', ar2.saved_fanart
                                             )
                                         ), '[]'
                                     )
@@ -250,16 +238,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', ar.id,
-                            'srcid', ar.srcId,
-                            'mbzid', ar.mbzid,
-                            'name', ar.name,
-                            'primary_url', ar.primary_url,
-                            'saved_primary', ar.saved_primary,
-                            'logo_url', ar.logo_url,
-                            'saved_logo', ar.saved_logo,
-                            'fanart_url', ar.fanart_url,
-                            'saved_fanart', ar.saved_fanart
+                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
                         )
                     )
                 FROM track_artists ta

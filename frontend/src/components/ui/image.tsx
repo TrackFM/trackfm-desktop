@@ -20,6 +20,7 @@ export default function Image({
   children,
 }: ImageProps) {
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
+  const [err, setErr] = useState<boolean>(false);
 
   return (
     <div
@@ -29,13 +30,14 @@ export default function Image({
         className,
       )}
     >
-      {src && src != "/album/default.png" ? (
+      {src && !err ? (
         <>
           <img
             src={src}
             alt={alt}
             loading="lazy"
             decoding="async"
+            onError={() => setErr(true)}
             onLoad={() => setImgLoaded(true)}
             className={cn(
               "absolute inset-0 size-full object-cover select-none [-webkit-user-drag:none]",

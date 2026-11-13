@@ -235,13 +235,56 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 	}
 }
 
+func ArtistFromRow(playerBaseUrl string, row generated.Artist) Artist {
+	primary := new(string)
+	if row.SavedPrimary != nil && *row.SavedPrimary != "" {
+		url := utils.PlayerImage(playerBaseUrl, *row.SavedPrimary)
+		primary = &url
+	}
+
+	logo := new(string)
+	if row.SavedLogo != nil && *row.SavedLogo != "" {
+		url := utils.PlayerImage(playerBaseUrl, *row.SavedLogo)
+		logo = &url
+	}
+
+	banner := new(string)
+	if row.SavedFanart != nil && *row.SavedFanart != "" {
+		url := utils.PlayerImage(playerBaseUrl, *row.SavedFanart)
+		banner = &url
+	}
+
+	return Artist{
+		Source: Source{
+			Id:   row.Srcid,
+			Type: Files,
+		},
+		Id:           row.ID,
+		MbzId:        row.Mbzid,
+		Name:         row.Name,
+		PrimaryUrl:   row.PrimaryUrl,
+		SavedPrimary: primary,
+		LogoUrl:      row.LogoUrl,
+		SavedLogo:    logo,
+		FanartUrl:    row.FanartUrl,
+		SavedFanart:  banner,
+	}
+}
+
 // JELLYFIN
 func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Album {
 	year := data.GetPremiereDate().Format("2006-01-02")
 
-	artists := make([]Artist, 0, len(data.Artists))
+	artists := make([]Artist, 0, len(data.AlbumArtists))
 	for _, a := range data.AlbumArtists {
-		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName()})
+		banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+		logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
+
+		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName(),
+			PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
+			FanartUrl:  &banner,
+			LogoUrl:    &logo,
+		})
 	}
 
 	mbzId := ""
@@ -315,9 +358,16 @@ func jellyfinTrackToAlbum(serverUrl string, data jellyfin.BaseItemDto) Album {
 }
 
 func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Track {
-	artists := make([]Artist, 0, len(data.Artists))
-	for _, a := range data.Artists {
-		artists = append(artists, Artist{Name: a})
+	artists := make([]Artist, 0, len(data.AlbumArtists))
+	for _, a := range data.AlbumArtists {
+		banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+		logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
+
+		artists = append(artists, Artist{Id: a.GetId(), Name: a.GetName(),
+			PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
+			FanartUrl:  &banner,
+			LogoUrl:    &logo,
+		})
 	}
 
 	mbzId := ""
@@ -373,6 +423,36 @@ func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfi
 			Url:      utils.ItemUrl(serverUrl, token, data),
 			Uri:      &uri,
 		},
+	}
+}
+
+func JellyfinDataToArtist(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Artist {
+
+	mbzId := ""
+	if data.ProviderIds["MusicBrainzTrack"] != nil {
+		mbzId = *data.ProviderIds["MusicBrainzTrack"]
+	}
+
+	uri := utils.ItemUri(serverUrl, data)
+
+	primary := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", "", 0, 500)
+	banner := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Backdrop", "", 0, 1000)
+	logo := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Logo", "", 0, 500)
+
+	return Artist{
+		Source: Source{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+			Url:      utils.ItemUrl(serverUrl, token, data),
+			Uri:      &uri,
+		},
+		Id:         data.GetId(),
+		MbzId:      &mbzId,
+		Name:       data.GetName(),
+		PrimaryUrl: primary,
+		LogoUrl:    &logo,
+		FanartUrl:  &banner,
 	}
 }
 
