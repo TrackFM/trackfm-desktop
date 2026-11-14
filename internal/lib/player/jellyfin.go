@@ -1,0 +1,254 @@
+package player
+
+import (
+	"strings"
+	"trackfm/internal/utils"
+
+	"github.com/sj14/jellyfin-go/api"
+	jellyfin "github.com/sj14/jellyfin-go/api"
+)
+
+func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Album {
+	year := data.GetPremiereDate().Format("2006-01-02")
+
+	src := Source{
+		Id:       data.GetServerId(),
+		Type:     Jellyfin,
+		ServerId: data.ServerId.Get(),
+	}
+
+	artists := make([]Artist, 0, len(data.AlbumArtists))
+	for _, a := range data.AlbumArtists {
+		banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+		logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
+
+		artists = append(artists, Artist{
+			Id:         a.GetId(),
+			Source:     src,
+			Name:       a.GetName(),
+			PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
+			FanartUrl:  &banner,
+			LogoUrl:    &logo,
+		})
+	}
+
+	image := ""
+	// getter get for parent so doesnt work on album itself since it has no parent
+	if tag := data.ImageTags["Primary"]; tag != nil && *tag != "" {
+		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", *tag, 0, 500)
+	}
+
+	uri := utils.ItemUri(serverUrl, data)
+
+	return Album{
+		Source: Source{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+			Uri:      &uri,
+		},
+		Id:          data.GetId(),
+		MbzId:       jellyfinProviderId(data, "MusicBrainzAlbum"),
+		Title:       data.GetName(),
+		Artists:     artists,
+		ReleaseDate: &year,
+		PlayCount:   jellyfinPlayCount(data),
+		Image:       image,
+	}
+}
+
+func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Track {
+	src := Source{
+		Id:       data.GetServerId(),
+		Type:     Jellyfin,
+		ServerId: data.ServerId.Get(),
+	}
+
+	artists := make([]Artist, 0, len(data.ArtistItems))
+	for _, a := range data.ArtistItems {
+		banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+		logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
+
+		artists = append(artists, Artist{
+			Id:         a.GetId(),
+			Source:     src,
+			Name:       a.GetName(),
+			PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
+			FanartUrl:  &banner,
+			LogoUrl:    &logo,
+		})
+	}
+
+	var specs *TrackSpec
+	if len(data.MediaSources) > 0 {
+		src := data.MediaSources[0]
+
+		specs = &TrackSpec{
+			BitRate: int64(src.GetBitrate()),
+			Format:  src.GetContainer(),
+		}
+
+		for _, s := range src.MediaStreams {
+			if s.GetType() != api.MEDIASTREAMTYPE_AUDIO {
+				continue
+			}
+
+			specs.Format = s.GetCodec()
+			specs.SampleRate = int64(s.GetSampleRate())
+			specs.Channels = int64(s.GetChannels())
+
+			if bitrate := s.GetBitRate(); bitrate > 0 {
+				specs.BitRate = int64(bitrate)
+			}
+
+			break
+		}
+	}
+
+	uri := utils.ItemUri(serverUrl, data)
+
+	return Track{
+		Id:         data.GetId(),
+		MbzId:      jellyfinProviderId(data, "MusicBrainzTrack"),
+		Title:      data.GetName(),
+		AlbumId:    data.GetAlbumId(),
+		AlbumTitle: data.GetAlbum(),
+		DiscNo:     int64(data.GetParentIndexNumber()),
+		TrackNo:    int64(data.GetIndexNumber()),
+		Duration:   data.GetRunTimeTicks() / 10_000,
+		Artists:    artists,
+		PlayCount:  jellyfinPlayCount(data),
+		Specs:      specs,
+		Image:      utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500),
+		Source: Source{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+			Url:      utils.ItemUrl(serverUrl, token, data),
+			Uri:      &uri,
+		},
+	}
+}
+
+func JellyfinDataToArtist(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Artist {
+
+	uri := utils.ItemUri(serverUrl, data)
+
+	primary := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", "", 0, 500)
+	banner := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Backdrop", "", 0, 1000)
+	logo := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Logo", "", 0, 500)
+
+	return Artist{
+		Source: Source{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+			Url:      utils.ItemUrl(serverUrl, token, data),
+			Uri:      &uri,
+		},
+		Id:         data.GetId(),
+		MbzId:      jellyfinProviderId(data, "MusicBrainzArtist"),
+		Name:       data.GetName(),
+		PrimaryUrl: primary,
+		LogoUrl:    &logo,
+		FanartUrl:  &banner,
+	}
+}
+
+func JellyfinDataToAlbumWithTracks(serverUrl, userId, deviceId, token string, albumData jellyfin.BaseItemDto, trackData []jellyfin.BaseItemDto) Album {
+	album := JellyfinDataToAlbum(serverUrl, token, albumData)
+
+	tracks := make([]Track, 0, len(trackData))
+	for _, t := range trackData {
+		tracks = append(tracks, JellyfinDataToTrack(serverUrl, userId, deviceId, token, t))
+	}
+
+	album.Tracks = tracks
+	return album
+}
+
+func jellyfinItemToSearchItem(baseUrl, token string, data jellyfin.BaseItemDto) SearchItem {
+
+	var itemType SearchItemType
+	switch data.GetType() {
+	case jellyfin.BASEITEMKIND_MUSIC_ALBUM:
+		itemType = AlbumItem
+	case jellyfin.BASEITEMKIND_AUDIO:
+		itemType = TrackItem
+	case jellyfin.BASEITEMKIND_MUSIC_ARTIST:
+		itemType = ArtistItem
+	}
+
+	url := ""
+	if data.GetType() == jellyfin.BASEITEMKIND_AUDIO {
+		url = utils.ItemUrl(baseUrl, token, data)
+	}
+
+	var artists *string
+	if len(data.GetArtists()) > 0 {
+		joined := strings.Join(data.GetArtists(), ", ")
+		artists = &joined
+	}
+
+	var albumId *string
+	if id := data.GetAlbumId(); id != "" {
+		albumId = &id
+	}
+
+	uri := utils.ItemUri(baseUrl, data)
+
+	id, tag := data.GetId(), ""
+	if p, ok := data.GetImageTags()["Primary"]; ok && p != nil {
+		tag = *p
+	}
+	if tag == "" {
+		id, tag = data.GetAlbumId(), data.GetAlbumPrimaryImageTag()
+	}
+
+	return SearchItem{
+		Source: Source{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+			Url:      url,
+			Uri:      &uri,
+		},
+		Id:          data.GetId(),
+		Type:        itemType,
+		Title:       data.GetName(),
+		ImageUrl:    utils.JellyfinImageUrl(baseUrl, id, "Primary", tag, 0, 120),
+		ArtistNames: artists,
+		AlbumID:     albumId,
+	}
+}
+
+func JellyfinToSearchItems(data []JellyfinItems) []SearchItem {
+	if len(data) == 0 {
+		return nil
+	}
+
+	items := make([]SearchItem, 0)
+
+	for _, d := range data {
+		for _, i := range d.Items {
+			items = append(items, jellyfinItemToSearchItem(d.BaseUrl, d.Token, i))
+		}
+	}
+
+	return items
+}
+
+func jellyfinProviderId(d jellyfin.BaseItemDto, key string) *string {
+	if v := d.ProviderIds[key]; v != nil && *v != "" {
+		id := *v
+		return &id
+	}
+	return nil
+}
+
+func jellyfinPlayCount(d jellyfin.BaseItemDto) int64 {
+	if u, ok := d.GetUserDataOk(); ok && u.PlayCount != nil {
+		return int64(*u.PlayCount)
+	}
+	return 0
+}

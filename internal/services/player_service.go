@@ -16,6 +16,7 @@ import (
 	playerLib "trackfm/internal/lib/player"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/sj14/jellyfin-go/api"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -223,15 +224,50 @@ func (p *Player) GetAlbum(sourceId, albumId string) playerLib.Album {
 		}
 
 		return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
-	case playerLib.Jellyfin:
-		jellyfinAlbums, err := p.jellfyin.GetJellyfinServerAlbumTracks(sourceId, albumId)
+	case player.Jellyfin:
+		album, err := p.jellfyin.GetJellyfinServerAlbumWithTracks(sourceId, albumId)
 		if err != nil {
 			return playerLib.Album{}
 		}
 
-		return playerLib.JellyfinDataToAlbumWithTracks(jellyfinAlbums.BaseUrl, jellyfinAlbums.UserId, jellyfinAlbums.DeviceId, jellyfinAlbums.Token, jellyfinAlbums.Items)
+		return *album
 	default:
 		return playerLib.Album{}
+	}
+}
+
+func (p *Player) GetArtist(sourceId, artistId string) playerLib.Artist {
+	provider := playerLib.Files
+
+	for _, p := range p.settings.settingsData.Sources {
+		if p.Id == sourceId {
+			provider = p.Provider
+			break
+		}
+	}
+
+	switch provider {
+	case playerLib.Files:
+		data, err := p.db.GetArtistById(p.ctx, artistId)
+		if err != nil {
+			return playerLib.Artist{}
+		}
+
+		return playerLib.ArtistFromRow(p.GetUrl(), data)
+	case playerLib.Jellyfin:
+		artist, err := p.jellfyin.GetJellyfinArtist(sourceId, artistId)
+		if err != nil {
+			return playerLib.Artist{}
+		}
+
+		artistItem := api.BaseItemDto{}
+		if len(artist.Items) > 0 {
+			artistItem = artist.Items[0]
+		}
+
+		return playerLib.JellyfinDataToArtist(artist.BaseUrl, artist.UserId, artist.DeviceId, artist.Token, artistItem)
+	default:
+		return playerLib.Artist{}
 	}
 }
 

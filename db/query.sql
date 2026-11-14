@@ -201,6 +201,9 @@ WHERE
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
 
+-- name: GetArtistById :one
+SELECT * FROM artists WHERE id = ?;
+
 -- name: SearchItems :many
 SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id
 FROM search_index si

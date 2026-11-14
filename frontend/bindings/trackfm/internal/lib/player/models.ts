@@ -23,12 +23,12 @@ export interface Artist {
     "source": Source;
     "mbzid": string | null;
     "name": string;
-    "primary_url": string;
-    "saved_primary": string | null;
-    "logo_url": string | null;
-    "saved_logo": string | null;
-    "fanart_url": string | null;
-    "saved_fanart": string | null;
+    "primaryUrl": string;
+    "savedPrimary": string | null;
+    "logoUrl": string | null;
+    "savedLogo": string | null;
+    "fanartUrl": string | null;
+    "savedFanart": string | null;
 }
 
 export interface JellyfinItems {

@@ -256,7 +256,6 @@ function CommandSearchMusic({
                   to: "/albums/$albumId",
                   params: { albumId: item.id },
                   search: {
-                    provider: item.source.type,
                     sourceId: item.source.serverId,
                   },
                 });
@@ -274,6 +273,13 @@ function CommandSearchMusic({
               key={`${item.type}:${item.id}`}
               onSelect={() => {
                 onSelect();
+                navigate({
+                  to: "/artists/$artistId",
+                  params: { artistId: item.id },
+                  search: {
+                    sourceId: item.source.serverId,
+                  },
+                });
               }}
               item={item}
             />
@@ -290,7 +296,6 @@ function CommandSearchMusic({
                   to: "/albums/$albumId",
                   params: { albumId: item.album_id as string },
                   search: {
-                    provider: item.source.type,
                     sourceId: item.source.serverId,
                     trackId: item.id,
                   },

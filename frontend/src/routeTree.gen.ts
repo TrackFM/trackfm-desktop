@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlbumsIndexRouteImport } from './routes/albums/index'
 import { Route as AlbumsAlbumIdRouteImport } from './routes/albums/$albumId'
 import { Route as ArtistsIndexRouteImport } from './routes/artists/index'
+import { Route as ArtistsArtistIdRouteImport } from './routes/artists/$artistId'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const ArtistsIndexRoute = ArtistsIndexRouteImport.update({
   path: '/artists/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ArtistsArtistIdRoute = ArtistsArtistIdRouteImport.update({
+  id: '/artists/$artistId',
+  path: '/artists/$artistId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
@@ -44,6 +50,7 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/albums/$albumId': typeof AlbumsAlbumIdRoute
+  '/artists/$artistId': typeof ArtistsArtistIdRoute
   '/albums/': typeof AlbumsIndexRoute
   '/artists/': typeof ArtistsIndexRoute
   '/settings/': typeof SettingsIndexRoute
@@ -51,6 +58,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/albums/$albumId': typeof AlbumsAlbumIdRoute
+  '/artists/$artistId': typeof ArtistsArtistIdRoute
   '/albums': typeof AlbumsIndexRoute
   '/artists': typeof ArtistsIndexRoute
   '/settings': typeof SettingsIndexRoute
@@ -59,19 +67,33 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/albums/$albumId': typeof AlbumsAlbumIdRoute
+  '/artists/$artistId': typeof ArtistsArtistIdRoute
   '/albums/': typeof AlbumsIndexRoute
   '/artists/': typeof ArtistsIndexRoute
   '/settings/': typeof SettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/albums/$albumId' | '/albums/' | '/artists/' | '/settings/'
+  fullPaths:
+    | '/'
+    | '/albums/$albumId'
+    | '/artists/$artistId'
+    | '/albums/'
+    | '/artists/'
+    | '/settings/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/albums/$albumId' | '/albums' | '/artists' | '/settings'
+  to:
+    | '/'
+    | '/albums/$albumId'
+    | '/artists/$artistId'
+    | '/albums'
+    | '/artists'
+    | '/settings'
   id:
     | '__root__'
     | '/'
     | '/albums/$albumId'
+    | '/artists/$artistId'
     | '/albums/'
     | '/artists/'
     | '/settings/'
@@ -80,6 +102,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlbumsAlbumIdRoute: typeof AlbumsAlbumIdRoute
+  ArtistsArtistIdRoute: typeof ArtistsArtistIdRoute
   AlbumsIndexRoute: typeof AlbumsIndexRoute
   ArtistsIndexRoute: typeof ArtistsIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
@@ -115,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArtistsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/artists/$artistId': {
+      id: '/artists/$artistId'
+      path: '/artists/$artistId'
+      fullPath: '/artists/$artistId'
+      preLoaderRoute: typeof ArtistsArtistIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/': {
       id: '/settings/'
       path: '/settings'
@@ -128,6 +158,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlbumsAlbumIdRoute: AlbumsAlbumIdRoute,
+  ArtistsArtistIdRoute: ArtistsArtistIdRoute,
   AlbumsIndexRoute: AlbumsIndexRoute,
   ArtistsIndexRoute: ArtistsIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,

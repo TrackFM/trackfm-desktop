@@ -1,6 +1,7 @@
 import { ChevronUp, Info, Music2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useShallow } from "zustand/shallow";
+import { Fragment } from "react";
 import Image from "../ui/image";
 import { Button } from "../ui/button";
 import { TooltipText } from "../ui/tooltip";
@@ -71,22 +72,30 @@ export default function SongInfo() {
             to="/albums/$albumId"
             params={{ albumId: song.albumId }}
             search={{
-              provider: song.source.type,
               sourceId: song.source.serverId,
               trackId: song.id,
             }}
           >
             <h3 className="font-medium truncate">{song.title}</h3>
           </Link>
-          <p className="opacity-70 text-sm truncate">
-            {song?.artists?.map((a) => a.name).join(", ")}
-          </p>
+          {song.artists?.map((a, i) => (
+            <Fragment key={a.id}>
+              {i > 0 && ", "}
+              <Link
+                to="/artists/$artistId"
+                params={{ artistId: a.id }}
+                search={{ sourceId: song.source.id }}
+                className="hover:underline"
+              >
+                <p className="opacity-70 text-sm truncate">{a.name}</p>
+              </Link>
+            </Fragment>
+          ))}
           <Link
             className="block w-fit max-w-[calc(100%-2rem)] hover:underline"
             to="/albums/$albumId"
             params={{ albumId: song.albumId }}
             search={{
-              provider: song.source.type,
               sourceId: song.source.serverId,
             }}
           >

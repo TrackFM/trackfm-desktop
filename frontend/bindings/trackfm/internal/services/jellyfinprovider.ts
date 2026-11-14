@@ -17,8 +17,16 @@ export function AddJellyfinServer(name: string, url: string, username: string, p
     return $Call.ByID(4099396573, name, url, username, password);
 }
 
+export function GetJellyfinArtist(serverId: string, artistId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(2653826542, serverId, artistId);
+}
+
 export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.JellyfinItems | null> {
     return $Call.ByID(2739097569, serverId, albumId);
+}
+
+export function GetJellyfinServerAlbumWithTracks(serverId: string, albumId: string): $CancellablePromise<player$0.Album | null> {
+    return $Call.ByID(769929789, serverId, albumId);
 }
 
 export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {

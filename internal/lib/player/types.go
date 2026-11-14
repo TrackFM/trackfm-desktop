@@ -23,12 +23,12 @@ type Artist struct {
 	Source       Source  `json:"source"`
 	MbzId        *string `json:"mbzid"`
 	Name         string  `json:"name"`
-	PrimaryUrl   string  `json:"primary_url"`
-	SavedPrimary *string `json:"saved_primary"`
-	LogoUrl      *string `json:"logo_url"`
-	SavedLogo    *string `json:"saved_logo"`
-	FanartUrl    *string `json:"fanart_url"`
-	SavedFanart  *string `json:"saved_fanart"`
+	PrimaryUrl   string  `json:"primaryUrl"`
+	SavedPrimary *string `json:"savedPrimary"`
+	LogoUrl      *string `json:"logoUrl"`
+	SavedLogo    *string `json:"savedLogo"`
+	FanartUrl    *string `json:"fanartUrl"`
+	SavedFanart  *string `json:"savedFanart"`
 }
 
 type TrackSpec struct {

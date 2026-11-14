@@ -1,6 +1,6 @@
 import { ChevronLast, CornerUpRight, Music2, Pause, Play } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { memo } from "react";
+import { Fragment, memo } from "react";
 import { format } from "date-fns";
 import { Provider } from "@services/internal/lib/player";
 import { useShallow } from "zustand/shallow";
@@ -8,11 +8,37 @@ import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
 import SourceIcon from "./icons/source-icon";
-import type { Album, Track } from "@services/internal/lib/player";
+import type { Album, Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 import { useLongPress } from "@/hooks/use-long-press";
 import { useSettings } from "@/stores/settings";
+
+function ArtistLinks({
+  artists,
+  sourceId,
+}: {
+  artists?: Array<Artist> | null;
+  sourceId?: string | null;
+}) {
+  return (
+    <>
+      {artists?.map((a, i) => (
+        <Fragment key={a.id}>
+          {i > 0 && ", "}
+          <Link
+            to="/artists/$artistId"
+            params={{ artistId: a.id }}
+            search={{ sourceId }}
+            className="hover:underline"
+          >
+            {a.name}
+          </Link>
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 interface AlbumLinkProps {
   className?: string;
@@ -50,7 +76,6 @@ export const AlbumItem = memo(function AlbumLink({
     async () =>
       await addToQueue(
         { type: "album", id: album.id, source: album.source },
-
         "next",
         true,
         "all",
@@ -67,7 +92,6 @@ export const AlbumItem = memo(function AlbumLink({
     async () =>
       await addToQueue(
         { type: "album", id: album.id, source: album.source },
-
         "next",
         true,
       ),
@@ -92,16 +116,13 @@ export const AlbumItem = memo(function AlbumLink({
   const isCurrent = album.id === current?.albumId;
 
   return (
-    <Link
-      to="/albums/$albumId"
-      className={cn(
-        "text-2xl block space-y-2 group/album-link group/album-link",
-        className,
-      )}
-      params={{ albumId: album.id }}
-      search={{ sourceId: album.source.serverId }}
-    >
-      <div className="relative aspect-square w-full">
+    <div className={cn("text-2xl block group/album-link", className)}>
+      <Link
+        to="/albums/$albumId"
+        params={{ albumId: album.id }}
+        search={{ sourceId: album.source.serverId }}
+        className="relative block aspect-square w-full"
+      >
         <Image
           src={album.savedImage ?? album.image}
           alt={album.title}
@@ -208,15 +229,28 @@ export const AlbumItem = memo(function AlbumLink({
             </div>
           )}
         </div>
-      </div>
+      </Link>
+
       {infoBelow && (
-        <div className="space-y-1">
+        <div className="space-y-1 pt-2">
           {!hideFields.has("title") && (
-            <p className="text-lg truncate leading-tight">{album.title}</p>
+            <p className="text-lg truncate leading-tight">
+              <Link
+                to="/albums/$albumId"
+                params={{ albumId: album.id }}
+                search={{ sourceId: album.source.serverId }}
+                className="hover:underline"
+              >
+                {album.title}
+              </Link>
+            </p>
           )}
           {!hideFields.has("artists") && (
             <p className="text-sm truncate opacity-70">
-              {album.artists?.map((a) => a.name).join(", ")}
+              <ArtistLinks
+                artists={album.artists}
+                sourceId={album.source.serverId}
+              />
             </p>
           )}
           {!hideFields.has("releaseDate") && album.releaseDate && (
@@ -226,7 +260,7 @@ export const AlbumItem = memo(function AlbumLink({
           )}
         </div>
       )}
-    </Link>
+    </div>
   );
 });
 
@@ -282,22 +316,21 @@ export const TrackItem = memo(function TrackLink({
 
   const isCurrent = track.id === current?.id;
 
+  const sourceId =
+    track.source.type !== Provider.Files ? track.source.serverId : undefined;
+  const albumSearch = {
+    ...(sourceId !== undefined && { sourceId }),
+    trackId: track.id,
+  };
+
   return (
-    <Link
-      to="/albums/$albumId"
-      className={cn(
-        "text-2xl block space-y-2 group/album-link group/album-link",
-        className,
-      )}
-      params={{ albumId: track.albumId }}
-      search={{
-        ...(track.source.type !== Provider.Files && {
-          sourceId: track.source.serverId,
-        }),
-        trackId: track.id,
-      }}
-    >
-      <div className="relative aspect-square w-full">
+    <div className={cn("text-2xl block group/album-link", className)}>
+      <Link
+        to="/albums/$albumId"
+        params={{ albumId: track.albumId }}
+        search={albumSearch}
+        className="relative block aspect-square w-full"
+      >
         <Image
           src={track.savedImage ?? track.image}
           alt={track.title}
@@ -400,19 +433,29 @@ export const TrackItem = memo(function TrackLink({
             </div>
           )}
         </div>
-      </div>
+      </Link>
+
       {infoBelow && (
-        <div className="space-y-1">
+        <div className="space-y-1 pt-2">
           {!hideFields.has("title") && (
-            <p className="text-lg truncate leading-tight">{track.title}</p>
+            <p className="text-lg truncate leading-tight">
+              <Link
+                to="/albums/$albumId"
+                params={{ albumId: track.albumId }}
+                search={albumSearch}
+                className="hover:underline"
+              >
+                {track.title}
+              </Link>
+            </p>
           )}
           {!hideFields.has("artists") && (
             <p className="text-sm truncate opacity-70">
-              {track.artists?.map((a) => a.name).join(", ")}
+              <ArtistLinks artists={track.artists} sourceId={sourceId} />
             </p>
           )}
         </div>
       )}
-    </Link>
+    </div>
   );
 });

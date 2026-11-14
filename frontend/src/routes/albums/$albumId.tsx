@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { useShallow } from "zustand/shallow";
 import { RevealInExplorer } from "@services/internal/services/filesprovider";
@@ -84,16 +84,16 @@ function RouteComponent() {
               </h1>
               <div className="flex items-center gap-2">
                 {album.artists?.map((a) => (
-                  <div className="inline-flex items-center gap-2">
-                    <Image
-                      className="size-6 rounded-full"
-                      src={a.saved_primary ?? a.primary_url ?? ""}
-                      alt=""
+                  <p className="font-semibold opacity-70">
+                    <Link
+                      to="/artists/$artistId"
+                      params={{ artistId: a.id }}
+                      search={{ artistId: a.id, sourceId: a.source.id }}
+                      className="hover:underline"
                     >
-                      <UserRound className="size-3 opacity-70" />
-                    </Image>
-                    <h4 className="font-semibold opacity-70">{a.name}</h4>
-                  </div>
+                      {a.name}
+                    </Link>
+                  </p>
                 ))}
               </div>
               <AlbumInfo album={album} />
@@ -112,7 +112,7 @@ function RouteComponent() {
                 <div className="inline-flex items-center gap-2">
                   <Image
                     className="size-6 rounded-full"
-                    src={a.saved_primary ?? a.primary_url}
+                    src={a.savedPrimary ?? a.primaryUrl}
                     alt=""
                   >
                     <UserRound className="size-3 opacity-70" />
@@ -141,6 +141,8 @@ function RouteComponent() {
           />
         ))}
       </div>
+
+      <pre>{JSON.stringify(album, null, 2)}</pre>
     </>
   );
 }
