@@ -9,6 +9,7 @@ export interface Album {
     "source": Source;
     "id": string;
     "mbzid"?: string | null;
+    "mbzReleaseGroupId"?: string | null;
     "title": string;
     "artists": Artist[] | null;
     "tracks"?: Track[] | null;

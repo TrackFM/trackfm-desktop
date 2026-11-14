@@ -2,9 +2,12 @@ package metadata
 
 // TODO: separate like realease media etc in its own struct
 type MBZReleaseResponse struct {
-	Id        string `json:"id"`
-	Title     string `json:"title"`
-	Date      string `json:"date"`
+	Id           string `json:"id"`
+	Title        string `json:"title"`
+	Date         string `json:"date"`
+	ReleaseGroup struct {
+		Id string `json:"id"`
+	} `json:"release-group"`
 	CoversArt struct {
 		Count int `json:"count"`
 	} `json:"cover-art-archive"`
@@ -87,10 +90,11 @@ type ImageDataArtist struct {
 type AlbumData struct {
 	SrcId string
 
-	Id   string
-	Path string
-	Date string
-	Name string
+	Id             string
+	ReleaseGroupId string
+	Path           string
+	Date           string
+	Name           string
 
 	Images *ImageDataAlbum
 

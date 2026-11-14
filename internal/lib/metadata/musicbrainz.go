@@ -106,7 +106,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	pathElt := []string{"release", albumId}
 	queries := map[string]string{
 		"fmt": "json",
-		"inc": "artist-credits+recordings",
+		"inc": "artist-credits+recordings+release-groups",
 	}
 
 	url := utils.BuildUrl(MBZurl, pathElt, queries)
@@ -120,6 +120,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	albumData := new(AlbumData)
 
 	albumData.Id = data.Id
+	albumData.ReleaseGroupId = data.ReleaseGroup.Id
 	albumData.Date = data.Date
 	albumData.Name = data.Title
 

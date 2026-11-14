@@ -14,16 +14,17 @@ func UpsertAlbum(db *generated.Queries, ctx context.Context, data *metadata.Albu
 	}
 
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
-		ID:             utils.UuidV7(),
-		Srcid:          data.SrcId,
-		Mbzid:          &data.Id,
-		Path:           data.Path,
-		Title:          data.Name,
-		ThumbnailUrl:   data.Images.ThumbnailUrl,
-		CoverUrl:       data.Images.CoverUrl,
-		SavedThumbnail: &data.Images.SavedThumbnailUrl,
-		SavedCover:     &data.Images.SavedCoverUrl,
-		ReleasedDate:   &data.Date,
+		ID:                utils.UuidV7(),
+		Srcid:             data.SrcId,
+		Mbzid:             &data.Id,
+		MbzReleaseGroupID: &data.ReleaseGroupId,
+		Path:              data.Path,
+		Title:             data.Name,
+		ThumbnailUrl:      data.Images.ThumbnailUrl,
+		CoverUrl:          data.Images.CoverUrl,
+		SavedThumbnail:    &data.Images.SavedThumbnailUrl,
+		SavedCover:        &data.Images.SavedCoverUrl,
+		ReleasedDate:      &data.Date,
 	})
 
 	if err != nil {

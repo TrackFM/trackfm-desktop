@@ -52,6 +52,7 @@ INSERT INTO
         id,
         srcId,
         mbzid,
+        mbz_release_group_id,
         path,
         title,
         thumbnail_url,
@@ -60,12 +61,13 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (path) DO
 UPDATE
 SET
     srcId = excluded.srcId,
     mbzid = excluded.mbzid,
+    mbz_release_group_id = excluded.mbz_release_group_id,
     title = excluded.title,
     thumbnail_url = excluded.thumbnail_url,
     cover_url = excluded.cover_url,

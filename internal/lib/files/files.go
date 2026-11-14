@@ -95,6 +95,9 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		if mbzid := tags.MBZAlbumId(); mbzid != "" {
 			albumIdTable[mbzid] += 1
 		}
+		if album.ReleaseGroupId == "" {
+			album.ReleaseGroupId = tags.MBZReleaseGroupId()
+		}
 	}
 
 	// TODO: if val on album tracks fetch from these
@@ -130,9 +133,12 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		supposedArtist = parsedArtists[0]
 	}
 
-	searchedAlbumId, _, err := metadata.GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
+	searchedAlbumId, releaseGroupId, err := metadata.GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
 
 	if err == nil && searchedAlbumId != "" {
+		if releaseGroupId != "" {
+			album.ReleaseGroupId = releaseGroupId
+		}
 		mbzIdToAlbum(searchedAlbumId, srcId, rawTracks, album, tags.Image(), options)
 	}
 
@@ -168,6 +174,9 @@ func mbzIdToAlbum(mbzid, srcId string, rawTracks []*metadata.AlbumTrack, album *
 		handleAlbumPicture(mbzid, album.Images, picture, options)
 
 		album.Id = mbzid
+		if albumData.ReleaseGroupId != "" {
+			album.ReleaseGroupId = albumData.ReleaseGroupId
+		}
 		album.Artists = albumData.Artists
 		for _, artist := range album.Artists {
 			artist.SrcId = srcId

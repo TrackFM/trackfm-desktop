@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS albums (
     id TEXT PRIMARY KEY,
     srcId TEXT NOT NULL,
     mbzid TEXT DEFAULT NULL,
+    mbz_release_group_id TEXT DEFAULT NULL,
     path TEXT NOT NULL UNIQUE,
     title TEXT NOT NULL,
     thumbnail_url TEXT NOT NULL DEFAULT '/album/default.png',

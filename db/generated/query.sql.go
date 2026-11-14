@@ -46,7 +46,7 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 
 const getAlbumById = `-- name: GetAlbumById :one
 SELECT
-    a.id, a.srcid, a.mbzid, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date,
+    a.id, a.srcid, a.mbzid, a.mbz_release_group_id, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date,
     CAST(
         COALESCE(
             (
@@ -108,19 +108,20 @@ WHERE
 `
 
 type GetAlbumByIdRow struct {
-	ID             string  `json:"id"`
-	Srcid          string  `json:"srcid"`
-	Mbzid          *string `json:"mbzid"`
-	Path           string  `json:"path"`
-	Title          string  `json:"title"`
-	ThumbnailUrl   string  `json:"thumbnail_url"`
-	CoverUrl       string  `json:"cover_url"`
-	SavedThumbnail *string `json:"saved_thumbnail"`
-	SavedCover     *string `json:"saved_cover"`
-	ReleasedDate   *string `json:"released_date"`
-	PlayCount      int64   `json:"play_count"`
-	Artists        string  `json:"artists"`
-	Tracks         string  `json:"tracks"`
+	ID                string  `json:"id"`
+	Srcid             string  `json:"srcid"`
+	Mbzid             *string `json:"mbzid"`
+	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
+	Path              string  `json:"path"`
+	Title             string  `json:"title"`
+	ThumbnailUrl      string  `json:"thumbnail_url"`
+	CoverUrl          string  `json:"cover_url"`
+	SavedThumbnail    *string `json:"saved_thumbnail"`
+	SavedCover        *string `json:"saved_cover"`
+	ReleasedDate      *string `json:"released_date"`
+	PlayCount         int64   `json:"play_count"`
+	Artists           string  `json:"artists"`
+	Tracks            string  `json:"tracks"`
 }
 
 func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow, error) {
@@ -130,6 +131,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 		&i.ID,
 		&i.Srcid,
 		&i.Mbzid,
+		&i.MbzReleaseGroupID,
 		&i.Path,
 		&i.Title,
 		&i.ThumbnailUrl,
@@ -145,7 +147,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT id, srcid, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists FROM album_with_artists ORDER BY released_date DESC
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists FROM album_with_artists ORDER BY released_date DESC
 `
 
 func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
@@ -161,6 +163,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 			&i.ID,
 			&i.Srcid,
 			&i.Mbzid,
+			&i.MbzReleaseGroupID,
 			&i.Path,
 			&i.Title,
 			&i.ThumbnailUrl,
@@ -185,7 +188,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 }
 
 const getAlbumsFromArtist = `-- name: GetAlbumsFromArtist :many
-SELECT id, srcid, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     id IN (
@@ -216,6 +219,7 @@ func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArti
 			&i.ID,
 			&i.Srcid,
 			&i.Mbzid,
+			&i.MbzReleaseGroupID,
 			&i.Path,
 			&i.Title,
 			&i.ThumbnailUrl,
@@ -395,7 +399,7 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 }
 
 const getNewReleases = `-- name: GetNewReleases :many
-SELECT id, srcid, mbzid, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
 FROM album_with_artists
 WHERE
     released_date IS NOT NULL
@@ -416,6 +420,7 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 			&i.ID,
 			&i.Srcid,
 			&i.Mbzid,
+			&i.MbzReleaseGroupID,
 			&i.Path,
 			&i.Title,
 			&i.ThumbnailUrl,
@@ -585,6 +590,7 @@ INSERT INTO
         id,
         srcId,
         mbzid,
+        mbz_release_group_id,
         path,
         title,
         thumbnail_url,
@@ -593,12 +599,13 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (path) DO
 UPDATE
 SET
     srcId = excluded.srcId,
     mbzid = excluded.mbzid,
+    mbz_release_group_id = excluded.mbz_release_group_id,
     title = excluded.title,
     thumbnail_url = excluded.thumbnail_url,
     cover_url = excluded.cover_url,
@@ -608,16 +615,17 @@ SET
 `
 
 type UpsertAlbumParams struct {
-	ID             string  `json:"id"`
-	Srcid          string  `json:"srcid"`
-	Mbzid          *string `json:"mbzid"`
-	Path           string  `json:"path"`
-	Title          string  `json:"title"`
-	ThumbnailUrl   string  `json:"thumbnail_url"`
-	CoverUrl       string  `json:"cover_url"`
-	SavedThumbnail *string `json:"saved_thumbnail"`
-	SavedCover     *string `json:"saved_cover"`
-	ReleasedDate   *string `json:"released_date"`
+	ID                string  `json:"id"`
+	Srcid             string  `json:"srcid"`
+	Mbzid             *string `json:"mbzid"`
+	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
+	Path              string  `json:"path"`
+	Title             string  `json:"title"`
+	ThumbnailUrl      string  `json:"thumbnail_url"`
+	CoverUrl          string  `json:"cover_url"`
+	SavedThumbnail    *string `json:"saved_thumbnail"`
+	SavedCover        *string `json:"saved_cover"`
+	ReleasedDate      *string `json:"released_date"`
 }
 
 func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (string, error) {
@@ -625,6 +633,7 @@ func (q *Queries) UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (strin
 		arg.ID,
 		arg.Srcid,
 		arg.Mbzid,
+		arg.MbzReleaseGroupID,
 		arg.Path,
 		arg.Title,
 		arg.ThumbnailUrl,

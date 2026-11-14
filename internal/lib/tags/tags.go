@@ -109,6 +109,15 @@ func (t Tags) MBZAlbumId() string {
 	return data[0]
 }
 
+func (t Tags) MBZReleaseGroupId() string {
+	data, ok := t.data[taglib.MusicBrainzReleaseGroupID]
+	if !ok || len(data) == 0 {
+		return ""
+	}
+
+	return data[0]
+}
+
 func (t Tags) Image() []byte {
 	return t.img
 }

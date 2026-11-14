@@ -108,14 +108,15 @@ func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithA
 			Uri:  &row.Path,
 		},
 
-		Id:          row.ID,
-		MbzId:       row.Mbzid,
-		Title:       row.Title,
-		Artists:     parseArtistsJSON(playerBaseUrl, row.Artists),
-		ReleaseDate: row.ReleasedDate,
-		PlayCount:   row.PlayCount,
-		Image:       row.CoverUrl,
-		SavedImage:  &cover,
+		Id:                row.ID,
+		MbzId:             row.Mbzid,
+		MbzReleaseGroupId: row.MbzReleaseGroupID,
+		Title:             row.Title,
+		Artists:           parseArtistsJSON(playerBaseUrl, row.Artists),
+		ReleaseDate:       row.ReleasedDate,
+		PlayCount:         row.PlayCount,
+		Image:             row.CoverUrl,
+		SavedImage:        &cover,
 	}
 }
 
@@ -142,15 +143,16 @@ func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow)
 			Uri:  &row.Path,
 		},
 
-		Id:          row.ID,
-		MbzId:       row.Mbzid,
-		Title:       row.Title,
-		Artists:     parseArtistsJSON(playerBaseUrl, row.Artists),
-		Tracks:      parseTracksJSON(playerBaseUrl, row.Tracks),
-		ReleaseDate: row.ReleasedDate,
-		PlayCount:   row.PlayCount,
-		Image:       row.CoverUrl,
-		SavedImage:  &cover,
+		Id:                row.ID,
+		MbzId:             row.Mbzid,
+		MbzReleaseGroupId: row.MbzReleaseGroupID,
+		Title:             row.Title,
+		Artists:           parseArtistsJSON(playerBaseUrl, row.Artists),
+		Tracks:            parseTracksJSON(playerBaseUrl, row.Tracks),
+		ReleaseDate:       row.ReleasedDate,
+		PlayCount:         row.PlayCount,
+		Image:             row.CoverUrl,
+		SavedImage:        &cover,
 	}
 }
 

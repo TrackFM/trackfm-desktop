@@ -47,13 +47,14 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 			ServerId: data.ServerId.Get(),
 			Uri:      &uri,
 		},
-		Id:          data.GetId(),
-		MbzId:       jellyfinProviderId(data, "MusicBrainzAlbum"),
-		Title:       data.GetName(),
-		Artists:     artists,
-		ReleaseDate: &year,
-		PlayCount:   jellyfinPlayCount(data),
-		Image:       image,
+		Id:                data.GetId(),
+		MbzId:             jellyfinProviderId(data, "MusicBrainzAlbum"),
+		MbzReleaseGroupId: jellyfinProviderId(data, "MusicBrainzReleaseGroup"),
+		Title:             data.GetName(),
+		Artists:           artists,
+		ReleaseDate:       &year,
+		PlayCount:         jellyfinPlayCount(data),
+		Image:             image,
 	}
 }
 
