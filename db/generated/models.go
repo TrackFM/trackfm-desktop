@@ -65,21 +65,24 @@ type SearchIndex struct {
 }
 
 type Track struct {
-	ID           string     `json:"id"`
-	Srcid        string     `json:"srcid"`
-	Mbzid        *string    `json:"mbzid"`
-	Path         string     `json:"path"`
-	Title        string     `json:"title"`
-	AlbumID      string     `json:"album_id"`
-	DiscNo       int64      `json:"disc_no"`
-	TrackNo      int64      `json:"track_no"`
-	DurationMs   int64      `json:"duration_ms"`
-	Bitrate      int64      `json:"bitrate"`
-	SampleRate   int64      `json:"sample_rate"`
-	Channels     int64      `json:"channels"`
-	Format       string     `json:"format"`
-	PlayCount    int64      `json:"play_count"`
-	LastPlayedAt *time.Time `json:"last_played_at"`
+	ID               string     `json:"id"`
+	Srcid            string     `json:"srcid"`
+	Mbzid            *string    `json:"mbzid"`
+	Path             string     `json:"path"`
+	Title            string     `json:"title"`
+	AlbumID          string     `json:"album_id"`
+	DiscNo           int64      `json:"disc_no"`
+	TrackNo          int64      `json:"track_no"`
+	DurationMs       int64      `json:"duration_ms"`
+	Bitrate          int64      `json:"bitrate"`
+	SampleRate       int64      `json:"sample_rate"`
+	Channels         int64      `json:"channels"`
+	Format           string     `json:"format"`
+	Lyrics           *string    `json:"lyrics"`
+	SyncedLyrics     *string    `json:"synced_lyrics"`
+	WordsyncedLyrics *string    `json:"wordsynced_lyrics"`
+	PlayCount        int64      `json:"play_count"`
+	LastPlayedAt     *time.Time `json:"last_played_at"`
 }
 
 type TrackArtist struct {

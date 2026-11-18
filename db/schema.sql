@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS tracks (
     sample_rate INTEGER NOT NULL DEFAULT 0,
     channels INTEGER NOT NULL DEFAULT 0,
     format TEXT NOT NULL DEFAULT '',
+    lyrics TEXT DEFAULT NULL,
+    synced_lyrics TEXT DEFAULT NULL,
+    wordsynced_lyrics TEXT DEFAULT NULL,
     play_count INTEGER NOT NULL DEFAULT 0,
     last_played_at TIMESTAMP DEFAULT NULL
 );
@@ -150,16 +153,7 @@ SELECT a.*, CAST(
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', ar.id,
-                            'srcid', ar.srcId,
-                            'mbzid', ar.mbzid,
-                            'name', ar.name,
-                            'primary_url', ar.primary_url,
-                            'saved_primary', ar.saved_primary,
-                            'logo_url', ar.logo_url,
-                            'saved_logo', ar.saved_logo,
-                            'fanart_url', ar.fanart_url,
-                            'saved_fanart', ar.saved_fanart
+                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
                         )
                     )
                 FROM album_artists aa

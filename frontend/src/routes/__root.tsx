@@ -12,6 +12,7 @@ import QueuePanel from "@/components/panels/queue-panel";
 import AppContent from "@/components/app-content";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SongPanel from "@/components/panels/song-panel";
+import LyricsPanel from "@/components/panels/lyrics-panels";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
   component: RootComponent,
@@ -39,6 +40,7 @@ function RootComponent() {
               <PanelGroup group="right">
                 <TasksPanel />
                 <QueuePanel />
+                <LyricsPanel />
                 <SongPanel />
               </PanelGroup>
             </div>

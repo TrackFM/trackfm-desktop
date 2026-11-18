@@ -4,6 +4,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as api$0 from "../../../../github.com/sj14/jellyfin-go/api/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as metadata$0 from "../metadata/models.js";
 
 export interface Album {
     "source": Source;
@@ -103,11 +106,18 @@ export interface Track {
     "playCount": number;
     "savedImage"?: string | null;
     "specs"?: TrackSpec | null;
+    "lyrics"?: TrackLyrics | null;
+}
+
+export interface TrackLyrics {
+    "plainLyrics"?: string[] | null;
+    "syncedLyrics"?: metadata$0.SyncedLyric[] | null;
+    "wordSyncedLyrics"?: metadata$0.WordSyncedLyric[] | null;
 }
 
 export interface TrackSpec {
-    "BitRate": number;
-    "SampleRate": number;
-    "Channels": number;
-    "Format": string;
+    "bitrate": number;
+    "sampleRate": number;
+    "channels": number;
+    "format": string;
 }

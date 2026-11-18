@@ -14,5 +14,6 @@ export type {
     Source,
     SourceStats,
     Track,
+    TrackLyrics,
     TrackSpec
 } from "./models.js";

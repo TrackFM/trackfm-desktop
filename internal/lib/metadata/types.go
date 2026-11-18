@@ -55,6 +55,12 @@ type MBZArtistResponse struct {
 	} `json:"genres"`
 }
 
+type lrclibLyricsResponse struct {
+	PlainLyrics      string `json:"plainLyrics,omitempty"`
+	SyncedLyrics     string `json:"syncedLyrics,omitempty"`
+	WordSyncedLyrics string `json:"lyricsfile,omitempty"`
+}
+
 type MBZTags string
 
 const (
@@ -130,5 +136,22 @@ type AlbumTrack struct {
 	Duration int
 	Path     string
 	Artists  []*Artist
+	Lyrics   TrackLyrics
 	Specs    TrackSpec
+}
+
+type TrackLyrics struct {
+	Plain      *string
+	Synced     *string
+	WordSynced *string
+}
+
+type SyncedLyric struct {
+	Timestamp int64  `json:"timestamp"`
+	Lyric     string `json:"lyric"`
+}
+
+type WordSyncedLyric struct {
+	Timestamp int64  `json:"timestamp"`
+	Word      string `json:"word"`
 }

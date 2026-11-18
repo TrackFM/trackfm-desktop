@@ -12,7 +12,6 @@ import (
 	"sync"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/db"
-	"trackfm/internal/lib/files"
 	"trackfm/internal/lib/metadata"
 	"trackfm/internal/lib/player"
 	"trackfm/internal/utils"
@@ -152,11 +151,12 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 			Id:    uuid.NewString(),
 			Label: path.Base(p),
 			Fn: func() error {
-				album := files.IdentifyAlbumFolder(id, p, audioFiles, files.IdentifyOptions{
+				album := metadata.IdentifyAlbumFolder(id, p, audioFiles, metadata.IdentifyOptions{
 					Separator:   f.settings.settingsData.Metadata.Separator,
 					CacheDir:    f.settings.cacheDir,
 					CacheImages: f.settings.settingsData.Metadata.CacheImages,
 				})
+
 				return f.saveAlbumToDb(album)
 			},
 		}

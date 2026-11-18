@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"trackfm/db/generated"
+	"trackfm/internal/lib/metadata"
 	"trackfm/internal/utils"
 )
 
@@ -57,6 +58,13 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 		}
 
 		tracks = append(tracks, Track{
+			Source: Source{
+				Id:   r.SrcId,
+				Type: Files,
+				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.Id),
+				Uri:  &r.Path,
+			},
+
 			Id:         r.Id,
 			MbzId:      r.MbzId,
 			Title:      r.Title,
@@ -71,11 +79,10 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 			Image:      r.ThumbnailUrl,
 			SavedImage: &thumbnail,
 
-			Source: Source{
-				Id:   r.SrcId,
-				Type: Files,
-				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.Id),
-				Uri:  &r.Path,
+			Lyrics: &TrackLyrics{
+				Plain:      metadata.ParsePlain(r.Lyrics),
+				Synced:     metadata.ParseSynced(r.SyncedLyrics),
+				WordSynced: metadata.ParseWordSynced(r.WordSyncedLyrics),
 			},
 
 			Specs: &TrackSpec{
@@ -204,6 +211,13 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 	}
 
 	return Track{
+		Source: Source{
+			Id:   row.Srcid,
+			Type: Files,
+			Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, row.ID),
+			Uri:  &row.Path,
+		},
+
 		Id:         row.ID,
 		MbzId:      row.Mbzid,
 		Title:      row.Title,
@@ -218,11 +232,10 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 		Image:      row.ThumbnailUrl,
 		SavedImage: thumbnail,
 
-		Source: Source{
-			Id:   row.Srcid,
-			Type: Files,
-			Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, row.ID),
-			Uri:  &row.Path,
+		Lyrics: &TrackLyrics{
+			Plain:      metadata.ParsePlain(*row.Lyrics),
+			Synced:     metadata.ParseSynced(*row.SyncedLyrics),
+			WordSynced: metadata.ParseWordSynced(*row.WordsyncedLyrics),
 		},
 
 		Specs: &TrackSpec{

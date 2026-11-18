@@ -10,7 +10,7 @@ function ScrollArea({
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
-      className={cn("relative", className)}
+      className={cn("relative group/scrollarea", className)}
       {...props}
     >
       <ScrollAreaPrimitive.Viewport
@@ -19,7 +19,7 @@ function ScrollArea({
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
-      <ScrollBar />
+      <ScrollBar className="opacity-0 transition-opacity duration-200 group-hover/scrollarea:opacity-100" />
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
   );

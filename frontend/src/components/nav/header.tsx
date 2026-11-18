@@ -118,7 +118,12 @@ export default function Header() {
           <TooltipText
             text="Lyrics"
             trigger={
-              <Button variant="outline" size="icon" press="none">
+              <Button
+                variant="outline"
+                size="icon"
+                press="none"
+                onClick={() => togglePanel("lyrics")}
+              >
                 <MessageSquareQuote />
               </Button>
             }

@@ -61,7 +61,19 @@ INSERT INTO
         saved_cover,
         released_date
     )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?,
+        ?
+    )
 ON CONFLICT (path) DO
 UPDATE
 SET
@@ -90,9 +102,15 @@ INSERT INTO
         bitrate,
         sample_rate,
         channels,
-        format
+        format,
+        lyrics,
+        synced_lyrics,
+        wordsynced_lyrics
     )
 VALUES (
+        ?,
+        ?,
+        ?,
         ?,
         ?,
         ?,
@@ -120,7 +138,10 @@ SET
     bitrate = excluded.bitrate,
     sample_rate = excluded.sample_rate,
     channels = excluded.channels,
-    format = excluded.format RETURNING id;
+    format = excluded.format,
+    lyrics = excluded.lyrics,
+    synced_lyrics = excluded.synced_lyrics,
+    wordsynced_lyrics = excluded.wordsynced_lyrics RETURNING id;
 
 -- name: AddTrackArtist :exec
 INSERT INTO
@@ -173,7 +194,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
+                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'lyrics', t.lyrics, 'synced_lyrics', t.synced_lyrics, 'wordsynced_lyrics', t.wordsynced_lyrics, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(

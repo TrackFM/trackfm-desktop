@@ -9,6 +9,7 @@ interface ImageProps extends PropsWithChildren {
   className?: string;
   imgClassname?: string;
   onClick?: () => void;
+  skeleton?: boolean;
 }
 
 export default function Image({
@@ -18,6 +19,7 @@ export default function Image({
   imgClassname,
   onClick,
   children,
+  skeleton = true,
 }: ImageProps) {
   const [imgLoaded, setImgLoaded] = useState<boolean>(false);
   const [err, setErr] = useState<boolean>(false);
@@ -46,7 +48,7 @@ export default function Image({
               imgClassname,
             )}
           />
-          {!imgLoaded && (
+          {!imgLoaded && skeleton && (
             <Skeleton className="absolute inset-0 h-full w-full" />
           )}
         </>

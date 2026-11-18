@@ -37,15 +37,16 @@ function RouteComponent() {
           />
         </div>
         <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-4">
-          {artist.logoUrl && (
-            <div className="relative h-16 w-40 sm:h-24 sm:w-64 lg:h-32 lg:w-80">
-              <Image
-                className="size-full object-contain object-bottom"
-                src={artist.savedLogo ?? artist.logoUrl}
-                alt={artist.name ?? ""}
-              />
-            </div>
-          )}
+          <div className="relative h-16 w-40 sm:h-24 sm:w-64 lg:h-32 lg:w-80">
+            <Image
+              className="size-full object-contain object-bottom"
+              src={artist.savedLogo ?? (artist.logoUrl as string)}
+              alt={artist.name ?? ""}
+              skeleton={false}
+            >
+              <h2 className="text-6xl text-center font-semibold">{artist.name}</h2>
+            </Image>
+          </div>
           <div className="flex items-center gap-2">
             <Button size="icon-lg" variant="outline" className="rounded-full">
               <CornerUpRight />

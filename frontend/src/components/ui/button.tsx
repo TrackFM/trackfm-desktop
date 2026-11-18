@@ -35,6 +35,7 @@ const buttonVariants = cva(
       },
       press: {
         default: "active:translate-y-px",
+        scale: "active:scale-[0.985]",
         none: "active:translate-y-none",
       },
     },

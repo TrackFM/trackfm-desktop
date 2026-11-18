@@ -15,19 +15,22 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, da
 		}
 
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
-			ID:         utils.UuidV7(),
-			Srcid:      t.SrcId,
-			Mbzid:      &t.Id,
-			Path:       t.Path,
-			AlbumID:    albumId,
-			Title:      t.Title,
-			DiscNo:     int64(t.Disc),
-			TrackNo:    int64(t.Number),
-			DurationMs: int64(t.Duration),
-			Bitrate:    int64(t.Specs.BitRate),
-			SampleRate: int64(t.Specs.SampleRate),
-			Channels:   int64(t.Specs.Channels),
-			Format:     t.Specs.Format,
+			ID:               utils.UuidV7(),
+			Srcid:            t.SrcId,
+			Mbzid:            &t.Id,
+			Path:             t.Path,
+			AlbumID:          albumId,
+			Title:            t.Title,
+			DiscNo:           int64(t.Disc),
+			TrackNo:          int64(t.Number),
+			DurationMs:       int64(t.Duration),
+			Bitrate:          int64(t.Specs.BitRate),
+			SampleRate:       int64(t.Specs.SampleRate),
+			Channels:         int64(t.Specs.Channels),
+			Format:           t.Specs.Format,
+			Lyrics:           t.Lyrics.Plain,
+			SyncedLyrics:     t.Lyrics.Synced,
+			WordsyncedLyrics: t.Lyrics.WordSynced,
 		})
 
 		if err != nil {

@@ -1,4 +1,4 @@
-package files
+package metadata
 
 import (
 	"fmt"
@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"trackfm/internal/lib/metadata"
 	"trackfm/internal/utils"
 
 	tagsLib "trackfm/internal/lib/tags"
@@ -20,19 +19,19 @@ type IdentifyOptions struct {
 }
 
 // IdentifyAlbumFolder reads audio tags and enriches the album with MusicBrainz metadata and artwork.
-func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options IdentifyOptions) *metadata.AlbumData {
+func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options IdentifyOptions) *AlbumData {
 	var tags tagsLib.Tags
 	var err error
 	albumIdTable := map[string]int{}
 
 	separator := options.Separator
 
-	var album *metadata.AlbumData
-	rawTracks := make([]*metadata.AlbumTrack, 0, len(audioFiles))
+	var album *AlbumData
+	rawTracks := make([]*AlbumTrack, 0, len(audioFiles))
 
 	for i, t := range audioFiles {
 		trackPath := filepath.Join(path, t.Name())
-		track := &metadata.AlbumTrack{
+		track := &AlbumTrack{
 			SrcId:  srcId,
 			Disc:   1,
 			Number: i + 1,
@@ -47,7 +46,7 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		}
 
 		track.Duration = tags.Duration()
-		track.Specs = metadata.TrackSpec{
+		track.Specs = TrackSpec{
 			BitRate:    tags.BitRate(),
 			SampleRate: tags.SampleRate(),
 			Channels:   tags.Channels(),
@@ -55,20 +54,20 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		}
 
 		if album == nil {
-			album = &metadata.AlbumData{
+			album = &AlbumData{
 				SrcId:       srcId,
 				Path:        path,
 				TracksCount: len(audioFiles),
 				Name:        tags.Album(),
-				Images:      &metadata.ImageDataAlbum{},
+				Images:      &ImageDataAlbum{},
 			}
 
 			if tags.AlbumArtists() != "" {
 				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtists(), separator) {
-					album.Artists = append(album.Artists, &metadata.Artist{SrcId: srcId, Name: a})
+					album.Artists = append(album.Artists, &Artist{SrcId: srcId, Name: a})
 				}
 			} else if tags.Artist() != "" {
-				album.Artists = []*metadata.Artist{{SrcId: srcId, Name: tags.Artist()}}
+				album.Artists = []*Artist{{SrcId: srcId, Name: tags.Artist()}}
 			}
 
 			if year := tags.ReleaseDate(); year != "" {
@@ -87,7 +86,7 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		}
 
 		for _, a := range utils.ParseAlbumArtists(tags.Artist(), separator) {
-			track.Artists = append(track.Artists, &metadata.Artist{SrcId: srcId, Name: a})
+			track.Artists = append(track.Artists, &Artist{SrcId: srcId, Name: a})
 		}
 
 		rawTracks = append(rawTracks, track)
@@ -119,7 +118,7 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 	}
 
 	if albumId != "" {
-		mbzIdToAlbum(albumId, srcId, rawTracks, album, tags.Image(), options)
+		return mbzIdToAlbum(albumId, srcId, rawTracks, album, tags.Image(), options)
 	}
 
 	supposedArtist := ""
@@ -133,23 +132,24 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		supposedArtist = parsedArtists[0]
 	}
 
-	searchedAlbumId, releaseGroupId, err := metadata.GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
+	searchedAlbumId, releaseGroupId, err := GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
 
 	if err == nil && searchedAlbumId != "" {
 		if releaseGroupId != "" {
 			album.ReleaseGroupId = releaseGroupId
 		}
-		mbzIdToAlbum(searchedAlbumId, srcId, rawTracks, album, tags.Image(), options)
+		return mbzIdToAlbum(searchedAlbumId, srcId, rawTracks, album, tags.Image(), options)
 	}
 
 	album.Tracks = rawTracks
+	handleLyrics(album)
 	handleAlbumPicture("", album.Images, tags.Image(), options)
 
 	return album
 }
 
-func mbzIdToAlbum(mbzid, srcId string, rawTracks []*metadata.AlbumTrack, album *metadata.AlbumData, picture []byte, options IdentifyOptions) *metadata.AlbumData {
-	albumData, err := metadata.GetAlbumData(mbzid)
+func mbzIdToAlbum(mbzid, srcId string, rawTracks []*AlbumTrack, album *AlbumData, picture []byte, options IdentifyOptions) *AlbumData {
+	albumData, err := GetAlbumData(mbzid)
 
 	if err == nil {
 		for _, track := range rawTracks {
@@ -180,7 +180,7 @@ func mbzIdToAlbum(mbzid, srcId string, rawTracks []*metadata.AlbumTrack, album *
 		album.Artists = albumData.Artists
 		for _, artist := range album.Artists {
 			artist.SrcId = srcId
-			artistData, err := metadata.GetArtistData(artist.Id)
+			artistData, err := GetArtistData(artist.Id)
 			if err != nil {
 				continue
 			}
@@ -198,13 +198,22 @@ func mbzIdToAlbum(mbzid, srcId string, rawTracks []*metadata.AlbumTrack, album *
 			album.Name = albumData.Name
 		}
 
-		return album
 	}
+
+	handleLyrics(album)
 
 	return album
 }
 
-func handleAlbumPicture(mbzid string, images *metadata.ImageDataAlbum, pictureData []byte, options IdentifyOptions) {
+func handleLyrics(album *AlbumData) {
+	for _, t := range album.Tracks {
+		if lyrics, err := getLyrics(album.Name, *t); err == nil {
+			t.Lyrics = *lyrics
+		}
+	}
+}
+
+func handleAlbumPicture(mbzid string, images *ImageDataAlbum, pictureData []byte, options IdentifyOptions) {
 	// TODO: maybe do not save embedded img on file but read when asking for it direclty
 	if len(pictureData) > 0 {
 		imgId := utils.UuidV7()
@@ -223,7 +232,7 @@ func handleAlbumPicture(mbzid string, images *metadata.ImageDataAlbum, pictureDa
 
 	if mbzid != "" {
 		if images.SavedThumbnailUrl == "" {
-			albumImage500, err := metadata.GetCoverArtUrl(mbzid, "500")
+			albumImage500, err := GetCoverArtUrl(mbzid, "500")
 			if err == nil && albumImage500 != "" {
 				images.ThumbnailUrl = albumImage500
 				if options.CacheImages {
@@ -235,7 +244,7 @@ func handleAlbumPicture(mbzid string, images *metadata.ImageDataAlbum, pictureDa
 		}
 
 		if images.SavedCoverUrl == "" {
-			albumImage1200, err := metadata.GetCoverArtUrl(mbzid, "1200")
+			albumImage1200, err := GetCoverArtUrl(mbzid, "1200")
 			if err == nil && albumImage1200 != "" {
 				images.CoverUrl = albumImage1200
 				if options.CacheImages {
@@ -248,7 +257,7 @@ func handleAlbumPicture(mbzid string, images *metadata.ImageDataAlbum, pictureDa
 	}
 }
 
-func handleArtistPictures(mbzid string, images *metadata.ImageDataArtist, options IdentifyOptions) {
+func handleArtistPictures(mbzid string, images *ImageDataArtist, options IdentifyOptions) {
 	if images == nil || !options.CacheImages {
 		return
 	}
