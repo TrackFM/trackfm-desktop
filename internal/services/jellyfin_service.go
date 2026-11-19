@@ -253,6 +253,23 @@ func (j *JellyfinProvider) GetJellyfinServerAlbums(serverId string) (*player.Jel
 	return albums, nil
 }
 
+func (j *JellyfinProvider) GetJellyfinLyrics(serverId, trackId string) (*jellyfin.LyricDto, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	res, _, err := client.api.LyricAPI.GetLyrics(ctx, trackId).Execute()
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+
 func (j *JellyfinProvider) GetJellyfinServerRecentAlbums(serverId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
@@ -373,7 +390,7 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 		return nil, err
 	}
 
-	albums := &player.JellyfinItems{
+	tracks := &player.JellyfinItems{
 		BaseUrl:  baseUrl,
 		UserId:   client.userId,
 		DeviceId: j.clientId,
@@ -394,11 +411,11 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 		Execute()
 
 	if err != nil {
-		return albums, err
+		return tracks, err
 	}
 
-	albums.Items = res.Items
-	return albums, nil
+	tracks.Items = res.Items
+	return tracks, nil
 }
 
 func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string) (*player.JellyfinItems, error) {
@@ -412,7 +429,7 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string
 		return nil, err
 	}
 
-	album := &player.JellyfinItems{
+	tracks := &player.JellyfinItems{
 		BaseUrl:  baseUrl,
 		UserId:   client.userId,
 		DeviceId: j.clientId,
@@ -435,11 +452,11 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumTracks(serverId, albumId string
 		Execute()
 
 	if err != nil {
-		return album, err
+		return tracks, err
 	}
 
-	album.Items = res.Items
-	return album, nil
+	tracks.Items = res.Items
+	return tracks, nil
 }
 
 func (j *JellyfinProvider) GetJellyfinServerArtists(serverId string) (*player.JellyfinItems, error) {

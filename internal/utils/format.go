@@ -34,3 +34,11 @@ func ParseAlbumArtists(artists, separator string) []string {
 func UuidV7() string {
 	return uuid.Must(uuid.NewV7()).String()
 }
+
+func Deref[T any](ptr *T) T {
+	if ptr == nil {
+		var zero T
+		return zero
+	}
+	return *ptr
+}

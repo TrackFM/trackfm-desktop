@@ -12,8 +12,10 @@ import (
 	"strconv"
 	"strings"
 	"trackfm/db/generated"
+	"trackfm/internal/lib/metadata"
 	"trackfm/internal/lib/player"
 	playerLib "trackfm/internal/lib/player"
+	"trackfm/internal/utils"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/sj14/jellyfin-go/api"
@@ -205,18 +207,18 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 	return albums
 }
 
-// TODO: instead of passing provider get it from settings with sourceId
-func (p *Player) GetAlbum(sourceId, albumId string) playerLib.Album {
-	provider := playerLib.Files
-
+func (p *Player) getSourceProvider(sourceId string) player.Provider {
 	for _, p := range p.settings.settingsData.Sources {
 		if p.Id == sourceId {
-			provider = p.Provider
-			break
+			return p.Provider
 		}
 	}
 
-	switch provider {
+	return player.Files
+}
+
+func (p *Player) GetAlbum(sourceId, albumId string) playerLib.Album {
+	switch p.getSourceProvider(sourceId) {
 	case playerLib.Files:
 		data, err := p.db.GetAlbumById(p.ctx, albumId)
 		if err != nil {
@@ -237,16 +239,7 @@ func (p *Player) GetAlbum(sourceId, albumId string) playerLib.Album {
 }
 
 func (p *Player) GetArtist(sourceId, artistId string) playerLib.Artist {
-	provider := playerLib.Files
-
-	for _, p := range p.settings.settingsData.Sources {
-		if p.Id == sourceId {
-			provider = p.Provider
-			break
-		}
-	}
-
-	switch provider {
+	switch p.getSourceProvider(sourceId) {
 	case playerLib.Files:
 		data, err := p.db.GetArtistById(p.ctx, artistId)
 		if err != nil {
@@ -268,6 +261,55 @@ func (p *Player) GetArtist(sourceId, artistId string) playerLib.Artist {
 		return playerLib.JellyfinDataToArtist(artist.BaseUrl, artist.UserId, artist.DeviceId, artist.Token, artistItem)
 	default:
 		return playerLib.Artist{}
+	}
+}
+
+func (p *Player) GetLyrics(sourceId, trackId string) playerLib.TrackLyrics {
+	switch p.getSourceProvider(sourceId) {
+	case playerLib.Files:
+		lyrics, err := p.db.GetTrackLyrics(p.ctx, trackId)
+		if err != nil {
+			return playerLib.TrackLyrics{}
+		}
+
+		return playerLib.TrackLyrics{
+			Plain:      metadata.ParsePlain(utils.Deref(lyrics.Lyrics)),
+			Synced:     metadata.ParseSynced(utils.Deref(lyrics.SyncedLyrics)),
+			WordSynced: metadata.ParseWordSynced(utils.Deref(lyrics.WordsyncedLyrics)),
+		}
+	case playerLib.Jellyfin:
+		jellyfinLyrics, err := p.jellfyin.GetJellyfinLyrics(sourceId, trackId)
+		if err != nil {
+			return playerLib.TrackLyrics{}
+		}
+
+		lyrics := playerLib.TrackLyrics{
+			Plain:  make([]string, 0),
+			Synced: make([]metadata.SyncedLyric, 0),
+		}
+
+		synced := false
+		for _, l := range jellyfinLyrics.GetLyrics() {
+			if l.HasStart() {
+				synced = true
+				break
+			}
+		}
+
+		for _, l := range jellyfinLyrics.GetLyrics() {
+			if synced {
+				lyrics.Synced = append(lyrics.Synced, metadata.SyncedLyric{
+					Timestamp: l.GetStart() / 10_000,
+					Lyric:     l.GetText(),
+				})
+			} else {
+				lyrics.Plain = append(lyrics.Plain, l.GetText())
+			}
+		}
+
+		return lyrics
+	default:
+		return playerLib.TrackLyrics{}
 	}
 }
 

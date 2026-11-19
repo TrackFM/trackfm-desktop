@@ -79,7 +79,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'lyrics', t.lyrics, 'synced_lyrics', t.synced_lyrics, 'wordsynced_lyrics', t.wordsynced_lyrics, 'play_count', t.play_count, 'artists', (
+                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -499,6 +499,29 @@ func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 		&i.PlayCount,
 		&i.LastPlayedAt,
 	)
+	return i, err
+}
+
+const getTrackLyrics = `-- name: GetTrackLyrics :one
+SELECT
+    lyrics,
+    synced_lyrics,
+    wordsynced_lyrics
+FROM tracks
+WHERE
+    id = ?
+`
+
+type GetTrackLyricsRow struct {
+	Lyrics           *string `json:"lyrics"`
+	SyncedLyrics     *string `json:"synced_lyrics"`
+	WordsyncedLyrics *string `json:"wordsynced_lyrics"`
+}
+
+func (q *Queries) GetTrackLyrics(ctx context.Context, id string) (GetTrackLyricsRow, error) {
+	row := q.db.QueryRowContext(ctx, getTrackLyrics, id)
+	var i GetTrackLyricsRow
+	err := row.Scan(&i.Lyrics, &i.SyncedLyrics, &i.WordsyncedLyrics)
 	return i, err
 }
 

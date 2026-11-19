@@ -49,21 +49,20 @@ type TrackLyrics struct {
 }
 
 type Track struct {
-	Source     Source       `json:"source"`
-	Id         string       `json:"id"`
-	MbzId      *string      `json:"mbzid,omitempty"`
-	Title      string       `json:"title"`
-	AlbumId    string       `json:"albumId"`
-	AlbumTitle string       `json:"albumTitle"`
-	Duration   int64        `json:"duration"`
-	DiscNo     int64        `json:"disc"`
-	TrackNo    int64        `json:"pos"`
-	Artists    []Artist     `json:"artists"`
-	Image      string       `json:"image"`
-	PlayCount  int64        `json:"playCount"`
-	SavedImage *string      `json:"savedImage,omitempty"`
-	Specs      *TrackSpec   `json:"specs,omitempty"`
-	Lyrics     *TrackLyrics `json:"lyrics,omitempty"`
+	Source     Source     `json:"source"`
+	Id         string     `json:"id"`
+	MbzId      *string    `json:"mbzid,omitempty"`
+	Title      string     `json:"title"`
+	AlbumId    string     `json:"albumId"`
+	AlbumTitle string     `json:"albumTitle"`
+	Duration   int64      `json:"duration"`
+	DiscNo     int64      `json:"disc"`
+	TrackNo    int64      `json:"pos"`
+	Artists    []Artist   `json:"artists"`
+	Image      string     `json:"image"`
+	PlayCount  int64      `json:"playCount"`
+	SavedImage *string    `json:"savedImage,omitempty"`
+	Specs      *TrackSpec `json:"specs,omitempty"`
 }
 
 type Album struct {

@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"trackfm/db/generated"
-	"trackfm/internal/lib/metadata"
 	"trackfm/internal/utils"
 )
 
@@ -78,12 +77,6 @@ func parseTracksJSON(playerBaseUrl, raw string) []Track {
 			PlayCount:  r.PlayCount,
 			Image:      r.ThumbnailUrl,
 			SavedImage: &thumbnail,
-
-			Lyrics: &TrackLyrics{
-				Plain:      metadata.ParsePlain(r.Lyrics),
-				Synced:     metadata.ParseSynced(r.SyncedLyrics),
-				WordSynced: metadata.ParseWordSynced(r.WordSyncedLyrics),
-			},
 
 			Specs: &TrackSpec{
 				BitRate:    r.Bitrate,
@@ -231,12 +224,6 @@ func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Tr
 		PlayCount:  row.PlayCount,
 		Image:      row.ThumbnailUrl,
 		SavedImage: thumbnail,
-
-		Lyrics: &TrackLyrics{
-			Plain:      metadata.ParsePlain(*row.Lyrics),
-			Synced:     metadata.ParseSynced(*row.SyncedLyrics),
-			WordSynced: metadata.ParseWordSynced(*row.WordsyncedLyrics),
-		},
 
 		Specs: &TrackSpec{
 			BitRate:    row.Bitrate,

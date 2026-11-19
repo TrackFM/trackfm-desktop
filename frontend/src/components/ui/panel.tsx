@@ -30,10 +30,7 @@ export function Panel({ name, side, group, shortcut, children }: PanelProps) {
   const panel = panels[name];
   const open = panel?.open ?? false;
 
-  useEffect(() => {
-    registerPanel(name, group);
-    return () => unregisterPanel(name);
-  }, [name, group, registerPanel, unregisterPanel]);
+  useEffect(() => registerPanel(name, group), [name, group, registerPanel]);
 
   useHotkey(shortcut ?? ",", () => togglePanel(name), {
     enabled: Boolean(shortcut),

@@ -7,6 +7,9 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import * as api$0 from "../../../github.com/sj14/jellyfin-go/api/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as player$0 from "../lib/player/models.js";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -19,6 +22,10 @@ export function AddJellyfinServer(name: string, url: string, username: string, p
 
 export function GetJellyfinArtist(serverId: string, artistId: string): $CancellablePromise<player$0.JellyfinItems | null> {
     return $Call.ByID(2653826542, serverId, artistId);
+}
+
+export function GetJellyfinLyrics(serverId: string, trackId: string): $CancellablePromise<api$0.LyricDto | null> {
+    return $Call.ByID(3874734869, serverId, trackId);
 }
 
 export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.JellyfinItems | null> {

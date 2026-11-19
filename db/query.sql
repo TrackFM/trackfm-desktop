@@ -159,7 +159,6 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 SELECT * FROM album_with_artists ORDER BY released_date DESC;
 
 -- name: GetAlbumById :one
--- name: GetAlbumById :one
 SELECT
     a.*,
     CAST(
@@ -194,7 +193,7 @@ SELECT
             (
                 SELECT json_group_array(
                         json_object(
-                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'lyrics', t.lyrics, 'synced_lyrics', t.synced_lyrics, 'wordsynced_lyrics', t.wordsynced_lyrics, 'play_count', t.play_count, 'artists', (
+                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
                                 SELECT COALESCE(
                                         json_group_array(
                                             json_object(
@@ -226,6 +225,15 @@ SELECT * FROM tracks WHERE id = ?;
 
 -- name: GetArtistById :one
 SELECT * FROM artists WHERE id = ?;
+
+-- name: GetTrackLyrics :one
+SELECT
+    lyrics,
+    synced_lyrics,
+    wordsynced_lyrics
+FROM tracks
+WHERE
+    id = ?;
 
 -- name: SearchItems :many
 SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id

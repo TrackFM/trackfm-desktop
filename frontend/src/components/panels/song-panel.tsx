@@ -71,27 +71,27 @@ export default function SongPanel() {
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
                 <p className="text-xs opacity-70">Codec</p>
-                <span className="uppercase text-sm">{song.specs?.Format}</span>
+                <span className="uppercase text-sm">{song.specs?.format}</span>
               </div>
-              {song.specs?.BitRate ? (
+              {song.specs?.bitrate ? (
                 <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
                   <p className="text-xs opacity-70">BitRate</p>
-                  <span className="text-sm">{toKbps(song.specs?.BitRate)}</span>
+                  <span className="text-sm">{toKbps(song.specs?.bitrate)}</span>
                 </div>
               ) : null}
-              {song.specs?.Channels ? (
+              {song.specs?.channels ? (
                 <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
                   <p className="text-xs opacity-70">Channels</p>
                   <span className="text-sm">
-                    {channelsLabel(song.specs?.Channels)}
+                    {channelsLabel(song.specs?.channels)}
                   </span>
                 </div>
               ) : null}
-              {song.specs?.SampleRate ? (
+              {song.specs?.sampleRate ? (
                 <div className="rounded-xl bg-muted/50 flex flex-col justify-center p-2">
                   <p className="text-xs opacity-70">Sample Rate</p>
                   <span className="text-sm">
-                    {song.specs?.SampleRate / 1000} kHz
+                    {song.specs?.sampleRate / 1000} kHz
                   </span>
                 </div>
               ) : null}

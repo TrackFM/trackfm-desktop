@@ -5,3 +5,8 @@
  * BaseItemDto This is strictly used as a data transfer object from the api layer. This holds information about a BaseItem in a format that is convenient for the client.
  */
 export type BaseItemDto = any;
+
+/**
+ * LyricDto LyricResponse model.
+ */
+export type LyricDto = any;

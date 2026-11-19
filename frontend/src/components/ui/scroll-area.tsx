@@ -2,11 +2,16 @@ import * as React from "react";
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
 import { cn } from "cn";
 
+interface ScrollAreaProps extends ScrollAreaPrimitive.Root.Props {
+  thumbClassName?: string;
+}
+
 function ScrollArea({
   className,
+  thumbClassName,
   children,
   ...props
-}: ScrollAreaPrimitive.Root.Props) {
+}: ScrollAreaProps) {
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
@@ -19,7 +24,12 @@ function ScrollArea({
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
-      <ScrollBar className="opacity-0 transition-opacity duration-200 group-hover/scrollarea:opacity-100" />
+      <ScrollBar
+        className={cn(
+          "opacity-0 transition-opacity duration-200 group-hover/scrollarea:opacity-100",
+          thumbClassName,
+        )}
+      />
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
   );

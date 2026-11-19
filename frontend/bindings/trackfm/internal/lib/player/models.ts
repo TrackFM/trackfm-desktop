@@ -106,7 +106,6 @@ export interface Track {
     "playCount": number;
     "savedImage"?: string | null;
     "specs"?: TrackSpec | null;
-    "lyrics"?: TrackLyrics | null;
 }
 
 export interface TrackLyrics {

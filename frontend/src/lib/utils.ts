@@ -1,7 +1,6 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { getHours, intervalToDuration } from "date-fns";
-import { nb } from "date-fns/locale";
 import type { ClassValue } from "clsx";
 
 export function cn(...inputs: Array<ClassValue>) {
@@ -19,6 +18,7 @@ export function greeter(name?: string): string {
   return name ? `${greeterTxt}, ${name}` : greeterTxt;
 }
 
+// TODO display ms
 export function formatTime(seconds: number) {
   if (!Number.isFinite(seconds)) return "--:--";
 

@@ -78,19 +78,23 @@ export default function SongInfo() {
           >
             <h3 className="font-medium truncate">{song.title}</h3>
           </Link>
-          {song.artists?.map((a, i) => (
-            <Fragment key={a.id}>
-              {i > 0 && ", "}
-              <Link
-                to="/artists/$artistId"
-                params={{ artistId: a.id }}
-                search={{ sourceId: song.source.id }}
-                className="hover:underline"
-              >
-                <p className="opacity-70 text-sm truncate">{a.name}</p>
-              </Link>
-            </Fragment>
-          ))}
+          {song.artists && song.artists.length > 0 && (
+            <p className="opacity-70 text-sm truncate">
+              {song.artists.map((a, i) => (
+                <Fragment key={a.id}>
+                  {i > 0 && ", "}
+                  <Link
+                    to="/artists/$artistId"
+                    params={{ artistId: a.id }}
+                    search={{ sourceId: song.source.id }}
+                    className="hover:underline"
+                  >
+                    {a.name}
+                  </Link>
+                </Fragment>
+              ))}
+            </p>
+          )}
           <Link
             className="block w-fit max-w-[calc(100%-2rem)] hover:underline"
             to="/albums/$albumId"

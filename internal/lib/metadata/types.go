@@ -141,7 +141,7 @@ type AlbumTrack struct {
 }
 
 type TrackLyrics struct {
-	Plain      *string
+	Plain      *string 
 	Synced     *string
 	WordSynced *string
 }
