@@ -40,6 +40,7 @@ interface Player {
   queue: Array<Track>;
 
   largeCover: boolean;
+  fullscreen: boolean;
 
   load: () => Promise<void>;
   setPlayerElement: (element: HTMLAudioElement | null) => void;
@@ -60,6 +61,7 @@ interface Player {
   seek: (time: number) => void;
 
   toggleLargeCover: () => void;
+  toggleFullscreen: () => void;
 }
 
 function isCurrentTimeBuffered(element: HTMLAudioElement) {
@@ -277,6 +279,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
   queue: [],
 
   largeCover: false,
+  fullscreen: false,
 
   load: async () => {
     const url = await GetUrl();
@@ -484,5 +487,11 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     window.localStorage.setItem("player:largeCover", nextState.toString());
     set({ largeCover: nextState });
+  },
+
+  toggleFullscreen: () => {
+    const { fullscreen } = get();
+
+    set({ fullscreen: !fullscreen });
   },
 }));

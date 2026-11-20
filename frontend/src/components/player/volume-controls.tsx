@@ -1,22 +1,33 @@
 import { useShallow } from "zustand/shallow";
-import { Volume1, Volume2, VolumeX } from "lucide-react";
+import { Maximize2, Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
 import { TooltipText } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 
 export default function VolumeControls() {
-  const { mute, volume, setVolume, muted } = usePlayer(
-    useShallow((state) => ({
-      mute: state.mute,
-      volume: state.volume,
-      setVolume: state.setVolume,
-      muted: state.muted,
-    })),
-  );
+  const { mute, volume, setVolume, muted, fullscreen, toggleFullscreen } =
+    usePlayer(
+      useShallow((state) => ({
+        mute: state.mute,
+        volume: state.volume,
+        setVolume: state.setVolume,
+        muted: state.muted,
+        fullscreen: state.fullscreen,
+        toggleFullscreen: state.toggleFullscreen,
+      })),
+    );
 
   return (
-    <div className="flex justify-end">
+    <div className="flex justify-end items-center">
+      <TooltipText
+        text="Fullscreen"
+        trigger={
+          <Button variant="ghost" size="icon" onClick={toggleFullscreen}>
+            <Maximize2 />
+          </Button>
+        }
+      />
       <div className="flex gap-1 items-center w-26">
         <TooltipText
           text={muted ? "Unmute" : "Mute"}

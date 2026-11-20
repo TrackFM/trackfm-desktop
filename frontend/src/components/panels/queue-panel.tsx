@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/shallow";
 import { Virtuoso } from "react-virtuoso";
-import { ListMusic, PauseIcon, Play, PlayIcon } from "lucide-react";
+import { ListMusic, Music2, PauseIcon, Play, PlayIcon } from "lucide-react";
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import Image from "../ui/image";
@@ -113,7 +113,9 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
           src={track.savedImage ?? track.image}
           alt=""
           className="size-12 shrink-0"
-        />
+        >
+          <Music2 className="size-1/3 opacity-70" />
+        </Image>
         <Button
           size="icon-sm"
           press="none"
@@ -130,7 +132,6 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
             className="hover:underline"
             search={{
               sourceId: track.source.id,
-              provider: track.source.type,
               trackId: track.id,
             }}
             params={{ albumId: track.albumId }}

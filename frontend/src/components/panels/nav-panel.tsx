@@ -10,6 +10,8 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useShallow } from "zustand/shallow";
+import { useEffect } from "react";
+import { iso } from "better-auth";
 import AppSearch from "../app-search";
 import { Button } from "../ui/button";
 import { Panel } from "../ui/panel";
@@ -21,7 +23,12 @@ import { cn } from "@/lib/utils";
 import { usePanels } from "@/stores/panels";
 
 export default function NavPanel() {
-  const togglePanel = usePanels((state) => state.togglePanel);
+  const { togglePanel } = usePanels(
+    useShallow((state) => ({
+      togglePanel: state.togglePanel,
+    })),
+  );
+
   const { largeCover, song, toggleLargeCover } = usePlayer(
     useShallow((state) => ({
       song: state.current,
