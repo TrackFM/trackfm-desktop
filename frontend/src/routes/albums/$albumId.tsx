@@ -64,13 +64,13 @@ function RouteComponent() {
           <div
             className="h-full bg-cover bg-position-[center_15%] @xl/app-content:blur-md"
             style={{
-              backgroundImage: `url(${album.savedImage ?? album.image})`,
+              backgroundImage: `url(${album.savedImage || album.image})`,
             }}
           />
         </div>
         <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
           <Image
-            src={album.savedImage ?? album.image}
+            src={album.savedImage || album.image}
             alt={album.title}
             className="size-64 ml-3"
           >
@@ -112,7 +112,7 @@ function RouteComponent() {
                 <div className="inline-flex items-center gap-2">
                   <Image
                     className="size-6 rounded-full"
-                    src={a.savedPrimary ?? a.primaryUrl}
+                    src={a.savedPrimary || a.primaryUrl}
                     alt=""
                   >
                     <UserRound className="size-3 opacity-70" />
@@ -363,7 +363,7 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
       <ContextMenuContent>
         <div className="flex px-1.5 py-1 gap-2 items-center max-w-48">
           <Image
-            src={track.savedImage ?? track.image}
+            src={track.savedImage || track.image}
             alt={track.title}
             className="size-12 rounded-md"
           >

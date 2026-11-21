@@ -32,7 +32,7 @@ function RouteComponent() {
           <div
             className="h-full bg-cover bg-position-[center_15%]"
             style={{
-              backgroundImage: `url(${artist.savedFanart ?? artist.fanartUrl})`,
+              backgroundImage: `url(${artist.savedFanart || artist.fanartUrl})`,
             }}
           />
         </div>
@@ -40,11 +40,13 @@ function RouteComponent() {
           <div className="relative h-16 w-40 sm:h-24 sm:w-64 lg:h-32 lg:w-80">
             <Image
               className="size-full object-contain object-bottom"
-              src={artist.savedLogo ?? (artist.logoUrl as string)}
-              alt={artist.name ?? ""}
+              src={artist.savedLogo || (artist.logoUrl as string)}
+              alt={artist.name || ""}
               skeleton={false}
             >
-              <h2 className="text-6xl text-center font-semibold">{artist.name}</h2>
+              <h2 className="text-6xl text-center font-semibold">
+                {artist.name}
+              </h2>
             </Image>
           </div>
           <div className="flex items-center gap-2">

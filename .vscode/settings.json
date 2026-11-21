@@ -1,4 +1,5 @@
 {
   "prettier.configPath": "frontend/.prettierrc",
-  "go.buildFlags": ["-tags=dev"]
+  "go.buildFlags": ["-tags=dev"],
+  "js/ts.experimental.useTsgo": true
 }

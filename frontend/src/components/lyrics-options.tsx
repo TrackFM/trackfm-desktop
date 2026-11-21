@@ -1,12 +1,6 @@
-import {
-  ArrowUpRight,
-  Building2Icon,
-  CreditCardIcon,
-  Settings2,
-  WalletIcon,
-} from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { Browser } from "@wailsio/runtime";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,19 +14,41 @@ import {
 } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
 import Genius from "./icons/genius";
+import type { Dispatch, SetStateAction } from "react";
+import type { lyricsType } from "./lyrics";
 import type { Track } from "@services/internal/lib/player";
 
 interface LyricsOptionsProps {
   song: Track;
+
+  selectedLyricsType: lyricsType;
+  setLyricsType: Dispatch<SetStateAction<lyricsType>>;
+
+  hasPlain: boolean;
+  hasSynced: boolean;
+  hasWordSynced: boolean;
 }
 
-export default function LyricsOptions({ song }: LyricsOptionsProps) {
+export default function LyricsOptions({
+  song,
+  selectedLyricsType,
+  setLyricsType,
+  hasPlain,
+  hasSynced,
+  hasWordSynced,
+}: LyricsOptionsProps) {
+  useEffect(() => {
+    if (hasWordSynced) setLyricsType("wordsynced");
+    else if (hasSynced) setLyricsType("synced");
+    else if (hasPlain) setLyricsType("plain");
+  }, [hasPlain, hasSynced, hasWordSynced]);
+
   const geniusSearch = useCallback(() => {
+    const title = (song?.title ?? "").replace(/\s*[([].*?[)\]]/g, "").trim();
+    const artist = song?.artists?.[0]?.name ?? "";
+
     const url = new URL("search", "https://genius.com");
-    url.searchParams.append(
-      "q",
-      `"${song?.title}" ${song?.artists?.[0] ? `"${song.artists[0].name}"` : ""}`,
-    );
+    url.searchParams.set("q", `"${title}" "${artist}"`);
 
     Browser.OpenURL(url.toString());
   }, [song]);
@@ -51,10 +67,17 @@ export default function LyricsOptions({ song }: LyricsOptionsProps) {
       <DropdownMenuContent className="w-fit">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Sync</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={"synced"} onValueChange={() => {}}>
-            <DropdownMenuRadioItem value="plain">No Sync</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="synced">Synced</DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="word-synced">
+          <DropdownMenuRadioGroup
+            value={selectedLyricsType}
+            onValueChange={(v: lyricsType) => setLyricsType(v)}
+          >
+            <DropdownMenuRadioItem value="plain" disabled={!hasPlain}>
+              No Sync
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="synced" disabled={!hasSynced}>
+              Synced
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="wordsynced" disabled={!hasWordSynced}>
               Word Synced
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>

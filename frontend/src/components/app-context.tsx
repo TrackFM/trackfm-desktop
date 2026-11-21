@@ -16,9 +16,8 @@ const DevPanel = import.meta.env.DEV
 export default function AppContext({ children }: PropsWithChildren) {
   const isSettingsLoaded = useSettings((state) => state.loaded);
   const isTasksLoaded = useTasks((state) => state.loaded);
-  const isSessionPending = useSession((state) => state.isPending);
 
-  const isLoaded = isSettingsLoaded && isTasksLoaded && !isSessionPending;
+  const isLoaded = isSettingsLoaded && isTasksLoaded;
 
   return (
     <AppSettings>
@@ -66,7 +65,7 @@ function AppSettings({ children }: PropsWithChildren) {
 }
 
 function AppSession({ children }: PropsWithChildren) {
-  const setSession = useSession(useShallow((state) => state.setSession));
+  const setSession = useSession((state) => state.setSession);
   const session = authClient.useSession();
 
   useEffect(() => setSession(session), [session]);

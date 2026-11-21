@@ -111,8 +111,8 @@ export default function NavPanel() {
                 "h-62 transition-[margin-bottom] duration-200 bg-secondary",
                 !largeCover && "-mb-64",
               )}
-              src={song?.savedImage ?? song?.image ?? ""}
-              alt={song?.title ?? "Cover"}
+              src={song?.savedImage || song?.image || ""}
+              alt={song?.title || "Cover"}
             >
               <Music2 className="opacity-70 size-10" />
             </Image>

@@ -29,8 +29,8 @@ export default function SongInfo() {
       >
         <Image
           className="size-16 relative"
-          src={song?.savedImage ?? song?.image ?? ""}
-          alt={song?.title ?? "Cover"}
+          src={song?.savedImage || song?.image || ""}
+          alt={song?.title || "Cover"}
         >
           <Music2 className="opacity-70 size-5" />
         </Image>

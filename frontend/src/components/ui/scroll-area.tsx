@@ -4,11 +4,13 @@ import { cn } from "cn";
 
 interface ScrollAreaProps extends ScrollAreaPrimitive.Root.Props {
   thumbClassName?: string;
+  showScrollbar?: boolean;
 }
 
 function ScrollArea({
   className,
   thumbClassName,
+  showScrollbar = true,
   children,
   ...props
 }: ScrollAreaProps) {
@@ -24,12 +26,14 @@ function ScrollArea({
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
-      <ScrollBar
-        className={cn(
-          "opacity-0 transition-opacity duration-200 group-hover/scrollarea:opacity-100",
-          thumbClassName,
-        )}
-      />
+      {showScrollbar && (
+        <ScrollBar
+          className={cn(
+            "opacity-0 transition-opacity duration-200 group-hover/scrollarea:opacity-100",
+            thumbClassName,
+          )}
+        />
+      )}
       <ScrollAreaPrimitive.Corner />
     </ScrollAreaPrimitive.Root>
   );

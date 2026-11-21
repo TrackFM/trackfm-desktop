@@ -5,10 +5,13 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"trackfm/internal/utils"
 )
+
+var toRemove = []string{"...", "♪"}
 
 var LrclibUrl = &url.URL{
 	Scheme: "https",
@@ -59,7 +62,17 @@ func getLyrics(albumName string, track AlbumTrack) (*TrackLyrics, error) {
 }
 
 func ParsePlain(plain string) []string {
-	return strings.Split(plain, "\n")
+	lines := strings.Split(plain, "\n")
+
+	for i, l := range lines {
+		line := strings.TrimSpace(l)
+
+		if slices.Contains(toRemove, line) {
+			lines[i] = ""
+		}
+	}
+
+	return lines
 }
 
 func ParseSynced(synced string) []SyncedLyric {
@@ -77,9 +90,14 @@ func ParseSynced(synced string) []SyncedLyric {
 			continue
 		}
 
+		lyric := strings.TrimSpace(line[tsLen:])
+		if slices.Contains(toRemove, lyric) {
+			lyric = ""
+		}
+
 		lyrics = append(lyrics, SyncedLyric{
 			Timestamp: int64(min*60_000 + sec*1_000 + centi*10),
-			Lyric:     strings.TrimSpace(line[tsLen:]),
+			Lyric:     lyric,
 		})
 	}
 	return lyrics

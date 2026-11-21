@@ -1,5 +1,5 @@
 import { useShallow } from "zustand/shallow";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "cn";
 import { Ellipsis } from "lucide-react";
 import { ScrollArea } from "./ui/scroll-area";
@@ -10,12 +10,16 @@ import { usePlayer } from "@/stores/player";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
 import { formatTime } from "@/lib/utils";
 
+export type lyricsType = "plain" | "synced" | "wordsynced";
+
 interface LyricsProps {
   lyrics: TrackLyrics;
   active: boolean;
 
   plainLineStyle?: string;
   syncedLineStyle?: string;
+
+  showScrollbar?: boolean;
 }
 
 export function Lyrics({
@@ -23,6 +27,7 @@ export function Lyrics({
   active,
   plainLineStyle,
   syncedLineStyle,
+  showScrollbar = true,
 }: LyricsProps) {
   const { song, seek, progress } = usePlayer(
     useShallow((state) => ({
@@ -32,10 +37,16 @@ export function Lyrics({
     })),
   );
 
+  console.log(lyrics);
+
   const { containerRef, scrollParent } = useScrollParent([lyrics]);
 
-  const hasPlain = lyrics.plainLyrics && lyrics.plainLyrics.length > 0;
-  const hasSynced = lyrics.syncedLyrics && lyrics.syncedLyrics.length > 0;
+  const [selectedLyrics, setSelectedLyrics] = useState<lyricsType>("synced");
+
+  const hasPlain =
+    (lyrics.plainLyrics && lyrics.plainLyrics.length > 0) ?? false;
+  const hasSynced =
+    (lyrics.syncedLyrics && lyrics.syncedLyrics.length > 0) ?? false;
   const hasNoLyrics = !hasPlain && !hasSynced;
 
   const plainLyrics = lyrics.plainLyrics ?? [];
@@ -51,7 +62,7 @@ export function Lyrics({
   useEffect(() => {
     if (!active || !scrollParent) return;
     scrollParent.scrollTo({ top: 0, behavior: "smooth" });
-  }, [song?.id, active, scrollParent]);
+  }, [song?.id, active, scrollParent, selectedLyrics]);
 
   useEffect(() => {
     const el = activeRef.current;
@@ -63,11 +74,24 @@ export function Lyrics({
       top: r.top - box.top - box.height / 2 + r.height / 2,
       behavior: "smooth",
     });
-  }, [activeIndex, active, scrollParent]);
+  }, [activeIndex, active, scrollParent, selectedLyrics]);
 
   return (
-    <ScrollArea className="flex-1 min-h-0 pr-1.5" thumbClassName="-mr-1">
-      {song && <LyricsOptions song={song} />}
+    <ScrollArea
+      className="flex-1 min-h-0 pr-1.5"
+      thumbClassName="-mr-1"
+      showScrollbar={showScrollbar}
+    >
+      {song && (
+        <LyricsOptions
+          song={song}
+          hasPlain={hasPlain}
+          hasSynced={hasSynced}
+          hasWordSynced={false}
+          selectedLyricsType={selectedLyrics}
+          setLyricsType={setSelectedLyrics}
+        />
+      )}
       <div
         ref={containerRef}
         className="flex flex-col gap-8 items-center pb-12 pt-6 px-1.5"
@@ -75,7 +99,8 @@ export function Lyrics({
         <span className={cn("text-center opacity-70", plainLineStyle)}>
           {song?.title} by {song?.artists?.map((a) => a.name).join(", ")}
         </span>
-        {hasSynced ? (
+        {hasSynced &&
+          selectedLyrics === "synced" &&
           syncedLyrics.map((l, i) => (
             <TooltipText
               key={i}
@@ -92,25 +117,24 @@ export function Lyrics({
                     syncedLineStyle,
                   )}
                 >
-                  {l.lyric === "" || l.lyric === "♪" ? (
-                    <Ellipsis className="size-10" />
-                  ) : (
-                    l.lyric
-                  )}
+                  {l.lyric || <Ellipsis className="size-10" />}
                 </button>
               }
             />
-          ))
-        ) : hasPlain ? (
+          ))}
+
+        {hasPlain &&
+          selectedLyrics === "plain" &&
           plainLyrics.map((l, i) => (
             <span
               key={i}
               className="text-xl focus-visible:outline-none font-semibold flex items-center min-h-[1.5em] text-center"
             >
-              {l === "" || l === "♪" ? <Ellipsis className="size-10" /> : l}
+              {l || <Ellipsis className="size-10" />}
             </span>
-          ))
-        ) : (
+          ))}
+
+        {hasNoLyrics && (
           <div className="h-full justify-center flex flex-col items-center">
             <Ellipsis className="size-10" />
           </div>

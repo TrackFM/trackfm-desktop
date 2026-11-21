@@ -124,7 +124,7 @@ export const AlbumItem = memo(function AlbumLink({
         className="relative block aspect-square w-full"
       >
         <Image
-          src={album.savedImage ?? album.image}
+          src={album.savedImage || album.image}
           alt={album.title}
           className="size-full"
         >
@@ -332,7 +332,7 @@ export const TrackItem = memo(function TrackLink({
         className="relative block aspect-square w-full"
       >
         <Image
-          src={track.savedImage ?? track.image}
+          src={track.savedImage || track.image}
           alt={track.title}
           className="size-full"
         >

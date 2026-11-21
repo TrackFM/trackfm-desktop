@@ -2,6 +2,7 @@ import { useShallow } from "zustand/shallow";
 import { useQuery } from "@tanstack/react-query";
 import { GetLyrics } from "@services/internal/services/player";
 import { useHotkey } from "@tanstack/react-hotkeys";
+import { ChevronDown } from "lucide-react";
 import { Button } from "./ui/button";
 import Image from "./ui/image";
 import { Lyrics } from "./lyrics";
@@ -21,7 +22,7 @@ export default function SongFullscreen() {
 
   useHotkey("Escape", () => toggleFullscreen(), { enabled: fullscreen });
 
-  const imgSrc = song?.savedImage ?? song?.image;
+  const imgSrc = song?.savedImage || song?.image;
 
   const { data: songLyrics, isPending } = useQuery({
     queryFn: () => GetLyrics(song?.source.id as string, song?.id as string),
@@ -31,7 +32,7 @@ export default function SongFullscreen() {
   return (
     <div
       className={cn(
-        "absolute inset-0 z-100 bg-cover bg-center bg-no-repeat px-14 py-32",
+        "absolute inset-0 z-100 bg-cover bg-center bg-no-repeat pt-12",
         "transition-[translate,visibility] duration-500 ease-in-out",
         fullscreen
           ? "translate-y-0 visible"
@@ -42,6 +43,14 @@ export default function SongFullscreen() {
       }}
     >
       <div className="absolute inset-0 bg-black/30 backdrop-blur-2xl" />
+      <Button
+        size="icon"
+        variant="ghost"
+        className="absolute top-0 right-0"
+        onClick={toggleFullscreen}
+      >
+        <ChevronDown />
+      </Button>
 
       <div className="relative flex justify-between items-center h-full">
         <div className="flex flex-col items-center gap-4 w-1/2">
@@ -64,6 +73,7 @@ export default function SongFullscreen() {
               active={fullscreen}
               plainLineStyle="text-2xl"
               syncedLineStyle="text-3xl"
+              showScrollbar={false}
             />
           ) : null}
         </div>

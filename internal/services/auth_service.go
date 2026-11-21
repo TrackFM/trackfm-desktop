@@ -122,7 +122,7 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 		return errors.New("failed to save auth token")
 	}
 
-	a.app.Event.Emit("auth:succes", true)
+	a.app.Event.Emit("auth:success", true)
 
 	return nil
 }

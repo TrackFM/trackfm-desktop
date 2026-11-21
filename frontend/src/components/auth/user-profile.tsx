@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { TooltipText } from "../ui/tooltip";
+import Loader from "../icons/loader";
 import { useSession } from "@/stores/session";
 import { tryCatch } from "@/lib/utils";
 
@@ -38,10 +39,14 @@ export default function UserProfile() {
     return () => unsub();
   }, []);
 
-  return session ? (
+  return isPending ? (
+    <Button variant="outline" className="rounded-none border-none" disabled>
+      <Loader className="opacity-50" />
+    </Button>
+  ) : session ? (
     <DropdownMenu>
       <TooltipText
-        text="User Profile"
+        text="User profile"
         trigger={
           <DropdownMenuTrigger
             render={

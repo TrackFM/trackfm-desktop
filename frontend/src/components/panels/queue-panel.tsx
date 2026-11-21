@@ -110,7 +110,7 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
       </span>
       <div className="relative group/cover">
         <Image
-          src={track.savedImage ?? track.image}
+          src={track.savedImage || track.image}
           alt=""
           className="size-12 shrink-0"
         >

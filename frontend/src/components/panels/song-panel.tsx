@@ -19,7 +19,7 @@ export default function SongPanel() {
           <>
             <h1 className="text-lg font-semibold">Now Playing</h1>
             <Image
-              src={song?.savedImage ?? song?.image}
+              src={song?.savedImage || song?.image}
               alt=""
               className="aspect-square size-auto w-full"
             >
@@ -37,8 +37,8 @@ export default function SongPanel() {
               <tbody>
                 <tr>
                   <td className="text-sm opacity-70">Album</td>
-                  <td className="max-w-24 truncate text-sm text-end">
-                    {song.albumTitle}
+                  <td className="max-w-42 truncate text-sm text-end">
+                    {song.albumTitle}aaaaaaaaaaa
                   </td>
                 </tr>
                 <tr>
