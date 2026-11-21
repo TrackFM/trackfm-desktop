@@ -1,16 +1,13 @@
 import { useShallow } from "zustand/shallow";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "cn";
 import { Ellipsis } from "lucide-react";
 import { ScrollArea } from "./ui/scroll-area";
 import { TooltipText } from "./ui/tooltip";
-import LyricsOptions from "./lyrics-options";
 import type { TrackLyrics } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
 import { formatTime } from "@/lib/utils";
-
-export type lyricsType = "plain" | "synced";
 
 interface LyricsProps {
   lyrics: TrackLyrics;
@@ -29,19 +26,16 @@ export function Lyrics({
   syncedLineStyle,
   showScrollbar = true,
 }: LyricsProps) {
-  const { song, seek, progress } = usePlayer(
+  const { song, seek, progress, lyricsType } = usePlayer(
     useShallow((state) => ({
       song: state.current,
       progress: state.progress ?? 0,
       seek: state.seek,
+      lyricsType: state.lyricsType,
     })),
   );
 
-  console.log(lyrics);
-
   const { containerRef, scrollParent } = useScrollParent([lyrics]);
-
-  const [selectedLyrics, setSelectedLyrics] = useState<lyricsType>("synced");
 
   const hasPlain =
     (lyrics.plainLyrics && lyrics.plainLyrics.length > 0) ?? false;
@@ -62,7 +56,7 @@ export function Lyrics({
   useEffect(() => {
     if (!active || !scrollParent) return;
     scrollParent.scrollTo({ top: 0, behavior: "smooth" });
-  }, [song?.id, active, scrollParent, selectedLyrics]);
+  }, [song?.id, active, scrollParent, lyricsType]);
 
   useEffect(() => {
     const el = activeRef.current;
@@ -74,7 +68,7 @@ export function Lyrics({
       top: r.top - box.top - box.height / 2 + r.height / 2,
       behavior: "smooth",
     });
-  }, [activeIndex, active, scrollParent, selectedLyrics]);
+  }, [activeIndex, active, scrollParent, lyricsType]);
 
   return (
     <ScrollArea
@@ -82,16 +76,6 @@ export function Lyrics({
       thumbClassName="-mr-1"
       showScrollbar={showScrollbar}
     >
-      {song && (
-        <LyricsOptions
-          song={song}
-          hasPlain={hasPlain}
-          hasSynced={hasSynced}
-          hasWordSynced={false}
-          selectedLyricsType={selectedLyrics}
-          setLyricsType={setSelectedLyrics}
-        />
-      )}
       <div
         ref={containerRef}
         className="flex flex-col gap-8 items-center pb-12 pt-6 px-1.5"
@@ -100,7 +84,7 @@ export function Lyrics({
           {song?.title} by {song?.artists?.map((a) => a.name).join(", ")}
         </span>
         {hasSynced &&
-          selectedLyrics === "synced" &&
+          lyricsType === "synced" &&
           syncedLyrics.map((l, i) => (
             <TooltipText
               key={i}
@@ -124,7 +108,7 @@ export function Lyrics({
           ))}
 
         {hasPlain &&
-          selectedLyrics === "plain" &&
+          lyricsType === "plain" &&
           plainLyrics.map((l, i) => (
             <span
               key={i}

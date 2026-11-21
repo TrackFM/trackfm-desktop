@@ -11,6 +11,8 @@ import type { Source, Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
 import { shuffleArray, tryCatch } from "@/lib/utils";
 
+export type lyricsType = "plain" | "synced";
+
 type PlaybackState = "paused" | "playing" | "ready" | "ended" | "loading";
 
 let playbackRequest = 0;
@@ -39,6 +41,7 @@ interface Player {
   previousQueue: Array<Track>;
   queue: Array<Track>;
 
+  lyricsType: lyricsType;
   largeCover: boolean;
   fullscreen: boolean;
 
@@ -62,6 +65,7 @@ interface Player {
 
   toggleLargeCover: () => void;
   toggleFullscreen: () => void;
+  setLyricsType: (type: lyricsType) => void;
 }
 
 function isCurrentTimeBuffered(element: HTMLAudioElement) {
@@ -278,6 +282,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
   previousQueue: [],
   queue: [],
 
+  lyricsType: "synced",
   largeCover: false,
   fullscreen: false,
 
@@ -494,4 +499,6 @@ export const usePlayer = create<Player>((set, get, store) => ({
 
     set({ fullscreen: !fullscreen });
   },
+
+  setLyricsType: (type) => set({ lyricsType: type }),
 }));

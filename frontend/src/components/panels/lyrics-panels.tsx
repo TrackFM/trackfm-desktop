@@ -5,6 +5,8 @@ import { useShallow } from "zustand/shallow";
 import { Panel } from "../ui/panel";
 import Loader from "../icons/loader";
 import { Lyrics } from "../lyrics";
+import LyricsOptions from "../lyrics-options";
+import type { Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { usePanels } from "@/stores/panels";
 
@@ -25,7 +27,12 @@ export default function LyricsPanel() {
 
   return (
     <Panel name="lyrics" group="right" side="right" shortcut="Control+L">
-      <div className="flex flex-col gap-4 mx-1 h-full">
+      <div className="flex justify-between items-center mb-3">
+        <h1 className="text-lg font-semibold">Lyrics</h1>
+        <LyricsOptions song={song as Track} />
+      </div>
+
+      <div className="flex flex-1 min-h-0 gap-4 mx-1">
         {song && !isPending && songLyrics ? (
           <Lyrics lyrics={songLyrics} active={Boolean(open) && !fullscreen} />
         ) : isPending ? (

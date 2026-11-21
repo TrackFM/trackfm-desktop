@@ -1,6 +1,9 @@
 import { Settings2 } from "lucide-react";
 import { Browser } from "@wailsio/runtime";
 import { useCallback, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { GetLyrics } from "@services/internal/services/player";
+import { useShallow } from "zustand/shallow";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,33 +17,38 @@ import {
 } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
 import Genius from "./icons/genius";
-import type { Dispatch, SetStateAction } from "react";
-import type { lyricsType } from "./lyrics";
 import type { Track } from "@services/internal/lib/player";
+import type { lyricsType } from "@/stores/player";
+import { usePlayer } from "@/stores/player";
+import { cn } from "@/lib/utils";
 
 interface LyricsOptionsProps {
   song: Track;
-
-  selectedLyricsType: lyricsType;
-  setLyricsType: Dispatch<SetStateAction<lyricsType>>;
-
-  hasPlain: boolean;
-  hasSynced: boolean;
-  hasWordSynced: boolean;
+  className?: string;
 }
 
-export default function LyricsOptions({
-  song,
-  selectedLyricsType,
-  setLyricsType,
-  hasPlain,
-  hasSynced,
-  hasWordSynced,
-}: LyricsOptionsProps) {
+export default function LyricsOptions({ song, className }: LyricsOptionsProps) {
+  const { lyricsType, setLyricsType } = usePlayer(
+    useShallow((state) => ({
+      lyricsType: state.lyricsType,
+      setLyricsType: state.setLyricsType,
+    })),
+  );
+
+  const { data: lyrics } = useQuery({
+    queryFn: () => GetLyrics(song?.source.id as string, song?.id as string),
+    queryKey: ["lyrics", song?.id],
+  });
+
+  const hasPlain =
+    (lyrics?.plainLyrics && lyrics.plainLyrics.length > 0) ?? false;
+  const hasSynced =
+    (lyrics?.syncedLyrics && lyrics.syncedLyrics.length > 0) ?? false;
+
   useEffect(() => {
     if (hasSynced) setLyricsType("synced");
     else if (hasPlain) setLyricsType("plain");
-  }, [hasPlain, hasSynced, hasWordSynced]);
+  }, [hasPlain, hasSynced]);
 
   const geniusSearch = useCallback(() => {
     const title = (song?.title ?? "").replace(/\s*[([].*?[)\]]/g, "").trim();
@@ -54,20 +62,18 @@ export default function LyricsOptions({
 
   return (
     <DropdownMenu>
-      <div className="sticky top-0 z-10 flex justify-end">
-        <DropdownMenuTrigger
-          render={
-            <Button variant="outline" size="icon-sm" className="sticky right-0">
-              <Settings2 />
-            </Button>
-          }
-        />
-      </div>
+      <DropdownMenuTrigger
+        render={
+          <Button variant="ghost" size="icon-sm" className={className}>
+            <Settings2 />
+          </Button>
+        }
+      />
       <DropdownMenuContent className="w-fit">
         <DropdownMenuGroup>
           <DropdownMenuLabel>Sync</DropdownMenuLabel>
           <DropdownMenuRadioGroup
-            value={selectedLyricsType}
+            value={lyricsType}
             onValueChange={(v: lyricsType) => setLyricsType(v)}
           >
             <DropdownMenuRadioItem value="plain" disabled={!hasPlain}>
