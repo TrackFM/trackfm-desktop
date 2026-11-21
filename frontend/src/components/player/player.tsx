@@ -15,7 +15,7 @@ export default function Player() {
   }, [setPlayer]);
 
   return (
-    <div className="@container/player mx-2 mb-2 border-border z-100 @xl/player:max-w-[75%] pointer-events-auto bg-secondary border rounded-2xl grid grid-cols-[minmax(0,1fr)_minmax(15rem,28rem)_minmax(0,1fr)] gap-2 p-3 h-full max-h-22 @xl/player:mx-auto overflow-hidden overscroll-contain shadow-lg">
+    <div className="@container/player mx-2 mb-2 border-border z-20 @xl/player:max-w-[75%] pointer-events-auto bg-secondary border rounded-2xl grid grid-cols-[minmax(0,1fr)_minmax(15rem,28rem)_minmax(0,1fr)] gap-2 p-3 h-full max-h-22 @xl/player:mx-auto overflow-hidden overscroll-contain shadow-lg">
       <SongInfo />
 
       <PlayerControls />

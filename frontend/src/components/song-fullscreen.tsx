@@ -2,7 +2,7 @@ import { useShallow } from "zustand/shallow";
 import { useQuery } from "@tanstack/react-query";
 import { GetLyrics } from "@services/internal/services/player";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { ChevronDown, Music2 } from "lucide-react";
+import { Minimize2, Music2 } from "lucide-react";
 import { Button } from "./ui/button";
 import Image from "./ui/image";
 import { Lyrics } from "./lyrics";
@@ -34,7 +34,7 @@ export default function SongFullscreen() {
   return (
     <div
       className={cn(
-        "absolute inset-0 z-100 bg-cover bg-center bg-no-repeat pt-12",
+        "absolute inset-0 z-30 bg-cover flex flex-col bg-center bg-no-repeat p-4",
         "transition-[translate,visibility] duration-500 ease-in-out",
         fullscreen
           ? "translate-y-0 visible"
@@ -45,16 +45,14 @@ export default function SongFullscreen() {
       }}
     >
       <div className="absolute inset-0 bg-black/30 backdrop-blur-2xl" />
-      <Button
-        size="icon"
-        variant="ghost"
-        className="absolute top-0 right-0"
-        onClick={toggleFullscreen}
-      >
-        <ChevronDown />
-      </Button>
 
-      <div className="relative flex justify-between items-center h-full">
+      <div className="flex relative justify-end">
+        <Button variant="secondary" size="icon" onClick={toggleFullscreen}>
+          <Minimize2 />
+        </Button>
+      </div>
+
+      <div className="relative flex justify-between items-center flex-1 min-h-0 m-6">
         <div className="flex flex-col items-center gap-4 w-1/2">
           <Image
             src={imgSrc as string}
@@ -79,14 +77,13 @@ export default function SongFullscreen() {
             <Lyrics
               lyrics={songLyrics}
               active={fullscreen}
-              plainLineStyle="text-2xl"
+              plainLineStyle="text-3xl"
               syncedLineStyle="text-3xl"
               showScrollbar={false}
             />
           ) : null}
         </div>
       </div>
-      <Button onClick={toggleFullscreen}>clear</Button>
     </div>
   );
 }

@@ -96,7 +96,7 @@ export function Lyrics({
         ref={containerRef}
         className="flex flex-col gap-8 items-center pb-12 pt-6 px-1.5"
       >
-        <span className={cn("text-center opacity-70", plainLineStyle)}>
+        <span className="text-center opacity-70">
           {song?.title} by {song?.artists?.map((a) => a.name).join(", ")}
         </span>
         {hasSynced &&
@@ -128,7 +128,10 @@ export function Lyrics({
           plainLyrics.map((l, i) => (
             <span
               key={i}
-              className="text-xl focus-visible:outline-none font-semibold flex items-center min-h-[1.5em] text-center"
+              className={cn(
+                "text-xl focus-visible:outline-none font-semibold flex items-center min-h-[1.5em] text-center",
+                plainLineStyle,
+              )}
             >
               {l || <Ellipsis className="size-10" />}
             </span>
