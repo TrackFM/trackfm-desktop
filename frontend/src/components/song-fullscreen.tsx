@@ -2,7 +2,7 @@ import { useShallow } from "zustand/shallow";
 import { useQuery } from "@tanstack/react-query";
 import { GetLyrics } from "@services/internal/services/player";
 import { useHotkey } from "@tanstack/react-hotkeys";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Music2 } from "lucide-react";
 import { Button } from "./ui/button";
 import Image from "./ui/image";
 import { Lyrics } from "./lyrics";
@@ -10,13 +10,15 @@ import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 
 export default function SongFullscreen() {
-  const { toggleFullscreen, fullscreen, song } = usePlayer(
+  const { toggleFullscreen, fullscreen, song, toggle, isPlaying } = usePlayer(
     useShallow((state) => ({
       toggleFullscreen: state.toggleFullscreen,
       fullscreen: state.fullscreen,
       song: state.current,
       progress: state.progress ?? 0,
       seek: state.seek,
+      toggle: state.toggle,
+      isPlaying: state.state === "playing",
     })),
   );
 
@@ -57,8 +59,14 @@ export default function SongFullscreen() {
           <Image
             src={imgSrc as string}
             alt=""
-            className="w-[85%] h-auto max-w-md aspect-square"
-          />
+            className={cn(
+              "w-[85%] h-auto max-w-md aspect-square transition-transform duration-250 hover:cursor-pointer",
+              isPlaying ? "scale-100" : "scale-90",
+            )}
+            onClick={toggle}
+          >
+            <Music2 className="size-1/3 opacity-70" />
+          </Image>
           <div className="space-y-2 text-center">
             <h1 className="text-3xl font-bold">{song?.title}</h1>
             <h3 className="text-lg">

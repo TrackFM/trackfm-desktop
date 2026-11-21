@@ -10,7 +10,7 @@ import { usePlayer } from "@/stores/player";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
 import { formatTime } from "@/lib/utils";
 
-export type lyricsType = "plain" | "synced" | "wordsynced";
+export type lyricsType = "plain" | "synced";
 
 interface LyricsProps {
   lyrics: TrackLyrics;

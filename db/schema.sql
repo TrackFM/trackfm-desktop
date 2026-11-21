@@ -41,7 +41,6 @@ CREATE TABLE IF NOT EXISTS tracks (
     format TEXT NOT NULL DEFAULT '',
     lyrics TEXT DEFAULT NULL,
     synced_lyrics TEXT DEFAULT NULL,
-    wordsynced_lyrics TEXT DEFAULT NULL,
     play_count INTEGER NOT NULL DEFAULT 0,
     last_played_at TIMESTAMP DEFAULT NULL
 );

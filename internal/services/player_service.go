@@ -273,9 +273,8 @@ func (p *Player) GetLyrics(sourceId, trackId string) playerLib.TrackLyrics {
 		}
 
 		return playerLib.TrackLyrics{
-			Plain:      metadata.ParsePlain(utils.Deref(lyrics.Lyrics)),
-			Synced:     metadata.ParseSynced(utils.Deref(lyrics.SyncedLyrics)),
-			WordSynced: metadata.ParseWordSynced(utils.Deref(lyrics.WordsyncedLyrics)),
+			Plain:  metadata.ParsePlain(utils.Deref(lyrics.Lyrics)),
+			Synced: metadata.ParseSynced(utils.Deref(lyrics.SyncedLyrics)),
 		}
 	case playerLib.Jellyfin:
 		jellyfinLyrics, err := p.jellfyin.GetJellyfinLyrics(sourceId, trackId)

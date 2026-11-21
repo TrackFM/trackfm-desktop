@@ -305,7 +305,7 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 
 const getMostPlayedTracks = `-- name: GetMostPlayedTracks :many
 SELECT
-    t.id, t.srcid, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.lyrics, t.synced_lyrics, t.wordsynced_lyrics, t.play_count, t.last_played_at,
+    t.id, t.srcid, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.lyrics, t.synced_lyrics, t.play_count, t.last_played_at,
     al.title AS album_title,
     al.saved_thumbnail AS saved_thumbnail,
     al.thumbnail_url AS thumbnail_url,
@@ -334,28 +334,27 @@ LIMIT 50
 `
 
 type GetMostPlayedTracksRow struct {
-	ID               string     `json:"id"`
-	Srcid            string     `json:"srcid"`
-	Mbzid            *string    `json:"mbzid"`
-	Path             string     `json:"path"`
-	Title            string     `json:"title"`
-	AlbumID          string     `json:"album_id"`
-	DiscNo           int64      `json:"disc_no"`
-	TrackNo          int64      `json:"track_no"`
-	DurationMs       int64      `json:"duration_ms"`
-	Bitrate          int64      `json:"bitrate"`
-	SampleRate       int64      `json:"sample_rate"`
-	Channels         int64      `json:"channels"`
-	Format           string     `json:"format"`
-	Lyrics           *string    `json:"lyrics"`
-	SyncedLyrics     *string    `json:"synced_lyrics"`
-	WordsyncedLyrics *string    `json:"wordsynced_lyrics"`
-	PlayCount        int64      `json:"play_count"`
-	LastPlayedAt     *time.Time `json:"last_played_at"`
-	AlbumTitle       string     `json:"album_title"`
-	SavedThumbnail   *string    `json:"saved_thumbnail"`
-	ThumbnailUrl     string     `json:"thumbnail_url"`
-	Artists          string     `json:"artists"`
+	ID             string     `json:"id"`
+	Srcid          string     `json:"srcid"`
+	Mbzid          *string    `json:"mbzid"`
+	Path           string     `json:"path"`
+	Title          string     `json:"title"`
+	AlbumID        string     `json:"album_id"`
+	DiscNo         int64      `json:"disc_no"`
+	TrackNo        int64      `json:"track_no"`
+	DurationMs     int64      `json:"duration_ms"`
+	Bitrate        int64      `json:"bitrate"`
+	SampleRate     int64      `json:"sample_rate"`
+	Channels       int64      `json:"channels"`
+	Format         string     `json:"format"`
+	Lyrics         *string    `json:"lyrics"`
+	SyncedLyrics   *string    `json:"synced_lyrics"`
+	PlayCount      int64      `json:"play_count"`
+	LastPlayedAt   *time.Time `json:"last_played_at"`
+	AlbumTitle     string     `json:"album_title"`
+	SavedThumbnail *string    `json:"saved_thumbnail"`
+	ThumbnailUrl   string     `json:"thumbnail_url"`
+	Artists        string     `json:"artists"`
 }
 
 func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTracksRow, error) {
@@ -383,7 +382,6 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 			&i.Format,
 			&i.Lyrics,
 			&i.SyncedLyrics,
-			&i.WordsyncedLyrics,
 			&i.PlayCount,
 			&i.LastPlayedAt,
 			&i.AlbumTitle,
@@ -473,7 +471,7 @@ func (q *Queries) GetSourceTracksCount(ctx context.Context, srcid string) (int64
 }
 
 const getTrackById = `-- name: GetTrackById :one
-SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, wordsynced_lyrics, play_count, last_played_at FROM tracks WHERE id = ?
+SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, play_count, last_played_at FROM tracks WHERE id = ?
 `
 
 func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
@@ -495,7 +493,6 @@ func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 		&i.Format,
 		&i.Lyrics,
 		&i.SyncedLyrics,
-		&i.WordsyncedLyrics,
 		&i.PlayCount,
 		&i.LastPlayedAt,
 	)
@@ -503,25 +500,18 @@ func (q *Queries) GetTrackById(ctx context.Context, id string) (Track, error) {
 }
 
 const getTrackLyrics = `-- name: GetTrackLyrics :one
-SELECT
-    lyrics,
-    synced_lyrics,
-    wordsynced_lyrics
-FROM tracks
-WHERE
-    id = ?
+SELECT lyrics, synced_lyrics FROM tracks WHERE id = ?
 `
 
 type GetTrackLyricsRow struct {
-	Lyrics           *string `json:"lyrics"`
-	SyncedLyrics     *string `json:"synced_lyrics"`
-	WordsyncedLyrics *string `json:"wordsynced_lyrics"`
+	Lyrics       *string `json:"lyrics"`
+	SyncedLyrics *string `json:"synced_lyrics"`
 }
 
 func (q *Queries) GetTrackLyrics(ctx context.Context, id string) (GetTrackLyricsRow, error) {
 	row := q.db.QueryRowContext(ctx, getTrackLyrics, id)
 	var i GetTrackLyricsRow
-	err := row.Scan(&i.Lyrics, &i.SyncedLyrics, &i.WordsyncedLyrics)
+	err := row.Scan(&i.Lyrics, &i.SyncedLyrics)
 	return i, err
 }
 
@@ -785,11 +775,9 @@ INSERT INTO
         channels,
         format,
         lyrics,
-        synced_lyrics,
-        wordsynced_lyrics
+        synced_lyrics
     )
 VALUES (
-        ?,
         ?,
         ?,
         ?,
@@ -821,27 +809,25 @@ SET
     channels = excluded.channels,
     format = excluded.format,
     lyrics = excluded.lyrics,
-    synced_lyrics = excluded.synced_lyrics,
-    wordsynced_lyrics = excluded.wordsynced_lyrics RETURNING id
+    synced_lyrics = excluded.synced_lyrics RETURNING id
 `
 
 type UpsertTrackParams struct {
-	ID               string  `json:"id"`
-	Srcid            string  `json:"srcid"`
-	Mbzid            *string `json:"mbzid"`
-	Path             string  `json:"path"`
-	Title            string  `json:"title"`
-	AlbumID          string  `json:"album_id"`
-	DiscNo           int64   `json:"disc_no"`
-	TrackNo          int64   `json:"track_no"`
-	DurationMs       int64   `json:"duration_ms"`
-	Bitrate          int64   `json:"bitrate"`
-	SampleRate       int64   `json:"sample_rate"`
-	Channels         int64   `json:"channels"`
-	Format           string  `json:"format"`
-	Lyrics           *string `json:"lyrics"`
-	SyncedLyrics     *string `json:"synced_lyrics"`
-	WordsyncedLyrics *string `json:"wordsynced_lyrics"`
+	ID           string  `json:"id"`
+	Srcid        string  `json:"srcid"`
+	Mbzid        *string `json:"mbzid"`
+	Path         string  `json:"path"`
+	Title        string  `json:"title"`
+	AlbumID      string  `json:"album_id"`
+	DiscNo       int64   `json:"disc_no"`
+	TrackNo      int64   `json:"track_no"`
+	DurationMs   int64   `json:"duration_ms"`
+	Bitrate      int64   `json:"bitrate"`
+	SampleRate   int64   `json:"sample_rate"`
+	Channels     int64   `json:"channels"`
+	Format       string  `json:"format"`
+	Lyrics       *string `json:"lyrics"`
+	SyncedLyrics *string `json:"synced_lyrics"`
 }
 
 func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (string, error) {
@@ -861,7 +847,6 @@ func (q *Queries) UpsertTrack(ctx context.Context, arg UpsertTrackParams) (strin
 		arg.Format,
 		arg.Lyrics,
 		arg.SyncedLyrics,
-		arg.WordsyncedLyrics,
 	)
 	var id string
 	err := row.Scan(&id)

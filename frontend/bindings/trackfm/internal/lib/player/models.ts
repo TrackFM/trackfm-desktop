@@ -111,7 +111,6 @@ export interface Track {
 export interface TrackLyrics {
     "plainLyrics"?: string[] | null;
     "syncedLyrics"?: metadata$0.SyncedLyric[] | null;
-    "wordSyncedLyrics"?: metadata$0.WordSyncedLyric[] | null;
 }
 
 export interface TrackSpec {

@@ -55,9 +55,8 @@ func getLyrics(albumName string, track AlbumTrack) (*TrackLyrics, error) {
 	}
 
 	return &TrackLyrics{
-		Plain:      &lyrics.PlainLyrics,
-		Synced:     &lyrics.SyncedLyrics,
-		WordSynced: &lyrics.WordSyncedLyrics,
+		Plain:  &lyrics.PlainLyrics,
+		Synced: &lyrics.SyncedLyrics,
 	}, nil
 }
 
@@ -101,10 +100,4 @@ func ParseSynced(synced string) []SyncedLyric {
 		})
 	}
 	return lyrics
-}
-
-// TODO
-func ParseWordSynced(wordSynced string) []WordSyncedLyric {
-
-	return []WordSyncedLyric{}
 }

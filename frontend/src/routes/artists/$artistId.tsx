@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/artists/$artistId")({
   validateSearch: z.object({
-    artistId: z.string().optional(),
     sourceId: z.string().nullable().optional(),
   }),
   component: RouteComponent,

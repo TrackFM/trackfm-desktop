@@ -38,8 +38,7 @@ export default function LyricsOptions({
   hasWordSynced,
 }: LyricsOptionsProps) {
   useEffect(() => {
-    if (hasWordSynced) setLyricsType("wordsynced");
-    else if (hasSynced) setLyricsType("synced");
+    if (hasSynced) setLyricsType("synced");
     else if (hasPlain) setLyricsType("plain");
   }, [hasPlain, hasSynced, hasWordSynced]);
 
@@ -76,9 +75,6 @@ export default function LyricsOptions({
             </DropdownMenuRadioItem>
             <DropdownMenuRadioItem value="synced" disabled={!hasSynced}>
               Synced
-            </DropdownMenuRadioItem>
-            <DropdownMenuRadioItem value="wordsynced" disabled={!hasWordSynced}>
-              Word Synced
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
         </DropdownMenuGroup>

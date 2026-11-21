@@ -1,6 +1,6 @@
 import { useShallow } from "zustand/shallow";
 import { Virtuoso } from "react-virtuoso";
-import { ListMusic, Music2, PauseIcon, Play, PlayIcon } from "lucide-react";
+import { ListMusic, Music2, PauseIcon, Play } from "lucide-react";
 import React from "react";
 import { Link } from "@tanstack/react-router";
 import Image from "../ui/image";
@@ -112,7 +112,7 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
         <Image
           src={track.savedImage || track.image}
           alt=""
-          className="size-12 shrink-0"
+          className="size-12 rounded-lg"
         >
           <Music2 className="size-1/3 opacity-70" />
         </Image>
@@ -138,9 +138,18 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
           >
             <h4 className="truncate">{track.title}</h4>
           </Link>
-          <p className="truncate text-xs opacity-70">
-            {track.artists?.map((a) => a.name).join(", ")}
-          </p>
+          <Link
+            to="/artists/$artistId"
+            className="hover:underline"
+            params={{ artistId: track.artists?.[0]?.id ?? "" }}
+            search={{
+              sourceId: track.source.id,
+            }}
+          >
+            <p className="truncate text-xs opacity-70">
+              {track.artists?.map((a) => a.name).join(", ")}
+            </p>
+          </Link>
         </div>
 
         <span className="text-sm">

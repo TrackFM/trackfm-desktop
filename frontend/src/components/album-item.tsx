@@ -140,7 +140,7 @@ export const AlbumItem = memo(function AlbumLink({
           </Button>
         )}
 
-        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded">
+        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
             <p className="text-xs opacity-70">from</p>
             <div className="flex items-center gap-1 min-w-0">
@@ -348,7 +348,7 @@ export const TrackItem = memo(function TrackLink({
           </Button>
         )}
 
-        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded">
+        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
             <p className="text-xs opacity-70">from</p>
             <div className="flex items-center gap-1 min-w-0">

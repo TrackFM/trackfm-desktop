@@ -104,11 +104,9 @@ INSERT INTO
         channels,
         format,
         lyrics,
-        synced_lyrics,
-        wordsynced_lyrics
+        synced_lyrics
     )
 VALUES (
-        ?,
         ?,
         ?,
         ?,
@@ -140,8 +138,7 @@ SET
     channels = excluded.channels,
     format = excluded.format,
     lyrics = excluded.lyrics,
-    synced_lyrics = excluded.synced_lyrics,
-    wordsynced_lyrics = excluded.wordsynced_lyrics RETURNING id;
+    synced_lyrics = excluded.synced_lyrics RETURNING id;
 
 -- name: AddTrackArtist :exec
 INSERT INTO
@@ -227,13 +224,7 @@ SELECT * FROM tracks WHERE id = ?;
 SELECT * FROM artists WHERE id = ?;
 
 -- name: GetTrackLyrics :one
-SELECT
-    lyrics,
-    synced_lyrics,
-    wordsynced_lyrics
-FROM tracks
-WHERE
-    id = ?;
+SELECT lyrics, synced_lyrics FROM tracks WHERE id = ?;
 
 -- name: SearchItems :many
 SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id

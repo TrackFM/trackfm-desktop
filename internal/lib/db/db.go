@@ -24,6 +24,10 @@ func Init(dbSchema []byte) *sql.DB {
 		log.Fatal(err)
 	}
 
+	if _, err := db.Exec("PRAGMA journal_mode = WAL;"); err != nil {
+		log.Fatal(err)
+	}
+
 	if _, err := db.Exec(string(dbSchema)); err != nil {
 		log.Fatal(err)
 	}

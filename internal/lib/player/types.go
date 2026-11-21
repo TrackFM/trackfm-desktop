@@ -43,9 +43,8 @@ type TrackSpec struct {
 }
 
 type TrackLyrics struct {
-	Plain      []string                   `json:"plainLyrics,omitempty"`
-	Synced     []metadata.SyncedLyric     `json:"syncedLyrics,omitempty"`
-	WordSynced []metadata.WordSyncedLyric `json:"wordSyncedLyrics,omitempty"`
+	Plain  []string               `json:"plainLyrics,omitempty"`
+	Synced []metadata.SyncedLyric `json:"syncedLyrics,omitempty"`
 }
 
 type Track struct {

@@ -5,8 +5,3 @@ export interface SyncedLyric {
     "timestamp": number;
     "lyric": string;
 }
-
-export interface WordSyncedLyric {
-    "timestamp": number;
-    "word": string;
-}
