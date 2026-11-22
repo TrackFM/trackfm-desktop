@@ -6,24 +6,28 @@ import { TooltipText } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 
 export default function VolumeControls() {
-  const { mute, volume, setVolume, muted, fullscreen, toggleFullscreen } =
-    usePlayer(
-      useShallow((state) => ({
-        mute: state.mute,
-        volume: state.volume,
-        setVolume: state.setVolume,
-        muted: state.muted,
-        fullscreen: state.fullscreen,
-        toggleFullscreen: state.toggleFullscreen,
-      })),
-    );
+  const { song, mute, volume, setVolume, muted, toggleFullscreen } = usePlayer(
+    useShallow((state) => ({
+      song: state.current,
+      mute: state.mute,
+      volume: state.volume,
+      setVolume: state.setVolume,
+      muted: state.muted,
+      toggleFullscreen: state.toggleFullscreen,
+    })),
+  );
 
   return (
     <div className="flex justify-end items-center">
       <TooltipText
         text="Fullscreen"
         trigger={
-          <Button variant="ghost" size="icon" onClick={toggleFullscreen}>
+          <Button
+            variant="ghost"
+            size="icon"
+            disabled={!song}
+            onClick={toggleFullscreen}
+          >
             <Maximize2 />
           </Button>
         }

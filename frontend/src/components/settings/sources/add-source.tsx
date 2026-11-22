@@ -5,7 +5,6 @@ import {
   EyeOff,
   Files,
   FolderOpen,
-  Loader,
   Plus,
 } from "lucide-react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
@@ -13,7 +12,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { AddJellyfinServer } from "@services/internal/services/jellyfinprovider";
 import { SelectFolder } from "@services/internal/services/settingsservice";
-import { isblEditorDark } from "react-syntax-highlighter/dist/cjs/styles/hljs";
 import { AddFolder } from "@services/internal/services/filesprovider";
 import type { Dispatch, SetStateAction } from "react";
 import type { addJellyfinSchemaType } from "@/schemas/jellyfin";
@@ -52,16 +50,22 @@ import StepperList, {
   StepperContent,
 } from "@/components/ui/stepper";
 import { NavidromeIcon } from "@/components/icons/navifrome-icon";
+import Loader from "@/components/icons/loader";
 
 export default function AddSource() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [sourceType, setSourceType] = useState("local");
 
-  console.log(sourceType);
-
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setStep(0);
+        setSourceType("local");
+        setOpen(next);
+      }}
+    >
       <DialogTrigger
         render={
           <Button>
@@ -76,7 +80,7 @@ export default function AddSource() {
         </DialogHeader>
 
         <Stepper value={step} onValueChange={setStep}>
-          <StepperList className="px-4 rounded-md bg-secondary py-2 border">
+          <StepperList>
             <Step value={0} label="Provider" />
 
             <Step value={1} label="Setup" />
@@ -87,6 +91,7 @@ export default function AddSource() {
               source={sourceType}
               setSource={setSourceType}
               next={() => setStep(1)}
+              close={() => setOpen(false)}
             />
           </StepperContent>
 
@@ -108,13 +113,12 @@ interface SourceTabProps {
   source: string;
   setSource: Dispatch<SetStateAction<string>>;
   next: () => void;
+  close: () => void;
 }
 
-function SourceTab({ source, setSource, next }: SourceTabProps) {
+function SourceTab({ source, setSource, next, close }: SourceTabProps) {
   return (
     <div className="flex flex-col gap-4 h-full">
-      <h3 className="text-lg font-semibold">Music Provider</h3>
-
       <div className="grid w-full gap-2 sm:grid-cols-2">
         <FieldLabel htmlFor="local-source" className="min-h-24">
           <Field orientation="horizontal" className="h-full">
@@ -169,7 +173,9 @@ function SourceTab({ source, setSource, next }: SourceTabProps) {
       </div>
 
       <div className="mt-auto flex items-center justify-end gap-2">
-        <Button variant="outline">Cancel</Button>
+        <Button variant="outline" onClick={close}>
+          Cancel
+        </Button>
         <Button onClick={next} disabled={!source}>
           Next <ArrowRight />
         </Button>
@@ -229,10 +235,6 @@ function AddJellyfin({ close }: SetupStepProps) {
         form.handleSubmit();
       }}
     >
-      <h3 className="text-lg font-semibold">
-        Authenticate to a Jellyfin Server
-      </h3>
-
       {isError && (
         <Alert variant="destructive">
           <AlertCircleIcon />
@@ -401,7 +403,7 @@ function AddJellyfin({ close }: SetupStepProps) {
             <Button type="submit" disabled={!canSubmit || isPending}>
               {isPending ? (
                 <>
-                  <Loader className="size-5" />
+                  <Loader />
                   Adding
                 </>
               ) : (
@@ -467,8 +469,6 @@ function AddLocal({ close }: SetupStepProps) {
 
   return (
     <div className="flex flex-col gap-4 h-full">
-      <h3 className="text-lg font-semibold">Select a Local Folder</h3>
-
       <form
         className="flex flex-col gap-4 h-full"
         onSubmit={(e) => {
@@ -569,7 +569,7 @@ function AddLocal({ close }: SetupStepProps) {
               <Button type="submit" disabled={!canSubmit || isPending}>
                 {isPending ? (
                   <>
-                    <Loader className="size-5" />
+                    <Loader />
                     Adding
                   </>
                 ) : (

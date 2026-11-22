@@ -67,21 +67,21 @@ export function Step({ value, label }: StepProps) {
   return (
     <>
       <Button
-        variant="secondary"
+        variant="ghost"
         onClick={() => setStep(value)}
-        className="flex items-center gap-2 py-5 px-2"
+        className="flex items-center gap-2 py-4.5"
       >
-        <div
+        <p
           className={cn(
-            "rounded flex items-center justify-center size-5 aspect-square p-3 border border-primary/40",
+            "rounded-full flex items-center justify-center size-3 p-2.5 border text-[12px] border-primary/40",
             step >= value && "bg-primary",
           )}
         >
           {step > value ? <Check /> : value + 1}
-        </div>
+        </p>
         <p className="hidden xs:block">{label}</p>
       </Button>
-      <Separator className="shrink data-horizontal:h-0.5 last:hidden" />
+      <Separator className="shrink data-horizontal:h-0.5 last:hidden max-w-18" />
     </>
   );
 }
