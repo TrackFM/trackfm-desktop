@@ -39,6 +39,7 @@ function RouteComponent() {
           <div className="relative h-16 w-40 sm:h-24 sm:w-64 lg:h-32 lg:w-80">
             <Image
               className="size-full object-contain object-bottom"
+              placeholderClassname="bg-transparent"
               src={artist.savedLogo || (artist.logoUrl as string)}
               alt={artist.name || ""}
               skeleton={false}

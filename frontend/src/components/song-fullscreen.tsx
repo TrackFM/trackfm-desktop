@@ -88,8 +88,8 @@ export default function SongFullscreen() {
             <Lyrics
               lyrics={songLyrics}
               active={fullscreen}
-              plainLineStyle="text-3xl"
-              syncedLineStyle="text-3xl"
+              plainLineClassname="text-3xl"
+              syncedLineClassname="text-3xl"
               showScrollbar={false}
             />
           ) : null}

@@ -13,8 +13,9 @@ interface LyricsProps {
   lyrics: TrackLyrics;
   active: boolean;
 
-  plainLineStyle?: string;
-  syncedLineStyle?: string;
+  className?: string;
+  plainLineClassname?: string;
+  syncedLineClassname?: string;
 
   showScrollbar?: boolean;
 }
@@ -22,16 +23,18 @@ interface LyricsProps {
 export function Lyrics({
   lyrics,
   active,
-  plainLineStyle,
-  syncedLineStyle,
+  className,
+  plainLineClassname,
+  syncedLineClassname,
   showScrollbar = true,
 }: LyricsProps) {
-  const { song, seek, progress, lyricsType } = usePlayer(
+  const { song, seek, progress, lyricsType, lyricsTimestamp } = usePlayer(
     useShallow((state) => ({
       song: state.current,
       progress: state.progress ?? 0,
       seek: state.seek,
-      lyricsType: state.lyricsType,
+      lyricsType: state.lyrics.type,
+      lyricsTimestamp: state.lyrics.timestamp,
     })),
   );
 
@@ -68,7 +71,7 @@ export function Lyrics({
       top: r.top - box.top - box.height / 2 + r.height / 2,
       behavior: "smooth",
     });
-  }, [activeIndex, active, scrollParent, lyricsType]);
+  }, [activeIndex, active, scrollParent, lyricsType, lyricsTimestamp]);
 
   return (
     <div
@@ -81,13 +84,16 @@ export function Lyrics({
       }}
     >
       <ScrollArea
-        className="flex-1 min-h-0 pr-1.5"
+        className="flex-1 min-h-0"
         thumbClassName="-mr-1"
         showScrollbar={showScrollbar}
       >
         <div
           ref={containerRef}
-          className="flex flex-col gap-8 items-center pb-12 pt-6 px-1.5"
+          className={cn(
+            "flex flex-col gap-8 items-center pb-12 pt-8",
+            className,
+          )}
         >
           <span className="text-center opacity-70">
             {song?.title} by {song?.artists?.map((a) => a.name).join(", ")}
@@ -95,25 +101,24 @@ export function Lyrics({
           {hasSynced &&
             lyricsType === "synced" &&
             syncedLyrics.map((l, i) => (
-              <TooltipText
-                key={i}
-                text={formatTime(l.timestamp / 1000)}
-                trigger={
-                  <button
-                    ref={i === activeIndex ? activeRef : undefined}
-                    onClick={() => seek(l.timestamp / 1000)}
-                    className={cn(
-                      "opacity-30 text-xl focus-visible:outline-none font-semibold transition-[opacity,scale] duration-350 flex items-center min-h-[1.5em] text-center hover:cursor-pointer",
-                      i === activeIndex
-                        ? "opacity-100 scale-105"
-                        : "hover:opacity-70",
-                      syncedLineStyle,
-                    )}
-                  >
-                    {l.lyric || <Ellipsis className="size-10" />}
-                  </button>
-                }
-              />
+              <button
+                ref={i === activeIndex ? activeRef : undefined}
+                onClick={() => seek(l.timestamp / 1000)}
+                className={cn(
+                  "opacity-30 px-3 text-xl focus-visible:outline-none font-semibold transition-[opacity,scale] duration-350 flex flex-col items-center min-h-[1.5em] text-center hover:cursor-pointer",
+                  i === activeIndex
+                    ? "opacity-100 scale-105"
+                    : "hover:opacity-70",
+                  syncedLineClassname,
+                )}
+              >
+                {lyricsTimestamp && (
+                  <span className="font-light text-xs opacity-70">
+                    {formatTime(l.timestamp / 1000)}
+                  </span>
+                )}
+                {l.lyric || <Ellipsis className="size-10" />}
+              </button>
             ))}
 
           {hasPlain &&
@@ -123,7 +128,7 @@ export function Lyrics({
                 key={i}
                 className={cn(
                   "text-xl focus-visible:outline-none font-semibold flex items-center min-h-[1.5em] text-center",
-                  plainLineStyle,
+                  plainLineClassname,
                 )}
               >
                 {l || <Ellipsis className="size-10" />}

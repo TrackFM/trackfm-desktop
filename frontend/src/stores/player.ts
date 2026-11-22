@@ -41,7 +41,10 @@ interface Player {
   previousQueue: Array<Track>;
   queue: Array<Track>;
 
-  lyricsType: lyricsType;
+  lyrics: {
+    type: lyricsType;
+    timestamp: boolean;
+  };
   largeCover: boolean;
   fullscreen: boolean;
 
@@ -66,6 +69,7 @@ interface Player {
   toggleLargeCover: () => void;
   toggleFullscreen: () => void;
   setLyricsType: (type: lyricsType) => void;
+  setLyricsTimestamp: (show: boolean) => void;
 }
 
 function isCurrentTimeBuffered(element: HTMLAudioElement) {
@@ -282,7 +286,10 @@ export const usePlayer = create<Player>((set, get, store) => ({
   previousQueue: [],
   queue: [],
 
-  lyricsType: "synced",
+  lyrics: {
+    type: "synced",
+    timestamp: false,
+  },
   largeCover: false,
   fullscreen: false,
 
@@ -500,5 +507,15 @@ export const usePlayer = create<Player>((set, get, store) => ({
     set({ fullscreen: !fullscreen });
   },
 
-  setLyricsType: (type) => set({ lyricsType: type }),
+  setLyricsType: (type) => {
+    const { lyrics } = get();
+
+    set({ lyrics: { ...lyrics, type } });
+  },
+
+  setLyricsTimestamp: (show) => {
+    const { lyrics } = get();
+
+    set({ lyrics: { ...lyrics, timestamp: show } });
+  },
 }));

@@ -6,6 +6,7 @@ import { GetLyrics } from "@services/internal/services/player";
 import { useShallow } from "zustand/shallow";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -18,6 +19,7 @@ import {
 import { Button } from "./ui/button";
 import Genius from "./icons/genius";
 import { TooltipText } from "./ui/tooltip";
+import { Switch } from "./ui/switch";
 import type { VariantProps } from "class-variance-authority";
 import type { buttonVariants } from "./ui/button";
 import type { Track } from "@services/internal/lib/player";
@@ -35,10 +37,12 @@ export default function LyricsOptions({
   size = "icon-sm",
   className,
 }: LyricsOptionsProps) {
-  const { lyricsType, setLyricsType } = usePlayer(
+  const { type, timestamp, setLyricsType, setLyricsTimestamp } = usePlayer(
     useShallow((state) => ({
-      lyricsType: state.lyricsType,
+      type: state.lyrics.type,
+      timestamp: state.lyrics.timestamp,
       setLyricsType: state.setLyricsType,
+      setLyricsTimestamp: state.setLyricsTimestamp,
     })),
   );
 
@@ -87,7 +91,7 @@ export default function LyricsOptions({
         <DropdownMenuGroup>
           <DropdownMenuLabel>Sync</DropdownMenuLabel>
           <DropdownMenuRadioGroup
-            value={lyricsType}
+            value={type}
             onValueChange={(v: lyricsType) => setLyricsType(v)}
           >
             <DropdownMenuRadioItem value="plain" disabled={!hasPlain}>
@@ -97,6 +101,16 @@ export default function LyricsOptions({
               Synced
             </DropdownMenuRadioItem>
           </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Timestamp</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem
+            disabled={!hasSynced}
+            checked={timestamp}
+            onCheckedChange={(v) => setLyricsTimestamp(v)}
+          >
+            Show Timestamps
+          </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>

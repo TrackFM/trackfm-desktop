@@ -8,6 +8,7 @@ interface ImageProps extends PropsWithChildren {
   alt: string;
   className?: string;
   imgClassname?: string;
+  placeholderClassname?: string;
   onClick?: () => void;
   skeleton?: boolean;
 }
@@ -17,6 +18,7 @@ export default function Image({
   alt,
   className,
   imgClassname,
+  placeholderClassname,
   onClick,
   children,
   skeleton = true,
@@ -53,7 +55,12 @@ export default function Image({
           )}
         </>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center bg-card/80">
+        <div
+          className={cn(
+            "absolute inset-0 flex items-center justify-center bg-card/80",
+            placeholderClassname,
+          )}
+        >
           {children}
         </div>
       )}
