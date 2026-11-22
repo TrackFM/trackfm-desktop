@@ -6,6 +6,8 @@ import { Minimize2, Music2 } from "lucide-react";
 import { Button } from "./ui/button";
 import Image from "./ui/image";
 import { Lyrics } from "./lyrics";
+import LyricsOptions from "./lyrics-options";
+import type { Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +48,9 @@ export default function SongFullscreen() {
     >
       <div className="absolute inset-0 bg-black/30 backdrop-blur-2xl" />
 
-      <div className="flex relative justify-end">
+      <div className="flex relative justify-end items-center gap-3">
+        <LyricsOptions song={song as Track} variant="secondary" size="icon" />
+
         <Button variant="secondary" size="icon" onClick={toggleFullscreen}>
           <Minimize2 />
         </Button>
@@ -72,7 +76,7 @@ export default function SongFullscreen() {
             </h3>
           </div>
         </div>
-        <div className="w-1/2 h-full flex min-h-0">
+        <div className="w-1/2 h-full flex flex-col min-h-0">
           {!isPending && songLyrics ? (
             <Lyrics
               lyrics={songLyrics}

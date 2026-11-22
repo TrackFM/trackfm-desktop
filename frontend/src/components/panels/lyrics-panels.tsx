@@ -41,7 +41,7 @@ export default function LyricsPanel() {
             Fetching Lyrics...
           </div>
         ) : (
-          <div className="text-sm opacity-70 flex flex-col h-full text-center justify-center items-center gap-1.5">
+          <div className="text-sm opacity-70 flex flex-col w-full text-center justify-center items-center gap-1.5">
             <Ghost className="opacity-70" />
             Nothing Playing
           </div>

@@ -17,17 +17,23 @@ import {
 } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
 import Genius from "./icons/genius";
+import type { VariantProps } from "class-variance-authority";
+import type { buttonVariants } from "./ui/button";
 import type { Track } from "@services/internal/lib/player";
 import type { lyricsType } from "@/stores/player";
 import { usePlayer } from "@/stores/player";
-import { cn } from "@/lib/utils";
 
-interface LyricsOptionsProps {
+interface LyricsOptionsProps extends VariantProps<typeof buttonVariants> {
   song: Track;
   className?: string;
 }
 
-export default function LyricsOptions({ song, className }: LyricsOptionsProps) {
+export default function LyricsOptions({
+  song,
+  variant = "ghost",
+  size = "icon-sm",
+  className,
+}: LyricsOptionsProps) {
   const { lyricsType, setLyricsType } = usePlayer(
     useShallow((state) => ({
       lyricsType: state.lyricsType,
@@ -64,7 +70,7 @@ export default function LyricsOptions({ song, className }: LyricsOptionsProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon-sm" className={className}>
+          <Button variant={variant} size={size} className={className}>
             <Settings2 />
           </Button>
         }
