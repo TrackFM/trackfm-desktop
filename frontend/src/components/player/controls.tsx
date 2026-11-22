@@ -166,14 +166,18 @@ function Duration({ sliderValue, duration }: DurationProps) {
   );
 
   const changeMode = () => {
+    if (!duration) return;
     setRemaining((prev) => !prev);
     window.localStorage.setItem("duration-display", remaining.toString());
   };
 
   return (
     <span
-      className="text-xs opacity-70 w-12 text-left hover:cursor-pointer"
       onClick={changeMode}
+      className={cn(
+        "text-xs opacity-70 w-12 text-left",
+        duration && "hover:cursor-pointer",
+      )}
     >
       {remaining && duration ? "- " : " "}
       {duration

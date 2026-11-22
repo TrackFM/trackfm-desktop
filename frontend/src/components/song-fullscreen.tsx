@@ -7,6 +7,7 @@ import { Button } from "./ui/button";
 import Image from "./ui/image";
 import { Lyrics } from "./lyrics";
 import LyricsOptions from "./lyrics-options";
+import { TooltipText } from "./ui/tooltip";
 import type { Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,14 @@ export default function SongFullscreen() {
       <div className="flex relative justify-end items-center gap-3">
         <LyricsOptions song={song as Track} variant="secondary" size="icon" />
 
-        <Button variant="secondary" size="icon" onClick={toggleFullscreen}>
-          <Minimize2 />
-        </Button>
+        <TooltipText
+          text="Exit fullscreen"
+          trigger={
+            <Button variant="secondary" size="icon" onClick={toggleFullscreen}>
+              <Minimize2 />
+            </Button>
+          }
+        />
       </div>
 
       <div className="relative flex justify-between items-center flex-1 min-h-0 m-6">

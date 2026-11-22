@@ -29,7 +29,7 @@ export default function LyricsPanel() {
     <Panel name="lyrics" group="right" side="right" shortcut="Control+L">
       <div className="flex justify-between items-center mb-3">
         <h1 className="text-lg font-semibold">Lyrics</h1>
-        <LyricsOptions song={song as Track} />
+        <LyricsOptions song={song} />
       </div>
 
       <div className="flex flex-1 min-h-0 gap-4 mx-1">

@@ -17,6 +17,7 @@ import {
 } from "./ui/dropdown-menu";
 import { Button } from "./ui/button";
 import Genius from "./icons/genius";
+import { TooltipText } from "./ui/tooltip";
 import type { VariantProps } from "class-variance-authority";
 import type { buttonVariants } from "./ui/button";
 import type { Track } from "@services/internal/lib/player";
@@ -24,7 +25,7 @@ import type { lyricsType } from "@/stores/player";
 import { usePlayer } from "@/stores/player";
 
 interface LyricsOptionsProps extends VariantProps<typeof buttonVariants> {
-  song: Track;
+  song?: Track;
   className?: string;
 }
 
@@ -66,13 +67,20 @@ export default function LyricsOptions({
     Browser.OpenURL(url.toString());
   }, [song]);
 
+  if (!song) return null;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant={variant} size={size} className={className}>
-            <Settings2 />
-          </Button>
+          <TooltipText
+            text="Lyrics options"
+            trigger={
+              <Button variant={variant} size={size} className={className}>
+                <Settings2 />
+              </Button>
+            }
+          />
         }
       />
       <DropdownMenuContent className="w-fit">

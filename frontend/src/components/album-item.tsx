@@ -116,12 +116,12 @@ export const AlbumItem = memo(function AlbumLink({
   const isCurrent = album.id === current?.albumId;
 
   return (
-    <div className={cn("text-2xl block group/album-link", className)}>
+    <div className={cn("text-2xl block", className)}>
       <Link
         to="/albums/$albumId"
         params={{ albumId: album.id }}
         search={{ sourceId: album.source.serverId }}
-        className="relative block aspect-square w-full"
+        className="relative block aspect-square w-full group/album-item"
       >
         <Image
           src={album.savedImage || album.image}
@@ -140,7 +140,7 @@ export const AlbumItem = memo(function AlbumLink({
           </Button>
         )}
 
-        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
+        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
             <p className="text-xs opacity-70">from</p>
             <div className="flex items-center gap-1 min-w-0">
@@ -324,12 +324,12 @@ export const TrackItem = memo(function TrackLink({
   };
 
   return (
-    <div className={cn("text-2xl block group/album-link", className)}>
+    <div className={cn("text-2xl block", className)}>
       <Link
         to="/albums/$albumId"
         params={{ albumId: track.albumId }}
         search={albumSearch}
-        className="relative block aspect-square w-full"
+        className="relative block aspect-square w-full group/track-item"
       >
         <Image
           src={track.savedImage || track.image}
@@ -348,7 +348,7 @@ export const TrackItem = memo(function TrackLink({
           </Button>
         )}
 
-        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-link:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
+        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/track-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
             <p className="text-xs opacity-70">from</p>
             <div className="flex items-center gap-1 min-w-0">

@@ -158,12 +158,14 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 func (j *JellyfinProvider) RemoveJellyfinServer(serverId string) error {
 	key := fmt.Sprintf("jellyfin:%s", serverId)
 
-	client, _ := j.getClient(serverId)
+	client, err := j.getClient(serverId)
+	if err == nil {
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
-	defer cancel()
+		ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+		defer cancel()
 
-	client.api.SessionAPI.ReportSessionEnded(ctx).Execute()
+		client.api.SessionAPI.ReportSessionEnded(ctx).Execute()
+	}
 
 	j.secrets.DeleteSecret(key)
 
