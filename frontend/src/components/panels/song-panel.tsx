@@ -38,7 +38,7 @@ export default function SongPanel() {
                 <tr>
                   <td className="text-sm opacity-70">Album</td>
                   <td className="max-w-42 truncate text-sm text-end">
-                    {song.albumTitle}aaaaaaaaaaa
+                    {song.albumTitle}
                   </td>
                 </tr>
                 <tr>

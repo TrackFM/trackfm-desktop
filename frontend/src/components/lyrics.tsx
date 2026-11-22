@@ -71,62 +71,72 @@ export function Lyrics({
   }, [activeIndex, active, scrollParent, lyricsType]);
 
   return (
-    <ScrollArea
-      className="flex-1 min-h-0 pr-1.5"
-      thumbClassName="-mr-1"
-      showScrollbar={showScrollbar}
+    <div
+      className="flex flex-col flex-1 min-h-0"
+      style={{
+        maskImage:
+          "linear-gradient(to bottom, transparent 0, black 3rem, black calc(100% - 3rem), transparent 100%)",
+        WebkitMaskImage:
+          "linear-gradient(to bottom, transparent 0, black 3rem, black calc(100% - 3rem), transparent 100%)",
+      }}
     >
-      <div
-        ref={containerRef}
-        className="flex flex-col gap-8 items-center pb-12 pt-6 px-1.5"
+      <ScrollArea
+        className="flex-1 min-h-0 pr-1.5"
+        thumbClassName="-mr-1"
+        showScrollbar={showScrollbar}
       >
-        <span className="text-center opacity-70">
-          {song?.title} by {song?.artists?.map((a) => a.name).join(", ")}
-        </span>
-        {hasSynced &&
-          lyricsType === "synced" &&
-          syncedLyrics.map((l, i) => (
-            <TooltipText
-              key={i}
-              text={formatTime(l.timestamp / 1000)}
-              trigger={
-                <button
-                  ref={i === activeIndex ? activeRef : undefined}
-                  onClick={() => seek(l.timestamp / 1000)}
-                  className={cn(
-                    "opacity-30 text-xl focus-visible:outline-none font-semibold transition-[opacity,scale] duration-350 flex items-center min-h-[1.5em] text-center hover:cursor-pointer",
-                    i === activeIndex
-                      ? "opacity-100 scale-105"
-                      : "hover:opacity-70",
-                    syncedLineStyle,
-                  )}
-                >
-                  {l.lyric || <Ellipsis className="size-10" />}
-                </button>
-              }
-            />
-          ))}
+        <div
+          ref={containerRef}
+          className="flex flex-col gap-8 items-center pb-12 pt-6 px-1.5"
+        >
+          <span className="text-center opacity-70">
+            {song?.title} by {song?.artists?.map((a) => a.name).join(", ")}
+          </span>
+          {hasSynced &&
+            lyricsType === "synced" &&
+            syncedLyrics.map((l, i) => (
+              <TooltipText
+                key={i}
+                text={formatTime(l.timestamp / 1000)}
+                trigger={
+                  <button
+                    ref={i === activeIndex ? activeRef : undefined}
+                    onClick={() => seek(l.timestamp / 1000)}
+                    className={cn(
+                      "opacity-30 text-xl focus-visible:outline-none font-semibold transition-[opacity,scale] duration-350 flex items-center min-h-[1.5em] text-center hover:cursor-pointer",
+                      i === activeIndex
+                        ? "opacity-100 scale-105"
+                        : "hover:opacity-70",
+                      syncedLineStyle,
+                    )}
+                  >
+                    {l.lyric || <Ellipsis className="size-10" />}
+                  </button>
+                }
+              />
+            ))}
 
-        {hasPlain &&
-          lyricsType === "plain" &&
-          plainLyrics.map((l, i) => (
-            <span
-              key={i}
-              className={cn(
-                "text-xl focus-visible:outline-none font-semibold flex items-center min-h-[1.5em] text-center",
-                plainLineStyle,
-              )}
-            >
-              {l || <Ellipsis className="size-10" />}
-            </span>
-          ))}
+          {hasPlain &&
+            lyricsType === "plain" &&
+            plainLyrics.map((l, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "text-xl focus-visible:outline-none font-semibold flex items-center min-h-[1.5em] text-center",
+                  plainLineStyle,
+                )}
+              >
+                {l || <Ellipsis className="size-10" />}
+              </span>
+            ))}
 
-        {hasNoLyrics && (
-          <div className="h-full justify-center flex flex-col items-center">
-            <Ellipsis className="size-10" />
-          </div>
-        )}
-      </div>
-    </ScrollArea>
+          {hasNoLyrics && (
+            <div className="h-full justify-center flex flex-col items-center">
+              <Ellipsis className="size-10" />
+            </div>
+          )}
+        </div>
+      </ScrollArea>
+    </div>
   );
 }

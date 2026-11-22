@@ -6,7 +6,6 @@ import { Panel } from "../ui/panel";
 import Loader from "../icons/loader";
 import { Lyrics } from "../lyrics";
 import LyricsOptions from "../lyrics-options";
-import type { Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { usePanels } from "@/stores/panels";
 

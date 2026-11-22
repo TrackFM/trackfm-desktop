@@ -71,11 +71,11 @@ export default function LyricsOptions({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <TooltipText
-            text="Lyrics options"
-            trigger={
+      <TooltipText
+        text="Lyrics options"
+        trigger={
+          <DropdownMenuTrigger
+            render={
               <Button variant={variant} size={size} className={className}>
                 <Settings2 />
               </Button>

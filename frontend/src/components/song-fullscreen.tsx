@@ -49,7 +49,7 @@ export default function SongFullscreen() {
     >
       <div className="absolute inset-0 bg-black/30 backdrop-blur-2xl" />
 
-      <div className="flex relative justify-end items-center gap-3">
+      <div className="flex relative justify-end items-center gap-2">
         <LyricsOptions song={song as Track} variant="secondary" size="icon" />
 
         <TooltipText
@@ -80,6 +80,7 @@ export default function SongFullscreen() {
             <h3 className="text-lg">
               {song?.artists?.map((a) => a.name).join(", ")}
             </h3>
+            <h3 className="text-lg">{song?.albumTitle}</h3>
           </div>
         </div>
         <div className="w-1/2 h-full flex flex-col min-h-0">
