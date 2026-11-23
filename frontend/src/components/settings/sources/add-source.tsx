@@ -9,10 +9,11 @@ import {
 } from "lucide-react";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AddJellyfinServer } from "@services/internal/services/jellyfinprovider";
 import { SelectFolder } from "@services/internal/services/settingsservice";
 import { AddFolder } from "@services/internal/services/filesprovider";
+import { Events } from "@wailsio/runtime";
 import type { Dispatch, SetStateAction } from "react";
 import type { addJellyfinSchemaType } from "@/schemas/jellyfin";
 import type { addLocalFolderType } from "@/schemas/local-folder";
@@ -461,6 +462,19 @@ function AddLocal({ close }: SetupStepProps) {
     onSubmit: ({ value }) => mutate(value),
   });
 
+  useEffect(() => {
+    const unsub = Events.On("files:dropped", ({ data }) => {
+      if (data.targetId !== "add-local-folder") return;
+
+      if (data?.files?.[0]) {
+        form.setFieldValue("name", data.files[0].base);
+        form.setFieldValue("path", data.files[0].path);
+      }
+    });
+
+    return () => unsub();
+  }, []);
+
   const { mutate: selectFolder } = useMutation({
     mutationFn: () => SelectFolder("Select a Music Folder"),
     onSuccess: (data) => {
@@ -541,6 +555,8 @@ function AddLocal({ close }: SetupStepProps) {
                 </FieldContent>
 
                 <button
+                  id="add-local-folder"
+                  data-file-drop-target
                   type="button"
                   onClick={() => selectFolder()}
                   disabled={isPending}
@@ -556,7 +572,7 @@ function AddLocal({ close }: SetupStepProps) {
                       <span className="text-xs">Click to change folder</span>
                     </>
                   ) : (
-                    "Select a Folder"
+                    "Select a Folder (click or drag & drop)"
                   )}
                 </button>
                 {isInvalid && <FieldError>{error?.message}</FieldError>}

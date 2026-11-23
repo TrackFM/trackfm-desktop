@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"embed"
-	"fmt"
 	"log/slog"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/db"
@@ -92,7 +92,7 @@ func main() {
 	trackfmApp.jellyfinProvider = services.NewJellyfinService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.secrets, trackfmApp.settings, trackfmApp.ctx)
 	trackfmApp.player = services.NewPlayerService(trackfmApp.core, trackfmApp.db, trackfmApp.settings, trackfmApp.jellyfinProvider, trackfmApp.ctx)
 
-	services := []application.Service{
+	appServices := []application.Service{
 		application.NewService(trackfmApp.secrets),
 		application.NewService(trackfmApp.settings),
 		application.NewService(trackfmApp.auth),
@@ -101,7 +101,7 @@ func main() {
 		application.NewService(trackfmApp.player),
 	}
 
-	for _, s := range services {
+	for _, s := range appServices {
 		app.RegisterService(s)
 	}
 
@@ -126,11 +126,21 @@ func main() {
 
 	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		files := event.Context().DroppedFiles()
-		// details := event.Context().DropTargetDetails()
+		details := event.Context().DropTargetDetails()
 
-		for _, file := range files {
-			fmt.Println("Dropped:", file)
+		filesList := make([]services.FileDropped, 0, len(files))
+
+		for _, f := range files {
+			filesList = append(filesList, services.FileDropped{
+				Path: f,
+				Base: filepath.Base(f),
+			})
 		}
+
+		app.Event.Emit("files:dropped", services.FileDropsEventData{
+			TargetId: details.ElementID,
+			Files:    filesList,
+		})
 	})
 
 	systray := app.SystemTray.New()

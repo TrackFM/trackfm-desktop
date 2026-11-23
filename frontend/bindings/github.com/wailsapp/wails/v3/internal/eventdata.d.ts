@@ -13,6 +13,7 @@ declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
             "auth:success": boolean;
+            "files:dropped": services$0.FileDropsEventData;
             "metadata:folder:end": string;
             "metadata:folder:error": services$0.FolderScanErrorEventData;
             "metadata:folder:start": string;

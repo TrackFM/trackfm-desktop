@@ -25,10 +25,21 @@ type FolderScanErrorEventData struct {
 	Err string `json:"err"`
 }
 
+type FileDropsEventData struct {
+	TargetId string        `json:"targetId"`
+	Files    []FileDropped `json:"files"`
+}
+
+type FileDropped struct {
+	Base string `json:"base"`
+	Path string `json:"path"`
+}
+
 func RegisterFilesProviderEvents() {
 	application.RegisterEvent[string]("metadata:folder:start")
 	application.RegisterEvent[FolderScanErrorEventData]("metadata:folder:error")
 	application.RegisterEvent[string]("metadata:folder:end")
+	application.RegisterEvent[FileDropsEventData]("files:dropped")
 }
 
 type FilesProvider struct {

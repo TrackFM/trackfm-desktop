@@ -17,6 +17,8 @@ export {
 };
 
 export type {
+    FileDropped,
+    FileDropsEventData,
     FolderScanErrorEventData,
     GroupEventData,
     JellyfinPlaybackData,

@@ -5,6 +5,16 @@
 // @ts-ignore: Unused imports
 import * as player$0 from "../lib/player/models.js";
 
+export interface FileDropped {
+    "base": string;
+    "path": string;
+}
+
+export interface FileDropsEventData {
+    "targetId": string;
+    "files": FileDropped[] | null;
+}
+
 export interface FolderScanErrorEventData {
     "id": string;
     "err": string;
