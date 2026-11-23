@@ -9,17 +9,18 @@ import (
 )
 
 type Album struct {
-	ID                string  `json:"id"`
-	Srcid             string  `json:"srcid"`
-	Mbzid             *string `json:"mbzid"`
-	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
-	Path              string  `json:"path"`
-	Title             string  `json:"title"`
-	ThumbnailUrl      string  `json:"thumbnail_url"`
-	CoverUrl          string  `json:"cover_url"`
-	SavedThumbnail    *string `json:"saved_thumbnail"`
-	SavedCover        *string `json:"saved_cover"`
-	ReleasedDate      *string `json:"released_date"`
+	ID                string    `json:"id"`
+	Srcid             string    `json:"srcid"`
+	Mbzid             *string   `json:"mbzid"`
+	MbzReleaseGroupID *string   `json:"mbz_release_group_id"`
+	Path              string    `json:"path"`
+	Title             string    `json:"title"`
+	ThumbnailUrl      string    `json:"thumbnail_url"`
+	CoverUrl          string    `json:"cover_url"`
+	SavedThumbnail    *string   `json:"saved_thumbnail"`
+	SavedCover        *string   `json:"saved_cover"`
+	ReleasedDate      *string   `json:"released_date"`
+	AddedAt           time.Time `json:"added_at"`
 }
 
 type AlbumArtist struct {
@@ -28,19 +29,20 @@ type AlbumArtist struct {
 }
 
 type AlbumWithArtist struct {
-	ID                string  `json:"id"`
-	Srcid             string  `json:"srcid"`
-	Mbzid             *string `json:"mbzid"`
-	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
-	Path              string  `json:"path"`
-	Title             string  `json:"title"`
-	ThumbnailUrl      string  `json:"thumbnail_url"`
-	CoverUrl          string  `json:"cover_url"`
-	SavedThumbnail    *string `json:"saved_thumbnail"`
-	SavedCover        *string `json:"saved_cover"`
-	ReleasedDate      *string `json:"released_date"`
-	PlayCount         int64   `json:"play_count"`
-	Artists           string  `json:"artists"`
+	ID                string    `json:"id"`
+	Srcid             string    `json:"srcid"`
+	Mbzid             *string   `json:"mbzid"`
+	MbzReleaseGroupID *string   `json:"mbz_release_group_id"`
+	Path              string    `json:"path"`
+	Title             string    `json:"title"`
+	ThumbnailUrl      string    `json:"thumbnail_url"`
+	CoverUrl          string    `json:"cover_url"`
+	SavedThumbnail    *string   `json:"saved_thumbnail"`
+	SavedCover        *string   `json:"saved_cover"`
+	ReleasedDate      *string   `json:"released_date"`
+	AddedAt           time.Time `json:"added_at"`
+	PlayCount         int64     `json:"play_count"`
+	Artists           string    `json:"artists"`
 }
 
 type Artist struct {

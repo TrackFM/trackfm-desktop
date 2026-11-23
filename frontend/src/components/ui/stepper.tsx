@@ -73,7 +73,7 @@ export function Step({ value, label }: StepProps) {
       >
         <p
           className={cn(
-            "rounded-full flex items-center justify-center size-3 p-2.5 border text-[12px] border-primary/40",
+            "rounded-full flex items-center justify-center size-3 p-2.5 border text-[12px] border-border",
             step >= value && "bg-primary",
           )}
         >

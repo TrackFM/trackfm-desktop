@@ -17,6 +17,7 @@ export interface Album {
     "artists": Artist[] | null;
     "tracks"?: Track[] | null;
     "releaseDate"?: string | null;
+    "addedAt": string;
     "playCount": number;
     "image": string;
     "savedImage"?: string | null;

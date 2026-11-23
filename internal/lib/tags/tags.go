@@ -40,7 +40,7 @@ func ReadTags(path string) (Tags, error) {
 func (t Tags) Album() string {
 	data, ok := t.data[taglib.Album]
 	if !ok || len(data) == 0 {
-		return "Unknwon Album"
+		return ""
 	}
 
 	return data[0]
@@ -49,7 +49,7 @@ func (t Tags) Album() string {
 func (t Tags) Title() string {
 	data, ok := t.data[taglib.Title]
 	if !ok || len(data) == 0 {
-		return "Unknwon Track"
+		return ""
 	}
 
 	return data[0]
@@ -58,7 +58,7 @@ func (t Tags) Title() string {
 func (t Tags) AlbumArtists() string {
 	data, ok := t.data[taglib.AlbumArtist]
 	if !ok || len(data) == 0 {
-		return "Unknwon Album Artist"
+		return ""
 	}
 
 	return data[0]
@@ -67,7 +67,7 @@ func (t Tags) AlbumArtists() string {
 func (t Tags) Artist() string {
 	data, ok := t.data[taglib.Artist]
 	if !ok || len(data) == 0 {
-		return "Unknwon Artist"
+		return ""
 	}
 
 	return data[0]

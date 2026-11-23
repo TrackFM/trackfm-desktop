@@ -46,7 +46,7 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 
 const getAlbumById = `-- name: GetAlbumById :one
 SELECT
-    a.id, a.srcid, a.mbzid, a.mbz_release_group_id, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date,
+    a.id, a.srcid, a.mbzid, a.mbz_release_group_id, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, a.added_at,
     CAST(
         COALESCE(
             (
@@ -108,20 +108,21 @@ WHERE
 `
 
 type GetAlbumByIdRow struct {
-	ID                string  `json:"id"`
-	Srcid             string  `json:"srcid"`
-	Mbzid             *string `json:"mbzid"`
-	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
-	Path              string  `json:"path"`
-	Title             string  `json:"title"`
-	ThumbnailUrl      string  `json:"thumbnail_url"`
-	CoverUrl          string  `json:"cover_url"`
-	SavedThumbnail    *string `json:"saved_thumbnail"`
-	SavedCover        *string `json:"saved_cover"`
-	ReleasedDate      *string `json:"released_date"`
-	PlayCount         int64   `json:"play_count"`
-	Artists           string  `json:"artists"`
-	Tracks            string  `json:"tracks"`
+	ID                string    `json:"id"`
+	Srcid             string    `json:"srcid"`
+	Mbzid             *string   `json:"mbzid"`
+	MbzReleaseGroupID *string   `json:"mbz_release_group_id"`
+	Path              string    `json:"path"`
+	Title             string    `json:"title"`
+	ThumbnailUrl      string    `json:"thumbnail_url"`
+	CoverUrl          string    `json:"cover_url"`
+	SavedThumbnail    *string   `json:"saved_thumbnail"`
+	SavedCover        *string   `json:"saved_cover"`
+	ReleasedDate      *string   `json:"released_date"`
+	AddedAt           time.Time `json:"added_at"`
+	PlayCount         int64     `json:"play_count"`
+	Artists           string    `json:"artists"`
+	Tracks            string    `json:"tracks"`
 }
 
 func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow, error) {
@@ -139,6 +140,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 		&i.SavedThumbnail,
 		&i.SavedCover,
 		&i.ReleasedDate,
+		&i.AddedAt,
 		&i.PlayCount,
 		&i.Artists,
 		&i.Tracks,
@@ -147,7 +149,7 @@ func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow,
 }
 
 const getAlbums = `-- name: GetAlbums :many
-SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists FROM album_with_artists ORDER BY released_date DESC
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists FROM album_with_artists ORDER BY released_date DESC
 `
 
 func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
@@ -171,6 +173,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.AddedAt,
 			&i.PlayCount,
 			&i.Artists,
 		); err != nil {
@@ -188,7 +191,7 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 }
 
 const getAlbumsFromArtist = `-- name: GetAlbumsFromArtist :many
-SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists
 FROM album_with_artists
 WHERE
     id IN (
@@ -227,6 +230,7 @@ func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArti
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.AddedAt,
 			&i.PlayCount,
 			&i.Artists,
 		); err != nil {
@@ -403,7 +407,7 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 }
 
 const getNewReleases = `-- name: GetNewReleases :many
-SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, play_count, artists
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists
 FROM album_with_artists
 WHERE
     released_date IS NOT NULL
@@ -432,6 +436,49 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 			&i.SavedThumbnail,
 			&i.SavedCover,
 			&i.ReleasedDate,
+			&i.AddedAt,
+			&i.PlayCount,
+			&i.Artists,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getRecentlyAdded = `-- name: GetRecentlyAdded :many
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists FROM album_with_artists ORDER BY added_at DESC
+`
+
+func (q *Queries) GetRecentlyAdded(ctx context.Context) ([]AlbumWithArtist, error) {
+	rows, err := q.db.QueryContext(ctx, getRecentlyAdded)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AlbumWithArtist
+	for rows.Next() {
+		var i AlbumWithArtist
+		if err := rows.Scan(
+			&i.ID,
+			&i.Srcid,
+			&i.Mbzid,
+			&i.MbzReleaseGroupID,
+			&i.Path,
+			&i.Title,
+			&i.ThumbnailUrl,
+			&i.CoverUrl,
+			&i.SavedThumbnail,
+			&i.SavedCover,
+			&i.ReleasedDate,
+			&i.AddedAt,
 			&i.PlayCount,
 			&i.Artists,
 		); err != nil {

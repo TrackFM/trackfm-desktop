@@ -281,6 +281,9 @@ WHERE
 ORDER BY t.play_count DESC, t.last_played_at DESC
 LIMIT 50;
 
+-- name: GetRecentlyAdded :many
+SELECT * FROM album_with_artists ORDER BY added_at DESC;
+
 -- name: GetAlbumsFromArtist :many
 SELECT *
 FROM album_with_artists

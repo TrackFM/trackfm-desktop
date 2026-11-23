@@ -3,6 +3,7 @@ import {
   GetAlbums,
   GetMostPlayedTracks,
   GetRecentReleases,
+  GetRecentlyAdded,
 } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
 import { greeter } from "@/lib/utils";
@@ -32,6 +33,7 @@ function PageComponent() {
       </div>
       <div className="space-y-8">
         <AlbumCarousel />
+        <RecentlyAddedCarousel />
         <RecentReleasesCaroussel />
         <MostPlayedCarousel />
       </div>
@@ -147,6 +149,44 @@ function MostPlayedCarousel() {
       itemContent={(_, track) => (
         <TrackItem
           track={track}
+          hideFields={new Set(["releaseDate"])}
+          className="size-58"
+        />
+      )}
+    />
+  );
+}
+
+function RecentlyAddedCarousel() {
+  const {
+    data: tracks,
+    isLoading,
+    refetch,
+    error,
+  } = useQuery({
+    queryKey: ["recently-added-albums"],
+    queryFn: GetRecentlyAdded,
+  });
+
+  if (isLoading) return <ItemCarouselLoading title="Recently Added" />;
+
+  const items = tracks ?? [];
+
+  if (items.length === 0) return null;
+
+  return (
+    <ItemCarousel
+      heading="Recently Added"
+      onRefesh={refetch}
+      className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
+      components={{ Item: AlbumItemComponent }}
+      data={items}
+      totalCount={items.length}
+      computeItemKey={(_, track) => track.id}
+      defaultItemHeight={204}
+      itemContent={(_, track) => (
+        <AlbumItem
+          album={track}
           hideFields={new Set(["releaseDate"])}
           className="size-58"
         />

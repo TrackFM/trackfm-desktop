@@ -88,7 +88,7 @@ function RouteComponent() {
                     <Link
                       to="/artists/$artistId"
                       params={{ artistId: a.id }}
-                      search={{ artistId: a.id, sourceId: a.source.id }}
+                      search={{ sourceId: a.source.id }}
                       className="hover:underline"
                     >
                       {a.name}

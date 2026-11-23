@@ -1,8 +1,6 @@
 import { Provider } from "@services/internal/lib/player";
 import {
   EllipsisVertical,
-  Files,
-  FolderOpen,
   RotateCw,
   SquareArrowOutUpRight,
   Trash,
@@ -19,7 +17,6 @@ import {
 } from "@services/internal/services/filesprovider";
 import { GetSourceStats } from "@services/internal/services/player";
 import type { MusicSource } from "@services/internal/services";
-import { JellyfinIcon } from "@/components/icons/jellyfin-icon";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -34,7 +31,6 @@ import { cn, tryCatch } from "@/lib/utils";
 import Loader from "@/components/icons/loader";
 import { toast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Separator } from "@/components/ui/separator";
 import SourceIcon from "@/components/icons/source-icon";
 
 interface SourceCardProps {
@@ -80,7 +76,9 @@ export default function SourceCard({ source }: SourceCardProps) {
         <div className="flex-1 space-y-0.5 min-w-0">
           <h3 className="truncate text-sm font-medium">{source.name}</h3>
           <p className="truncate text-xs text-muted-foreground">
-            {source.url?.split("://")[1] || providerLabel}
+            {source.provider === Provider.Jellyfin
+              ? source.url?.split("://")[1]
+              : source.url}
           </p>
         </div>
         <SourceActions source={source} refresh={refetch} />

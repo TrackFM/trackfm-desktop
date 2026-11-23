@@ -68,6 +68,8 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 				}
 			} else if tags.Artist() != "" {
 				album.Artists = []*Artist{{SrcId: srcId, Name: tags.Artist()}}
+			} else {
+				album.Artists = []*Artist{{SrcId: srcId, Name: "Unknown Artist"}}
 			}
 
 			if year := tags.ReleaseDate(); year != "" {
@@ -132,16 +134,21 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		supposedArtist = parsedArtists[0]
 	}
 
-	searchedAlbumId, releaseGroupId, err := GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
+	if tags.Album() != "" {
+		searchedAlbumId, releaseGroupId, err := GetAlbumIds(tags.Album(), supposedArtist, album.TracksCount)
 
-	if err == nil && searchedAlbumId != "" {
-		if releaseGroupId != "" {
-			album.ReleaseGroupId = releaseGroupId
+		if err == nil && searchedAlbumId != "" {
+			if releaseGroupId != "" {
+				album.ReleaseGroupId = releaseGroupId
+			}
+			return mbzIdToAlbum(searchedAlbumId, srcId, rawTracks, album, tags.Image(), options)
 		}
-		return mbzIdToAlbum(searchedAlbumId, srcId, rawTracks, album, tags.Image(), options)
 	}
 
 	album.Tracks = rawTracks
+	if album.Name == "" {
+		album.Name = filepath.Base(path)
+	}
 	handleLyrics(album)
 	handleAlbumPicture("", album.Images, tags.Image(), options)
 
@@ -195,7 +202,11 @@ func mbzIdToAlbum(mbzid, srcId string, rawTracks []*AlbumTrack, album *AlbumData
 		album.Date = albumData.Date
 
 		if album.Name == "" {
-			album.Name = albumData.Name
+			if albumData.Name != "" {
+				album.Name = albumData.Name
+			} else {
+				album.Name = filepath.Base(album.Path)
+			}
 		}
 
 	}

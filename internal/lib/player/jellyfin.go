@@ -53,6 +53,7 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 		Title:             data.GetName(),
 		Artists:           artists,
 		ReleaseDate:       &year,
+		AddedAt:           data.GetDateCreated(),
 		PlayCount:         jellyfinPlayCount(data),
 		Image:             image,
 	}

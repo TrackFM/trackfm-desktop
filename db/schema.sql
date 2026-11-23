@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS albums (
     cover_url TEXT NOT NULL DEFAULT '/album/default.png',
     saved_thumbnail TEXT DEFAULT NULL,
     saved_cover TEXT DEFAULT NULL,
-    released_date TEXT DEFAULT NULL
+    released_date TEXT DEFAULT NULL,
+    added_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS tracks (

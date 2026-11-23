@@ -51,6 +51,7 @@ import StepperList, {
 } from "@/components/ui/stepper";
 import { NavidromeIcon } from "@/components/icons/navifrome-icon";
 import Loader from "@/components/icons/loader";
+import { usePanels } from "@/stores/panels";
 
 export default function AddSource() {
   const [open, setOpen] = useState(false);
@@ -190,6 +191,7 @@ interface SetupStepProps {
 
 function AddJellyfin({ close }: SetupStepProps) {
   const queryClient = useQueryClient();
+  const togglePanel = usePanels((state) => state.togglePanel);
   const [showPassword, setShowPassword] = useState(false);
 
   const { mutate, isPending, isError, error } = useMutation({
@@ -198,6 +200,8 @@ function AddJellyfin({ close }: SetupStepProps) {
     onSuccess: async () => {
       form.reset();
       close();
+      // TODO: open do not toggle
+      togglePanel("tasks");
       await queryClient.invalidateQueries({
         queryKey: ["albums-home"],
       });
@@ -422,12 +426,14 @@ function AddJellyfin({ close }: SetupStepProps) {
 
 function AddLocal({ close }: SetupStepProps) {
   const queryClient = useQueryClient();
+  const togglePanel = usePanels((state) => state.togglePanel);
 
   const { mutate, isError, error, isPending } = useMutation({
     mutationFn: ({ name, path }: addLocalFolderType) => AddFolder(name, path),
     onSuccess: async () => {
       form.reset();
       close();
+      togglePanel("tasks");
       await queryClient.invalidateQueries({
         queryKey: ["albums-home"],
       });

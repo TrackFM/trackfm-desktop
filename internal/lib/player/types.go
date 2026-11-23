@@ -1,6 +1,7 @@
 package player
 
 import (
+	"time"
 	"trackfm/internal/lib/metadata"
 
 	jellyfin "github.com/sj14/jellyfin-go/api"
@@ -65,17 +66,18 @@ type Track struct {
 }
 
 type Album struct {
-	Source            Source   `json:"source"`
-	Id                string   `json:"id"`
-	MbzId             *string  `json:"mbzid,omitempty"`
-	MbzReleaseGroupId *string  `json:"mbzReleaseGroupId,omitempty"`
-	Title             string   `json:"title"`
-	Artists           []Artist `json:"artists"`
-	Tracks            []Track  `json:"tracks,omitempty"`
-	ReleaseDate       *string  `json:"releaseDate,omitempty"`
-	PlayCount         int64    `json:"playCount"`
-	Image             string   `json:"image"`
-	SavedImage        *string  `json:"savedImage,omitempty"`
+	Source            Source    `json:"source"`
+	Id                string    `json:"id"`
+	MbzId             *string   `json:"mbzid,omitempty"`
+	MbzReleaseGroupId *string   `json:"mbzReleaseGroupId,omitempty"`
+	Title             string    `json:"title"`
+	Artists           []Artist  `json:"artists"`
+	Tracks            []Track   `json:"tracks,omitempty"`
+	ReleaseDate       *string   `json:"releaseDate,omitempty"`
+	AddedAt           time.Time `json:"addedAt"`
+	PlayCount         int64     `json:"playCount"`
+	Image             string    `json:"image"`
+	SavedImage        *string   `json:"savedImage,omitempty"`
 }
 
 type SearchItemType string

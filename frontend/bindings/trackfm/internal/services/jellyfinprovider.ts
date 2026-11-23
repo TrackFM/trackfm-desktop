@@ -52,6 +52,10 @@ export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePro
     return $Call.ByID(203423609, serverId);
 }
 
+export function GetJellyfinServerRecentlyAddedAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+    return $Call.ByID(3060159636, serverId);
+}
+
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
 }
@@ -70,6 +74,10 @@ export function GetJellyfinServersMostPlayedTracks(): $CancellablePromise<player
 
 export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
     return $Call.ByID(3576779156);
+}
+
+export function GetJellyfinServersRecentlyAddedAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+    return $Call.ByID(1105265227);
 }
 
 export function RemoveJellyfinServer(serverId: string): $CancellablePromise<void> {

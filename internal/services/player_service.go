@@ -321,7 +321,7 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 
 	jellyfinAlbums := p.jellfyin.GetJellyfinServersRecentAlbums()
 
-	albums := make([]playerLib.Album, 0, len(data))
+	albums := make([]playerLib.Album, 0, len(data)+len(jellyfinAlbums))
 
 	for _, a := range data {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
@@ -335,6 +335,30 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 
 	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
 		return strings.Compare(*b.ReleaseDate, *a.ReleaseDate)
+	})
+
+	return albums
+}
+
+func (p *Player) GetRecentlyAdded() []playerLib.Album {
+	data, _ := p.db.GetRecentlyAdded(p.ctx)
+
+	jellyfinAlbums := p.jellfyin.GetJellyfinServersRecentlyAddedAlbums()
+
+	albums := make([]playerLib.Album, 0, len(data)+len(jellyfinAlbums))
+
+	for _, a := range data {
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
+	}
+
+	for _, a := range jellyfinAlbums {
+		for _, i := range a.Items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
+		}
+	}
+
+	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
+		return b.AddedAt.Compare(a.AddedAt)
 	})
 
 	return albums
@@ -400,6 +424,7 @@ func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string, provider play
 		}
 		return albums
 	case player.Jellyfin:
+		// TODO
 		return nil
 	}
 
