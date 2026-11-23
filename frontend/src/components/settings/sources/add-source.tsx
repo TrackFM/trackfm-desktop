@@ -191,7 +191,7 @@ interface SetupStepProps {
 
 function AddJellyfin({ close }: SetupStepProps) {
   const queryClient = useQueryClient();
-  const togglePanel = usePanels((state) => state.togglePanel);
+  const openPanel = usePanels((state) => state.open);
   const [showPassword, setShowPassword] = useState(false);
 
   const { mutate, isPending, isError, error } = useMutation({
@@ -201,7 +201,7 @@ function AddJellyfin({ close }: SetupStepProps) {
       form.reset();
       close();
       // TODO: open do not toggle
-      togglePanel("tasks");
+      openPanel("tasks");
       await queryClient.invalidateQueries({
         queryKey: ["albums-home"],
       });
@@ -426,14 +426,14 @@ function AddJellyfin({ close }: SetupStepProps) {
 
 function AddLocal({ close }: SetupStepProps) {
   const queryClient = useQueryClient();
-  const togglePanel = usePanels((state) => state.togglePanel);
+  const openPanel = usePanels((state) => state.open);
 
   const { mutate, isError, error, isPending } = useMutation({
     mutationFn: ({ name, path }: addLocalFolderType) => AddFolder(name, path),
     onSuccess: async () => {
       form.reset();
       close();
-      togglePanel("tasks");
+      openPanel("tasks");
       await queryClient.invalidateQueries({
         queryKey: ["albums-home"],
       });
