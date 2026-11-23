@@ -190,7 +190,7 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 
 	for _, a := range jellyfinAlbums {
 		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
 		}
 	}
 
@@ -329,7 +329,7 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 
 	for _, a := range jellyfinAlbums {
 		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
 		}
 	}
 
@@ -353,7 +353,7 @@ func (p *Player) GetRecentlyAdded() []playerLib.Album {
 
 	for _, a := range jellyfinAlbums {
 		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i))
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
 		}
 	}
 
@@ -412,23 +412,23 @@ func (p *Player) GetArtists() []playerLib.Artist {
 	return artists
 }
 
-func (p *Player) GetArtistAlbums(artistId, excludedAlbumId string, provider player.Provider) []playerLib.Album {
-	switch provider {
-	case player.Files:
-		data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistId, ExcludeAlbumID: excludedAlbumId})
+func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLib.Album {
+	data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistMbzid: &artistMbzId, ExcludeAlbumID: excludedAlbumId})
+	jellfinArtistAlbums := p.jellfyin.GetJellyfinServersArtistsAlbums(artistMbzId, excludedAlbumId)
 
-		albums := make([]playerLib.Album, 0, len(data))
+	albums := make([]playerLib.Album, 0, len(data))
 
-		for _, a := range data {
-			albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
-		}
-		return albums
-	case player.Jellyfin:
-		// TODO
-		return nil
+	for _, a := range data {
+		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 	}
 
-	return nil
+	for _, a := range jellfinArtistAlbums {
+		for _, i := range a.Items {
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
+		}
+	}
+
+	return albums
 }
 
 func (p *Player) SearchItems(search string) []playerLib.SearchItem {
@@ -460,9 +460,8 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 	return items
 }
 
-func (p *Player) GetSourceStats(id string, provider playerLib.Provider) *playerLib.SourceStats {
-
-	switch provider {
+func (p *Player) GetSourceStats(id string) *playerLib.SourceStats {
+	switch p.getSourceProvider(id) {
 	case playerLib.Jellyfin:
 		stats, _ := p.jellfyin.getJellyfinServerStats(id)
 		return stats

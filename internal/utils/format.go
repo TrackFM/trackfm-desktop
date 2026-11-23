@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
 func NormalizeAlbumName(name string) string {
@@ -41,4 +42,19 @@ func Deref[T any](ptr *T) T {
 		return zero
 	}
 	return *ptr
+}
+
+func JellyfinProviderId(d jellyfin.BaseItemDto, key string) *string {
+	if v := d.ProviderIds[key]; v != nil && *v != "" {
+		id := *v
+		return &id
+	}
+	return nil
+}
+
+func JellyfinPlayCount(d jellyfin.BaseItemDto) int64 {
+	if u, ok := d.GetUserDataOk(); ok && u.PlayCount != nil {
+		return int64(*u.PlayCount)
+	}
+	return 0
 }

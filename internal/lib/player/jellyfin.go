@@ -8,7 +8,7 @@ import (
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
-func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Album {
+func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto, albumArtists *[]jellyfin.BaseItemDto) Album {
 	year := data.GetPremiereDate().Format("2006-01-02")
 
 	src := Source{
@@ -18,18 +18,36 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 	}
 
 	artists := make([]Artist, 0, len(data.AlbumArtists))
-	for _, a := range data.AlbumArtists {
-		banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
-		logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
 
-		artists = append(artists, Artist{
-			Id:         a.GetId(),
-			Source:     src,
-			Name:       a.GetName(),
-			PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
-			FanartUrl:  &banner,
-			LogoUrl:    &logo,
-		})
+	if albumArtists != nil && len(*albumArtists) != 0 {
+		for _, a := range *albumArtists {
+			banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+			logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
+
+			artists = append(artists, Artist{
+				Id:         a.GetId(),
+				MbzId:      utils.JellyfinProviderId(a, "MusicBrainzArtist"),
+				Source:     src,
+				Name:       a.GetName(),
+				PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
+				FanartUrl:  &banner,
+				LogoUrl:    &logo,
+			})
+		}
+	} else {
+		for _, a := range data.AlbumArtists {
+			banner := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Backdrop", "", 0, 1000)
+			logo := utils.JellyfinImageUrl(serverUrl, a.GetId(), "Logo", "", 0, 500)
+
+			artists = append(artists, Artist{
+				Id:         a.GetId(),
+				Source:     src,
+				Name:       a.GetName(),
+				PrimaryUrl: utils.JellyfinImageUrl(serverUrl, a.GetId(), "Primary", "", 0, 500),
+				FanartUrl:  &banner,
+				LogoUrl:    &logo,
+			})
+		}
 	}
 
 	image := ""
@@ -48,13 +66,13 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto) Alb
 			Uri:      &uri,
 		},
 		Id:                data.GetId(),
-		MbzId:             jellyfinProviderId(data, "MusicBrainzAlbum"),
-		MbzReleaseGroupId: jellyfinProviderId(data, "MusicBrainzReleaseGroup"),
+		MbzId:             utils.JellyfinProviderId(data, "MusicBrainzAlbum"),
+		MbzReleaseGroupId: utils.JellyfinProviderId(data, "MusicBrainzReleaseGroup"),
 		Title:             data.GetName(),
 		Artists:           artists,
 		ReleaseDate:       &year,
 		AddedAt:           data.GetDateCreated(),
-		PlayCount:         jellyfinPlayCount(data),
+		PlayCount:         utils.JellyfinPlayCount(data),
 		Image:             image,
 	}
 }
@@ -111,7 +129,7 @@ func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfi
 
 	return Track{
 		Id:         data.GetId(),
-		MbzId:      jellyfinProviderId(data, "MusicBrainzTrack"),
+		MbzId:      utils.JellyfinProviderId(data, "MusicBrainzTrack"),
 		Title:      data.GetName(),
 		AlbumId:    data.GetAlbumId(),
 		AlbumTitle: data.GetAlbum(),
@@ -119,7 +137,7 @@ func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfi
 		TrackNo:    int64(data.GetIndexNumber()),
 		Duration:   data.GetRunTimeTicks() / 10_000,
 		Artists:    artists,
-		PlayCount:  jellyfinPlayCount(data),
+		PlayCount:  utils.JellyfinPlayCount(data),
 		Specs:      specs,
 		Image:      utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500),
 		Source: Source{
@@ -149,7 +167,7 @@ func JellyfinDataToArtist(serverUrl, userId, deviceId, token string, data jellyf
 			Uri:      &uri,
 		},
 		Id:         data.GetId(),
-		MbzId:      jellyfinProviderId(data, "MusicBrainzArtist"),
+		MbzId:      utils.JellyfinProviderId(data, "MusicBrainzArtist"),
 		Name:       data.GetName(),
 		PrimaryUrl: primary,
 		LogoUrl:    &logo,
@@ -157,8 +175,8 @@ func JellyfinDataToArtist(serverUrl, userId, deviceId, token string, data jellyf
 	}
 }
 
-func JellyfinDataToAlbumWithTracks(serverUrl, userId, deviceId, token string, albumData jellyfin.BaseItemDto, trackData []jellyfin.BaseItemDto) Album {
-	album := JellyfinDataToAlbum(serverUrl, token, albumData)
+func JellyfinDataToAlbumWithTracks(serverUrl, userId, deviceId, token string, albumData jellyfin.BaseItemDto, albumArtist, trackData []jellyfin.BaseItemDto) Album {
+	album := JellyfinDataToAlbum(serverUrl, token, albumData, &albumArtist)
 
 	tracks := make([]Track, 0, len(trackData))
 	for _, t := range trackData {
@@ -238,19 +256,4 @@ func JellyfinToSearchItems(data []JellyfinItems) []SearchItem {
 	}
 
 	return items
-}
-
-func jellyfinProviderId(d jellyfin.BaseItemDto, key string) *string {
-	if v := d.ProviderIds[key]; v != nil && *v != "" {
-		id := *v
-		return &id
-	}
-	return nil
-}
-
-func jellyfinPlayCount(d jellyfin.BaseItemDto) int64 {
-	if u, ok := d.GetUserDataOk(); ok && u.PlayCount != nil {
-		return int64(*u.PlayCount)
-	}
-	return 0
 }

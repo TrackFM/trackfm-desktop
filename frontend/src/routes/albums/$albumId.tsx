@@ -16,7 +16,7 @@ import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { GetAlbum, GetArtistAlbums } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import type { Album, Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
@@ -83,18 +83,21 @@ function RouteComponent() {
                 {album.title}
               </h1>
               <div className="flex items-center gap-2">
-                {album.artists?.map((a) => (
-                  <p className="font-semibold opacity-70">
-                    <Link
-                      to="/artists/$artistId"
-                      params={{ artistId: a.id }}
-                      search={{ sourceId: a.source.id }}
-                      className="hover:underline"
-                    >
-                      {a.name}
-                    </Link>
-                  </p>
-                ))}
+                <p className="font-semibold opacity-70">
+                  {album.artists?.map((a, i) => (
+                    <Fragment key={a.id}>
+                      <Link
+                        to="/artists/$artistId"
+                        params={{ artistId: a.id }}
+                        search={{ sourceId: a.source.id }}
+                        className="hover:underline"
+                      >
+                        {a.name}
+                      </Link>
+                      {i < (album.artists?.length ?? 0) - 1 && ", "}
+                    </Fragment>
+                  ))}
+                </p>
               </div>
               <AlbumInfo album={album} />
             </div>
@@ -134,11 +137,7 @@ function RouteComponent() {
 
       <div className="w-full mt-12">
         {album.artists?.map((a) => (
-          <MoreFromArtistCarousel
-            artist={a}
-            excludedAlbumId={album.id}
-            provider={album.source.type}
-          />
+          <MoreFromArtistCarousel artist={a} excludedAlbumId={album.id} />
         ))}
       </div>
 
@@ -410,17 +409,17 @@ function SongContextMenu({ trigger, track }: SongContextMenuProps) {
 interface MoreFromArtistCarouselProps {
   excludedAlbumId?: string;
   artist: Artist;
-  provider: Provider;
 }
 
 function MoreFromArtistCarousel({
   artist,
-  provider,
   excludedAlbumId = "",
 }: MoreFromArtistCarouselProps) {
+  console.log(artist);
+
   const { data: albums } = useQuery({
     queryKey: ["artist-albums", artist.id, excludedAlbumId],
-    queryFn: () => GetArtistAlbums(artist.id, excludedAlbumId, provider),
+    queryFn: () => GetArtistAlbums(artist.mbzid as string, excludedAlbumId),
   });
 
   const items = albums ?? [];
@@ -451,7 +450,11 @@ function MoreFromArtistCarousel({
       computeItemKey={(_, album) => album.id}
       defaultItemHeight={204}
       itemContent={(_, album) => (
-        <AlbumItem album={album} className="size-48" />
+        <AlbumItem
+          album={album}
+          hideFields={new Set(["artists"])}
+          className="size-48"
+        />
       )}
     />
   );

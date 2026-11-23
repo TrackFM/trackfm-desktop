@@ -341,6 +341,7 @@ func (j *JellyfinProvider) GetJellyfinServerRecentlyAddedAlbums(serverId string)
 	return albums, nil
 }
 
+// TODO need artists mbzid
 func (j *JellyfinProvider) GetJellyfinServerAlbumWithTracks(serverId, albumId string) (*player.Album, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
@@ -356,17 +357,28 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumWithTracks(serverId, albumId st
 	defer cancel()
 
 	var (
-		wg        sync.WaitGroup
-		albumItem *jellyfin.BaseItemDto
-		tracks    []jellyfin.BaseItemDto
-		albumErr  error
-		tracksErr error
+		wg              sync.WaitGroup
+		albumItem       *jellyfin.BaseItemDto
+		tracks          []jellyfin.BaseItemDto
+		albumArtists    []jellyfin.BaseItemDto
+		albumErr        error
+		albumArtistsErr error
+		tracksErr       error
 	)
 
 	wg.Go(func() {
 		albumItem, _, albumErr = client.api.LibraryAPI.GetItem(ctx, albumId).
 			UserId(client.userId).
 			Execute()
+
+		for _, i := range albumItem.AlbumArtists {
+			artist, _, err := client.api.LibraryAPI.GetItem(ctx, i.GetId()).
+				UserId(client.userId).
+				Execute()
+			albumArtistsErr = err
+
+			albumArtists = append(albumArtists, *artist)
+		}
 	})
 
 	wg.Go(func() {
@@ -385,6 +397,7 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumWithTracks(serverId, albumId st
 				jellyfin.ITEMFIELDS_MEDIA_SOURCES,
 			}).
 			Execute()
+
 		if err != nil {
 			tracksErr = err
 			return
@@ -397,6 +410,9 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumWithTracks(serverId, albumId st
 	if albumErr != nil {
 		return nil, albumErr
 	}
+	if albumArtistsErr != nil {
+		return nil, albumArtistsErr
+	}
 	if tracksErr != nil {
 		return nil, tracksErr
 	}
@@ -406,7 +422,7 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumWithTracks(serverId, albumId st
 
 	album := player.JellyfinDataToAlbumWithTracks(
 		baseUrl, client.userId, j.clientId, client.token,
-		*albumItem, tracks,
+		*albumItem, albumArtists, tracks,
 	)
 
 	return &album, nil
@@ -528,6 +544,73 @@ func (j *JellyfinProvider) GetJellyfinServerArtists(serverId string) (*player.Je
 	return artists, nil
 }
 
+func (j *JellyfinProvider) GetJellyfinServerArtistsAlbums(serverId, artistMbzid, excludeAlbumId string) (*player.JellyfinItems, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := client.api.GetConfig().ServerURL(0, map[string]string{})
+	if err != nil {
+		return nil, err
+	}
+
+	albums := &player.JellyfinItems{
+		BaseUrl:  baseUrl,
+		UserId:   client.userId,
+		DeviceId: j.clientId,
+		Token:    client.token,
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ARTIST}).
+		Recursive(true).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
+		Execute()
+	if err != nil {
+		return albums, err
+	}
+
+	artistId := make([]string, 0, 1)
+
+	for _, a := range res.Items {
+		if id := utils.JellyfinProviderId(a, "MusicBrainzArtist"); id != nil && *id == artistMbzid {
+			artistId = append(artistId, a.GetId())
+			break
+		}
+	}
+
+	if len(artistId) != 1 {
+		return albums, nil
+	}
+
+	res, _, err = client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
+		ArtistIds(artistId).
+		Recursive(true).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
+		Execute()
+
+	fmt.Println(len(res.Items))
+
+	if err != nil {
+		return albums, err
+	}
+
+	for _, item := range res.Items {
+		if item.GetId() != excludeAlbumId {
+			albums.Items = append(albums.Items, item)
+		}
+	}
+
+	return albums, nil
+}
+
 func (j *JellyfinProvider) GetJellyfinArtist(serverId, artistId string) (*player.JellyfinItems, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
@@ -613,6 +696,33 @@ func (j *JellyfinProvider) GetJellyfinServersAlbums() []player.JellyfinItems {
 	wg.Wait()
 
 	return allAlbums
+}
+
+func (j *JellyfinProvider) GetJellyfinServersArtistsAlbums(mbzid, excludedAlbumId string) []player.JellyfinItems {
+	var (
+		wg             sync.WaitGroup
+		mu             sync.Mutex
+		allAlbumArtist = make([]player.JellyfinItems, 0, len(j.clients))
+	)
+
+	for key := range j.clients {
+		id, _ := strings.CutPrefix(key, "jellyfin:")
+
+		wg.Go(func() {
+			artistAlbums, err := j.GetJellyfinServerArtistsAlbums(id, mbzid, excludedAlbumId)
+			if err != nil {
+				return
+			}
+
+			mu.Lock()
+			allAlbumArtist = append(allAlbumArtist, *artistAlbums)
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+
+	return allAlbumArtist
 }
 
 func (j *JellyfinProvider) GetJellyfinServersRecentlyAddedAlbums() []player.JellyfinItems {

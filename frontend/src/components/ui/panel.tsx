@@ -18,11 +18,10 @@ const PanelSwitchingContext = createContext(false);
 export function Panel({ name, side, group, shortcut, children }: PanelProps) {
   const switching = useContext(PanelSwitchingContext);
 
-  const { panels, registerPanel, unregisterPanel, togglePanel } = usePanels(
+  const { panels, registerPanel, togglePanel } = usePanels(
     useShallow((state) => ({
       panels: state.panels,
       registerPanel: state.registerPanel,
-      unregisterPanel: state.unregisterPanel,
       togglePanel: state.togglePanel,
     })),
   );

@@ -21,8 +21,8 @@ export function GetArtist(sourceId: string, artistId: string): $CancellablePromi
     return $Call.ByID(3120435738, sourceId, artistId);
 }
 
-export function GetArtistAlbums(artistId: string, excludedAlbumId: string, provider: player$0.Provider): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(3631748350, artistId, excludedAlbumId, provider);
+export function GetArtistAlbums(artistMbzId: string, excludedAlbumId: string): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(3631748350, artistMbzId, excludedAlbumId);
 }
 
 export function GetArtists(): $CancellablePromise<player$0.Artist[] | null> {
@@ -45,8 +45,8 @@ export function GetRecentlyAdded(): $CancellablePromise<player$0.Album[] | null>
     return $Call.ByID(3717191449);
 }
 
-export function GetSourceStats(id: string, provider: player$0.Provider): $CancellablePromise<player$0.SourceStats | null> {
-    return $Call.ByID(778267447, id, provider);
+export function GetSourceStats(id: string): $CancellablePromise<player$0.SourceStats | null> {
+    return $Call.ByID(778267447, id);
 }
 
 export function GetUrl(): $CancellablePromise<string> {

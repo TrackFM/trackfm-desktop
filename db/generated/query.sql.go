@@ -192,25 +192,28 @@ func (q *Queries) GetAlbums(ctx context.Context) ([]AlbumWithArtist, error) {
 
 const getAlbumsFromArtist = `-- name: GetAlbumsFromArtist :many
 SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists
-FROM album_with_artists
+FROM album_with_artists awa
 WHERE
-    id IN (
-        SELECT aa.album_id
+    EXISTS (
+        SELECT 1
         FROM album_artists aa
+            JOIN artists ar ON ar.id = aa.artist_id
         WHERE
-            aa.artist_id = ?1
+            aa.album_id = awa.id
+            AND ar.mbzid = ?1
     )
-    AND id != ?2
-ORDER BY released_date DESC
+    AND awa.id != ?2
+ORDER BY awa.released_date DESC
 `
 
 type GetAlbumsFromArtistParams struct {
-	ArtistID       *string `json:"artist_id"`
+	ArtistMbzid    *string `json:"artist_mbzid"`
 	ExcludeAlbumID string  `json:"exclude_album_id"`
 }
 
+// TODO: query where mbzid
 func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error) {
-	rows, err := q.db.QueryContext(ctx, getAlbumsFromArtist, arg.ArtistID, arg.ExcludeAlbumID)
+	rows, err := q.db.QueryContext(ctx, getAlbumsFromArtist, arg.ArtistMbzid, arg.ExcludeAlbumID)
 	if err != nil {
 		return nil, err
 	}

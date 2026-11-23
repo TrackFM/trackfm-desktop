@@ -18,8 +18,6 @@ export default function SongFullscreen() {
       toggleFullscreen: state.toggleFullscreen,
       fullscreen: state.fullscreen,
       song: state.current,
-      progress: state.progress ?? 0,
-      seek: state.seek,
       toggle: state.toggle,
       isPlaying: state.state === "playing",
     })),
@@ -77,10 +75,10 @@ export default function SongFullscreen() {
           </Image>
           <div className="space-y-2 text-center">
             <h1 className="text-3xl font-bold">{song?.title}</h1>
-            <h3 className="text-lg">
+            <h3 className="text-lg opacity-70">
               {song?.artists?.map((a) => a.name).join(", ")}
             </h3>
-            <h3 className="text-lg">{song?.albumTitle}</h3>
+            <h3 className="text-lg opacity-70">{song?.albumTitle}</h3>
           </div>
         </div>
         <div className="w-1/2 h-full flex flex-col min-h-0">

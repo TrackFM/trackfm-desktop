@@ -285,17 +285,20 @@ LIMIT 50;
 SELECT * FROM album_with_artists ORDER BY added_at DESC;
 
 -- name: GetAlbumsFromArtist :many
+-- TODO: query where mbzid
 SELECT *
-FROM album_with_artists
+FROM album_with_artists awa
 WHERE
-    id IN (
-        SELECT aa.album_id
+    EXISTS (
+        SELECT 1
         FROM album_artists aa
+            JOIN artists ar ON ar.id = aa.artist_id
         WHERE
-            aa.artist_id = sqlc.arg (artist_id)
+            aa.album_id = awa.id
+            AND ar.mbzid = sqlc.arg (artist_mbzid)
     )
-    AND id != sqlc.arg (exclude_album_id)
-ORDER BY released_date DESC;
+    AND awa.id != sqlc.arg (exclude_album_id)
+ORDER BY awa.released_date DESC;
 
 -- name: GetSourceTracksCount :one
 SELECT COUNT(*) FROM tracks WHERE srcId = ?;
