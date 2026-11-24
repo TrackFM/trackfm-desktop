@@ -44,7 +44,7 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 	return err
 }
 
-const getAlbumById = `-- name: GetAlbumById :one
+const getAlbumById = `-- name: GetAlbumById :many
 SELECT
     a.id, a.srcid, a.mbzid, a.mbz_release_group_id, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, a.added_at,
     CAST(
@@ -105,7 +105,13 @@ SELECT
 FROM albums a
 WHERE
     a.id = ?
+    or a.mbz_release_group_id = ?
 `
+
+type GetAlbumByIdParams struct {
+	ID                string  `json:"id"`
+	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
+}
 
 type GetAlbumByIdRow struct {
 	ID                string    `json:"id"`
@@ -125,27 +131,43 @@ type GetAlbumByIdRow struct {
 	Tracks            string    `json:"tracks"`
 }
 
-func (q *Queries) GetAlbumById(ctx context.Context, id string) (GetAlbumByIdRow, error) {
-	row := q.db.QueryRowContext(ctx, getAlbumById, id)
-	var i GetAlbumByIdRow
-	err := row.Scan(
-		&i.ID,
-		&i.Srcid,
-		&i.Mbzid,
-		&i.MbzReleaseGroupID,
-		&i.Path,
-		&i.Title,
-		&i.ThumbnailUrl,
-		&i.CoverUrl,
-		&i.SavedThumbnail,
-		&i.SavedCover,
-		&i.ReleasedDate,
-		&i.AddedAt,
-		&i.PlayCount,
-		&i.Artists,
-		&i.Tracks,
-	)
-	return i, err
+func (q *Queries) GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]GetAlbumByIdRow, error) {
+	rows, err := q.db.QueryContext(ctx, getAlbumById, arg.ID, arg.MbzReleaseGroupID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAlbumByIdRow
+	for rows.Next() {
+		var i GetAlbumByIdRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Srcid,
+			&i.Mbzid,
+			&i.MbzReleaseGroupID,
+			&i.Path,
+			&i.Title,
+			&i.ThumbnailUrl,
+			&i.CoverUrl,
+			&i.SavedThumbnail,
+			&i.SavedCover,
+			&i.ReleasedDate,
+			&i.AddedAt,
+			&i.PlayCount,
+			&i.Artists,
+			&i.Tracks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getAlbums = `-- name: GetAlbums :many

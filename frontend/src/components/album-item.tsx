@@ -7,7 +7,6 @@ import { useShallow } from "zustand/shallow";
 import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
-import SourceIcon from "./icons/source-icon";
 import type { Album, Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
@@ -67,7 +66,7 @@ export const AlbumItem = memo(function AlbumLink({
 
   const play = async () =>
     await addToQueue(
-      { type: "album", id: album.id, source: album.source },
+      { type: "album", id: album.mbzReleaseGroupId || album.id },
       "next",
       false,
       "all",
@@ -75,7 +74,7 @@ export const AlbumItem = memo(function AlbumLink({
   const shuffle = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.id, source: album.source },
+        { type: "album", id: album.mbzReleaseGroupId || album.id },
         "next",
         true,
         "all",
@@ -85,13 +84,13 @@ export const AlbumItem = memo(function AlbumLink({
 
   const next = async () =>
     await addToQueue(
-      { type: "album", id: album.id, source: album.source },
+      { type: "album", id: album.mbzReleaseGroupId || album.id },
       "next",
     );
   const shuffleNext = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.id, source: album.source },
+        { type: "album", id: album.mbzReleaseGroupId || album.id },
         "next",
         true,
       ),
@@ -100,13 +99,13 @@ export const AlbumItem = memo(function AlbumLink({
 
   const last = async () =>
     await addToQueue(
-      { type: "album", id: album.id, source: album.source },
+      { type: "album", id: album.mbzReleaseGroupId || album.id },
       "last",
     );
   const shuffleLast = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.id, source: album.source },
+        { type: "album", id: album.mbzReleaseGroupId || album.id },
         "last",
         true,
       ),
@@ -119,8 +118,7 @@ export const AlbumItem = memo(function AlbumLink({
     <div className={cn("text-2xl block", className)}>
       <Link
         to="/albums/$albumId"
-        params={{ albumId: album.id }}
-        search={{ sourceId: album.source.serverId }}
+        params={{ albumId: album.mbzReleaseGroupId || album.id }}
         className="relative block aspect-square w-full group/album-item"
       >
         <Image
@@ -142,13 +140,10 @@ export const AlbumItem = memo(function AlbumLink({
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
-            <p className="text-xs opacity-70">from</p>
-            <div className="flex items-center gap-1 min-w-0">
-              <SourceIcon type={album.source.type} className="size-4" />
-              <p className="text-sm truncate min-w-0">
-                {sources?.find((s) => s.id === album.source.id)?.name}
-              </p>
-            </div>
+            <p className="text-xs opacity-70">
+              from {sources?.length} source
+              {sources?.length && sources.length > 1 && "s"}
+            </p>
           </div>
 
           {infoOnHover && (
@@ -237,8 +232,11 @@ export const AlbumItem = memo(function AlbumLink({
             <p className="text-lg truncate leading-tight">
               <Link
                 to="/albums/$albumId"
-                params={{ albumId: album.id }}
-                search={{ sourceId: album.source.serverId }}
+                params={{ albumId: album.mbzReleaseGroupId || album.id }}
+                search={{
+                  sourceId: album.source?.[0]?.serverId,
+                  mbzReleaseGroupId: album.mbzReleaseGroupId,
+                }}
                 className="hover:underline"
               >
                 {album.title}
@@ -249,7 +247,7 @@ export const AlbumItem = memo(function AlbumLink({
             <p className="text-sm truncate opacity-70">
               <ArtistLinks
                 artists={album.artists}
-                sourceId={album.source.serverId}
+                sourceId={album.source?.[0]?.serverId}
               />
             </p>
           )}
@@ -350,13 +348,10 @@ export const TrackItem = memo(function TrackLink({
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/track-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
-            <p className="text-xs opacity-70">from</p>
-            <div className="flex items-center gap-1 min-w-0">
-              <SourceIcon type={track.source.type} className="size-4" />
-              <p className="text-sm truncate min-w-0">
-                {sources?.find((s) => s.id === track.source.id)?.name}
-              </p>
-            </div>
+            <p className="text-xs opacity-70">
+              from {sources?.length}
+              {sources?.length && sources.length > 1 && "s"}
+            </p>
           </div>
 
           {infoOnHover && (

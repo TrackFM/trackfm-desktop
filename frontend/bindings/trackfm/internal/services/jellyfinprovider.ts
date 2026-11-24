@@ -32,9 +32,6 @@ export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string):
     return $Call.ByID(2739097569, serverId, albumId);
 }
 
-/**
- * TODO need artists mbzid
- */
 export function GetJellyfinServerAlbumWithTracks(serverId: string, albumId: string): $CancellablePromise<player$0.Album | null> {
     return $Call.ByID(769929789, serverId, albumId);
 }
@@ -65,6 +62,10 @@ export function GetJellyfinServerRecentlyAddedAlbums(serverId: string): $Cancell
 
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
+}
+
+export function GetJellyfinServersAlbum(albumId: string): $CancellablePromise<player$0.Album[] | null> {
+    return $Call.ByID(3539572922, albumId);
 }
 
 export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {

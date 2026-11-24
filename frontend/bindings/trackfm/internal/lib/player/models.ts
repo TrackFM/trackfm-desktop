@@ -9,7 +9,7 @@ import * as api$0 from "../../../../github.com/sj14/jellyfin-go/api/models.js";
 import * as metadata$0 from "../metadata/models.js";
 
 export interface Album {
-    "source": Source;
+    "source": Source[] | null;
     "id": string;
     "mbzid"?: string | null;
     "mbzReleaseGroupId"?: string | null;
@@ -25,7 +25,7 @@ export interface Album {
 
 export interface Artist {
     "id": string;
-    "source": Source;
+    "source": Source[] | null;
     "mbzid": string | null;
     "name": string;
     "primaryUrl": string;

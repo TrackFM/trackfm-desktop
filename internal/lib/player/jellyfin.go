@@ -11,10 +11,12 @@ import (
 func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto, albumArtists *[]jellyfin.BaseItemDto) Album {
 	year := data.GetPremiereDate().Format("2006-01-02")
 
-	src := Source{
-		Id:       data.GetServerId(),
-		Type:     Jellyfin,
-		ServerId: data.ServerId.Get(),
+	src := []Source{
+		{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+		},
 	}
 
 	artists := make([]Artist, 0, len(data.AlbumArtists))
@@ -59,11 +61,13 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto, alb
 	uri := utils.ItemUri(serverUrl, data)
 
 	return Album{
-		Source: Source{
-			Id:       data.GetServerId(),
-			Type:     Jellyfin,
-			ServerId: data.ServerId.Get(),
-			Uri:      &uri,
+		Source: []Source{
+			{
+				Id:       data.GetServerId(),
+				Type:     Jellyfin,
+				ServerId: data.ServerId.Get(),
+				Uri:      &uri,
+			},
 		},
 		Id:                data.GetId(),
 		MbzId:             utils.JellyfinProviderId(data, "MusicBrainzAlbum"),
@@ -78,10 +82,12 @@ func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto, alb
 }
 
 func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Track {
-	src := Source{
-		Id:       data.GetServerId(),
-		Type:     Jellyfin,
-		ServerId: data.ServerId.Get(),
+	src := []Source{
+		{
+			Id:       data.GetServerId(),
+			Type:     Jellyfin,
+			ServerId: data.ServerId.Get(),
+		},
 	}
 
 	artists := make([]Artist, 0, len(data.ArtistItems))
@@ -159,12 +165,14 @@ func JellyfinDataToArtist(serverUrl, userId, deviceId, token string, data jellyf
 	logo := utils.JellyfinImageUrl(serverUrl, data.GetId(), "Logo", "", 0, 500)
 
 	return Artist{
-		Source: Source{
-			Id:       data.GetServerId(),
-			Type:     Jellyfin,
-			ServerId: data.ServerId.Get(),
-			Url:      utils.ItemUrl(serverUrl, token, data),
-			Uri:      &uri,
+		Source: []Source{
+			{
+				Id:       data.GetServerId(),
+				Type:     Jellyfin,
+				ServerId: data.ServerId.Get(),
+				Url:      utils.ItemUrl(serverUrl, token, data),
+				Uri:      &uri,
+			},
 		},
 		Id:         data.GetId(),
 		MbzId:      utils.JellyfinProviderId(data, "MusicBrainzArtist"),

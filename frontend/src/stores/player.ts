@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { Events } from "@wailsio/runtime";
 import { differenceInMilliseconds } from "date-fns";
 import { Provider } from "@services/internal/lib/player";
-import type { Source, Track } from "@services/internal/lib/player";
+import type { Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
 import { shuffleArray, tryCatch } from "@/lib/utils";
 
@@ -19,7 +19,7 @@ let playbackRequest = 0;
 
 type QueueSource =
   | { type: "tracks"; tracks: Array<Track> }
-  | { type: "album"; source: Source; id: string };
+  | { type: "album"; id: string };
 
 interface Player {
   playerElement: HTMLAudioElement | null;
@@ -444,7 +444,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
       songList = src.tracks;
     } else {
       const { data } = await tryCatch(
-        GetAlbum(src.source.serverId ?? "", src.id),
+        GetAlbum(src.id),
       );
 
       if (data && data.tracks) songList = data.tracks;

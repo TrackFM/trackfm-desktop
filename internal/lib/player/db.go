@@ -102,10 +102,12 @@ func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithA
 	}
 
 	return Album{
-		Source: Source{
-			Id:   row.Srcid,
-			Type: Files,
-			Uri:  &row.Path,
+		Source: []Source{
+			{
+				Id:   row.Srcid,
+				Type: Files,
+				Uri:  &row.Path,
+			},
 		},
 
 		Id:                row.ID,
@@ -138,10 +140,12 @@ func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow)
 	}
 
 	return Album{
-		Source: Source{
-			Id:   row.Srcid,
-			Type: Files,
-			Uri:  &row.Path,
+		Source: []Source{
+			{
+				Id:   row.Srcid,
+				Type: Files,
+				Uri:  &row.Path,
+			},
 		},
 
 		Id:                row.ID,
@@ -256,9 +260,11 @@ func ArtistFromRow(playerBaseUrl string, row generated.Artist) Artist {
 	}
 
 	return Artist{
-		Source: Source{
-			Id:   row.Srcid,
-			Type: Files,
+		Source: []Source{
+			{
+				Id:   row.Srcid,
+				Type: Files,
+			},
 		},
 		Id:           row.ID,
 		MbzId:        row.Mbzid,

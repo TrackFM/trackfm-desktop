@@ -13,7 +13,6 @@ import (
 	"strings"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/metadata"
-	"trackfm/internal/lib/player"
 	playerLib "trackfm/internal/lib/player"
 	"trackfm/internal/utils"
 
@@ -204,38 +203,36 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 		})
 	}
 
-	return albums
+	return playerLib.GroupAlbumByReleaseGroup(albums)
 }
 
-func (p *Player) getSourceProvider(sourceId string) player.Provider {
+func (p *Player) getSourceProvider(sourceId string) playerLib.Provider {
 	for _, p := range p.settings.settingsData.Sources {
 		if p.Id == sourceId {
 			return p.Provider
 		}
 	}
 
-	return player.Files
+	return playerLib.Files
 }
 
-func (p *Player) GetAlbum(sourceId, albumId string) playerLib.Album {
-	switch p.getSourceProvider(sourceId) {
-	case playerLib.Files:
-		data, err := p.db.GetAlbumById(p.ctx, albumId)
-		if err != nil {
-			return playerLib.Album{}
-		}
+func (p *Player) GetAlbum(albumId string) playerLib.Album {
+	fsAlbum, _ := p.db.GetAlbumById(p.ctx, generated.GetAlbumByIdParams{ID: albumId, MbzReleaseGroupID: &albumId})
+	jellyfinAlbum := p.jellfyin.GetJellyfinServersAlbum(albumId)
 
-		return playerLib.AlbumWithTracksFromRow(p.GetUrl(), data)
-	case player.Jellyfin:
-		album, err := p.jellfyin.GetJellyfinServerAlbumWithTracks(sourceId, albumId)
-		if err != nil {
-			return playerLib.Album{}
-		}
+	allAlbums := make([]playerLib.Album, 0, len(fsAlbum)+len(jellyfinAlbum))
 
-		return *album
-	default:
+	for _, fsA := range fsAlbum {
+		allAlbums = append(allAlbums, playerLib.AlbumWithTracksFromRow(p.GetUrl(), fsA))
+	}
+
+	allAlbums = append(allAlbums, jellyfinAlbum...)
+
+	if len(allAlbums) == 0 {
 		return playerLib.Album{}
 	}
+
+	return playerLib.GroupAlbumByReleaseGroup(allAlbums)[0]
 }
 
 func (p *Player) GetArtist(sourceId, artistId string) playerLib.Artist {
@@ -361,7 +358,7 @@ func (p *Player) GetRecentlyAdded() []playerLib.Album {
 		return b.AddedAt.Compare(a.AddedAt)
 	})
 
-	return albums
+	return playerLib.GroupAlbumByReleaseGroup(albums)
 }
 
 func (p *Player) GetMostPlayedTracks() []playerLib.Track {
@@ -381,7 +378,7 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 		}
 	}
 
-	slices.SortFunc(tracks, func(a, b player.Track) int {
+	slices.SortFunc(tracks, func(a, b playerLib.Track) int {
 		return int(b.PlayCount - a.PlayCount)
 	})
 
@@ -409,7 +406,7 @@ func (p *Player) GetArtists() []playerLib.Artist {
 		return strings.Compare(i.Name, j.Name)
 	})
 
-	return artists
+	return playerLib.GroupArtistsByMbzid(artists)
 }
 
 func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLib.Album {
@@ -432,7 +429,7 @@ func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLi
 		}
 	}
 
-	return albums
+	return playerLib.GroupAlbumByReleaseGroup(albums)
 }
 
 func (p *Player) SearchItems(search string) []playerLib.SearchItem {
@@ -469,11 +466,11 @@ func (p *Player) GetSourceStats(id string) *playerLib.SourceStats {
 	case playerLib.Jellyfin:
 		stats, _ := p.jellfyin.getJellyfinServerStats(id)
 		return stats
-	case player.Files:
+	case playerLib.Files:
 		tracksCount, _ := p.db.GetSourceTracksCount(p.ctx, id)
 		albumsCount, _ := p.db.GetSourceAlbumsCount(p.ctx, id)
 
-		return &player.SourceStats{
+		return &playerLib.SourceStats{
 			Albums: int(albumsCount),
 			Tracks: int(tracksCount),
 		}

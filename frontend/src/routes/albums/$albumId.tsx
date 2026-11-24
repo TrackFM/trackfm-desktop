@@ -18,7 +18,12 @@ import { GetAlbum, GetArtistAlbums } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
 import { Fragment, useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import type { Album, Artist, Track } from "@services/internal/lib/player";
+import type {
+  Album,
+  Artist,
+  Source,
+  Track,
+} from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
@@ -37,23 +42,26 @@ import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
 import { TooltipText } from "@/components/ui/tooltip";
 import Loader from "@/components/icons/loader";
+import SourceSelector from "@/components/source-selector";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
     trackId: z.string().optional(),
     sourceId: z.string().nullable().optional(),
+    mbzReleaseGroupId: z.string().nullable().optional(),
   }),
   component: RouteComponent,
 });
 
 function RouteComponent() {
   const { albumId } = Route.useParams();
-  const { sourceId } = Route.useSearch();
 
   const { data: album } = useQuery({
-    queryFn: () => GetAlbum(sourceId ?? "", albumId),
+    queryFn: () => GetAlbum(albumId),
     queryKey: [albumId, "tracks"],
   });
+
+  console.log(albumId);
 
   if (!album) return null;
 
@@ -89,7 +97,6 @@ function RouteComponent() {
                       <Link
                         to="/artists/$artistId"
                         params={{ artistId: a.id }}
-                        search={{ sourceId: a.source.id }}
                         className="hover:underline"
                       >
                         {a.name}
@@ -128,6 +135,11 @@ function RouteComponent() {
         </div>
       </div>
 
+      <SourceSelector
+        sources={album.source as Array<Source>}
+        onChange={() => {}}
+      />
+
       {album.tracks && <TracksTable tracks={album.tracks} />}
 
       <AlbumInfo
@@ -137,11 +149,14 @@ function RouteComponent() {
 
       <div className="w-full mt-12">
         {album.artists?.map((a) => (
-          <MoreFromArtistCarousel artist={a} excludedAlbumId={album.id} />
+          <MoreFromArtistCarousel
+            artist={a}
+            excludedAlbumId={album.mbzReleaseGroupId || album.id}
+          />
         ))}
       </div>
 
-      {/* <pre>{JSON.stringify(album, null, 2)}</pre> */}
+      <pre>{JSON.stringify(album, null, 2)}</pre>
     </>
   );
 }

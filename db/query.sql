@@ -155,7 +155,7 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 -- name: GetAlbums :many
 SELECT * FROM album_with_artists ORDER BY released_date DESC;
 
--- name: GetAlbumById :one
+-- name: GetAlbumById :many
 SELECT
     a.*,
     CAST(
@@ -215,7 +215,8 @@ SELECT
     ) AS tracks
 FROM albums a
 WHERE
-    a.id = ?;
+    a.id = ?
+    or a.mbz_release_group_id = ?;
 
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
