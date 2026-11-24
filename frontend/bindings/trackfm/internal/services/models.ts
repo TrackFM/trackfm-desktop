@@ -62,6 +62,7 @@ export interface SettingsData {
     "metadata": MetadataSettings;
     "sources": MusicSource[] | null;
     "player": PlayerSettings;
+    "preferedMusicSource": string;
 }
 
 export interface TaskEventData {

@@ -33,10 +33,11 @@ type MetadataSettings struct {
 }
 
 type SettingsData struct {
-	PrimaryColor string           `json:"primaryColor"`
-	Metadata     MetadataSettings `json:"metadata"`
-	Sources      []MusicSource    `json:"sources"`
-	Player       PlayerSettings   `json:"player"`
+	PrimaryColor        string           `json:"primaryColor"`
+	Metadata            MetadataSettings `json:"metadata"`
+	Sources             []MusicSource    `json:"sources"`
+	Player              PlayerSettings   `json:"player"`
+	PreferedMusicSource string           `json:"preferedMusicSource"`
 }
 
 var defautlSettings = &SettingsData{
@@ -143,6 +144,10 @@ func (s *SettingsService) SetSettings(new SettingsData) error {
 	}
 
 	s.settingsData = &new
+	if s.settingsData.PreferedMusicSource == "" && len(s.settingsData.Sources) == 1 {
+		s.settingsData.PreferedMusicSource = s.settingsData.Sources[0].Id
+	}
+
 	s.app.Event.Emit("settings:updated", new)
 	return nil
 }

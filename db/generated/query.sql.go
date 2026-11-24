@@ -105,7 +105,7 @@ SELECT
 FROM albums a
 WHERE
     a.id = ?
-    or a.mbz_release_group_id = ?
+    OR a.mbz_release_group_id = ?
 `
 
 type GetAlbumByIdParams struct {

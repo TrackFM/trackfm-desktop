@@ -47,8 +47,6 @@ import SourceSelector from "@/components/source-selector";
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
     trackId: z.string().optional(),
-    sourceId: z.string().nullable().optional(),
-    mbzReleaseGroupId: z.string().nullable().optional(),
   }),
   component: RouteComponent,
 });
@@ -60,8 +58,6 @@ function RouteComponent() {
     queryFn: () => GetAlbum(albumId),
     queryKey: [albumId, "tracks"],
   });
-
-  console.log(albumId);
 
   if (!album) return null;
 

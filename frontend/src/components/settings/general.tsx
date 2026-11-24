@@ -1,9 +1,91 @@
 import { useRef } from "react";
+import { useShallow } from "zustand/shallow";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
+import SourceIcon from "../icons/source-icon";
+import type { MusicSource } from "@services/internal/services";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import useSettingsEdit from "@/hooks/use-settings-edit";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useSettings } from "@/stores/settings";
+
+export function PreferedMusicSourceField() {
+  const { sources, prefered } = useSettings(
+    useShallow((state) => ({
+      sources: state.settings.sources,
+      prefered: state.settings.preferedMusicSource,
+    })),
+  );
+  const preferedColorField = useSettingsEdit(
+    (s) => s.preferedMusicSource,
+    (s, value) => ({ ...s, preferedMusicSource: value }),
+  );
+
+  const items = sources?.map((s) => ({ label: s.name, value: s.id }));
+
+  if (!sources || sources.length === 0) {
+    return (
+      <Field orientation="horizontal">
+        <FieldLabel htmlFor="bind">Prefered Music Source</FieldLabel>
+        <Select disabled>
+          <SelectTrigger>
+            <SelectValue placeholder="No source" />
+          </SelectTrigger>
+        </Select>
+      </Field>
+    );
+  }
+
+  return (
+    <Field orientation="horizontal">
+      <FieldLabel htmlFor="bind">Prefered Music Source</FieldLabel>
+      <Select
+        items={items}
+        defaultValue={prefered}
+        onValueChange={(s) => preferedColorField.onValueChange(s as string)}
+      >
+        <SelectTrigger
+          className="w-fit max-w-52"
+          value={preferedColorField.value}
+          onBlur={preferedColorField.onBlur}
+        >
+          <SelectValue>
+            {(id: string | null) => {
+              const source = sources?.find((s) => s.id === id) as MusicSource;
+              console.log(source);
+              return (
+                <span className="flex items-center gap-2">
+                  <SourceIcon type={source.provider} />
+                  {source.name}
+                </span>
+              );
+            }}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false} align="end">
+          <SelectGroup>
+            <SelectLabel>Sources</SelectLabel>
+            {sources?.map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                <SourceIcon type={s.provider} />
+                {s.name}
+              </SelectItem>
+            ))}
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+}
 
 export function PrimaryColorField() {
   const primaryColorField = useSettingsEdit(

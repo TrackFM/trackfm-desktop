@@ -9,6 +9,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   MetadataCacheImageField,
   MetadataSeparatorField,
+  PreferedMusicSourceField,
   PrimaryColorField,
 } from "@/components/settings/general";
 import {
@@ -76,6 +77,7 @@ function GeneralSettings() {
       <div className="pr-3 pb-3 space-y-5">
         <h3 className="text-xl font-semibold mb-2.5">General</h3>
         <div className="space-y-2">
+          <PreferedMusicSourceField />
           <PrimaryColorField />
         </div>
         <h3 className="text-xl font-semibold mb-2.5">Metadata</h3>
@@ -105,7 +107,10 @@ function SourcesSettings() {
         {sources?.length > 0 ? (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,280px),1fr))] items-start gap-3">
             {sources.map((source) => (
-              <SourceCard key={`${source.provider}-${source.id}`} source={source} />
+              <SourceCard
+                key={`${source.provider}-${source.id}`}
+                source={source}
+              />
             ))}
           </div>
         ) : (

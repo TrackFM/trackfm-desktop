@@ -372,14 +372,13 @@ func (j *JellyfinProvider) GetJellyfinServerAlbumWithTracks(serverId, albumId st
 	}
 
 	var albumItem *jellyfin.BaseItemDto
-	for i := range res.Items {
-		a := &res.Items[i]
-		if id := utils.JellyfinProviderId(*a, "MusicBrainzReleaseGroup"); id != nil && *id == albumId {
-			albumItem = a
+	for _, i := range res.Items {
+		if id := utils.JellyfinProviderId(i, "MusicBrainzReleaseGroup"); id != nil && *id == albumId {
+			albumItem = &i
 			break
 		}
-		if a.GetId() == albumId {
-			albumItem = a
+		if i.GetId() == albumId {
+			albumItem = &i
 			break
 		}
 	}

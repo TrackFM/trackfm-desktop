@@ -7,6 +7,7 @@ import { useShallow } from "zustand/shallow";
 import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
+import SourceIcon from "./icons/source-icon";
 import type { Album, Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,7 @@ export const AlbumItem = memo(function AlbumLink({
   infoBelow = true,
   hideFields = new Set(),
 }: AlbumLinkProps) {
-  const sources = useSettings((state) => state.settings.sources);
+  console.log(album);
   const { current, state, pause } = usePlayer(
     useShallow((state) => ({
       current: state.current,
@@ -141,8 +142,8 @@ export const AlbumItem = memo(function AlbumLink({
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
             <p className="text-xs opacity-70">
-              from {sources?.length} source
-              {sources?.length && sources.length > 1 && "s"}
+              from {album.source?.length} source
+              {album.source && album.source.length > 1 && "s"}
             </p>
           </div>
 
@@ -233,10 +234,6 @@ export const AlbumItem = memo(function AlbumLink({
               <Link
                 to="/albums/$albumId"
                 params={{ albumId: album.mbzReleaseGroupId || album.id }}
-                search={{
-                  sourceId: album.source?.[0]?.serverId,
-                  mbzReleaseGroupId: album.mbzReleaseGroupId,
-                }}
                 className="hover:underline"
               >
                 {album.title}
@@ -348,10 +345,13 @@ export const TrackItem = memo(function TrackLink({
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/track-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
           <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
-            <p className="text-xs opacity-70">
-              from {sources?.length}
-              {sources?.length && sources.length > 1 && "s"}
-            </p>
+            <p className="text-xs opacity-70">from</p>
+            <div className="flex items-center gap-1 min-w-0">
+              <SourceIcon type={track.source.type} className="size-4" />
+              <p className="text-sm truncate min-w-0">
+                {sources?.find((s) => s.id === track.source.id)?.name}
+              </p>
+            </div>
           </div>
 
           {infoOnHover && (
