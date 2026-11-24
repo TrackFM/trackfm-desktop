@@ -595,10 +595,14 @@ func (j *JellyfinProvider) GetJellyfinServerArtistsAlbums(serverId, artistMbzid,
 	}
 
 	for _, item := range res.Items {
-		id := utils.JellyfinProviderId(item, "MusciBrainzRealeseGroup")
-		if item.GetId() != excludeAlbumId && (id != nil && *id != excludeAlbumId) {
-			albums.Items = append(albums.Items, item)
+		id := utils.JellyfinProviderId(item, "MusciBrainzReleaseGroup")
+		if item.GetId() == excludeAlbumId {
+			continue
 		}
+		if id != nil && *id == excludeAlbumId {
+			continue
+		}
+		albums.Items = append(albums.Items, item)
 	}
 
 	return albums, nil

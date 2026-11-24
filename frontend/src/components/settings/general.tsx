@@ -54,6 +54,7 @@ export function PreferedMusicSourceField() {
           sources.find((s) => s.id == prefered) ? prefered : sources[0]?.id
         }
         onValueChange={(s) => preferedColorField.onValueChange(s as string)}
+        disabled={sources.length === 1}
       >
         <SelectTrigger
           className="w-fit max-w-52"

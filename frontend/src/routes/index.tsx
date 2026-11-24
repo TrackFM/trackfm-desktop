@@ -96,25 +96,18 @@ function RecentReleasesCaroussel() {
 
   if (items.length === 0) return null;
 
-  const test = albums?.find((a) => a.title.includes("U, Me &"));
-  console.log(test?.title, test?.mbzReleaseGroupId);
-
   return (
     <ItemCarousel
       heading="Recent Releases"
       onRefesh={refetch}
-      className="-mr-3 h-74.5 hide-scrollbar overflow-y-hidden"
+      className="-mr-3 h-76 hide-scrollbar overflow-y-hidden"
       components={{ Item: AlbumItemComponent }}
       data={items}
       totalCount={items.length}
       computeItemKey={(_, album) => album.id}
       defaultItemHeight={204}
       itemContent={(_, album) => (
-        <AlbumItem
-          album={album}
-          hideFields={new Set(["releaseDate"])}
-          className="size-58"
-        />
+        <AlbumItem album={album} className="size-58" />
       )}
     />
   );
