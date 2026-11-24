@@ -4,6 +4,8 @@ func GroupAlbumByReleaseGroup(data []Album) []Album {
 	grouped := make([]Album, 0, len(data))
 	indexByID := make(map[string]int)
 
+	// add prefered source first
+
 	for _, album := range data {
 		if album.MbzReleaseGroupId == nil {
 			grouped = append(grouped, album)

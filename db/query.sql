@@ -299,6 +299,7 @@ WHERE
             AND ar.mbzid = sqlc.arg (artist_mbzid)
     )
     AND awa.id != sqlc.arg (exclude_album_id)
+    AND awa.mbz_release_group_id != sqlc.arg (exclude_album_id)
 ORDER BY awa.released_date DESC;
 
 -- name: GetSourceTracksCount :one

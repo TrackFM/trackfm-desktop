@@ -18,8 +18,7 @@ type PlaybackState = "paused" | "playing" | "ready" | "ended" | "loading";
 let playbackRequest = 0;
 
 type QueueSource =
-  | { type: "tracks"; tracks: Array<Track> }
-  | { type: "album"; id: string };
+  { type: "tracks"; tracks: Array<Track> } | { type: "album"; id: string };
 
 interface Player {
   playerElement: HTMLAudioElement | null;
@@ -443,9 +442,7 @@ export const usePlayer = create<Player>((set, get, store) => ({
     if (src.type === "tracks") {
       songList = src.tracks;
     } else {
-      const { data } = await tryCatch(
-        GetAlbum(src.id),
-      );
+      const { data } = await tryCatch(GetAlbum(src.id));
 
       if (data && data.tracks) songList = data.tracks;
     }

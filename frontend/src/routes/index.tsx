@@ -27,9 +27,7 @@ function PageComponent() {
         <h3 className="text-5xl font-bold mb-2">
           {greeter(session?.user.name)}
         </h3>
-        <p className="font-light text-lg opacity-70">
-          What are we listening to ?
-        </p>
+        <p className="font-light text-lg opacity-70">What are we listening ?</p>
       </div>
       <div className="space-y-8">
         <AlbumCarousel />
@@ -97,6 +95,9 @@ function RecentReleasesCaroussel() {
   const items = albums ?? [];
 
   if (items.length === 0) return null;
+
+  const test = albums?.find((a) => a.title.includes("U, Me &"));
+  console.log(test?.title, test?.mbzReleaseGroupId);
 
   return (
     <ItemCarousel

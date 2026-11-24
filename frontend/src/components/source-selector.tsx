@@ -1,3 +1,4 @@
+import { useShallow } from "zustand/shallow";
 import SourceIcon from "./icons/source-icon";
 import {
   Select,
@@ -20,10 +21,15 @@ export default function SourceSelector({
   sources,
   onChange,
 }: SourceSelectorProps) {
-  const configuredSources = useSettings((state) => state.settings.sources);
+  const { musicSources, prefered } = useSettings(
+    useShallow((state) => ({
+      musicSources: state.settings.sources,
+      prefered: state.settings.preferedMusicSource,
+    })),
+  );
 
   const getName = (s: Source) =>
-    configuredSources?.find((c) => c.id === s.id)?.name ?? "Unknown Source";
+    musicSources?.find((c) => c.id === s.id)?.name ?? "Unknown Source";
 
   const items = sources.map((s) => ({
     label: getName(s),
@@ -33,11 +39,14 @@ export default function SourceSelector({
   return (
     <Select
       items={items}
-      defaultValue={items[0]?.value}
+      defaultValue={
+        sources.find((s) => s.id === prefered) ? prefered : items[0]?.value
+      }
       onValueChange={(id) => {
         const source = sources.find((s) => s.id === id);
         if (source) onChange(source);
       }}
+      disabled={sources.length === 1}
     >
       <SelectTrigger className="w-fit">
         <SelectValue>

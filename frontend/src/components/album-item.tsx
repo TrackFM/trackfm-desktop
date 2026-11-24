@@ -55,7 +55,6 @@ export const AlbumItem = memo(function AlbumLink({
   infoBelow = true,
   hideFields = new Set(),
 }: AlbumLinkProps) {
-  console.log(album);
   const { current, state, pause } = usePlayer(
     useShallow((state) => ({
       current: state.current,
@@ -140,10 +139,13 @@ export const AlbumItem = memo(function AlbumLink({
         )}
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
-          <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
+          <div className="flex gap-1 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
+            <p className="text-xs opacity-70">from</p>
+            <div className="flex items-center gap-1 min-w-0">
+              <p className="text-xs font-semibold">{album?.source?.length}</p>
+            </div>
             <p className="text-xs opacity-70">
-              from {album.source?.length} source
-              {album.source && album.source.length > 1 && "s"}
+              source{album.source && album.source.length > 1 && "s"}
             </p>
           </div>
 

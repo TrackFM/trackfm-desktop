@@ -10,5 +10,11 @@ export default [
       "@typescript-eslint/no-unnecessary-type-assertion": "off",
     },
   },
-  globalIgnores(["node_modules", "dist", "bindings", ".tanstack"]),
+  globalIgnores([
+    "node_modules",
+    "dist",
+    "bindings",
+    ".tanstack",
+    "src/components/ui",
+  ]),
 ];

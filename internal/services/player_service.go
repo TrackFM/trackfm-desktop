@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"math/rand/v2"
 	"net"
 	"net/http"
@@ -219,7 +218,6 @@ func (p *Player) getSourceProvider(sourceId string) playerLib.Provider {
 
 func (p *Player) GetAlbum(albumId string) playerLib.Album {
 	fsAlbum, _ := p.db.GetAlbumById(p.ctx, generated.GetAlbumByIdParams{ID: albumId, MbzReleaseGroupID: &albumId})
-	slog.Info("lookup", "id", fmt.Sprintf("%q", albumId), "len", len(albumId))
 	jellyfinAlbum := p.jellfyin.GetJellyfinServersAlbum(albumId)
 
 	allAlbums := make([]playerLib.Album, 0, len(fsAlbum)+len(jellyfinAlbum))
@@ -234,7 +232,6 @@ func (p *Player) GetAlbum(albumId string) playerLib.Album {
 		return playerLib.Album{}
 	}
 
-	fmt.Println(len(allAlbums))
 	return playerLib.GroupAlbumByReleaseGroup(allAlbums)[0]
 }
 

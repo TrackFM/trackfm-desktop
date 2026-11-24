@@ -86,8 +86,6 @@ function AlbumsGrid({ artistMbzid }: AlbumsGridProps) {
     queryFn: () => GetArtistAlbums(artistMbzid, ""),
   });
 
-  console.log(albums);
-
   return (
     <div className="space-y-6">
       <h3 className="text-3xl font-semibold">Albums ({albums?.length})</h3>

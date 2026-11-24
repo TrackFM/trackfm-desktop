@@ -22,8 +22,6 @@ function RouteComponent() {
     queryFn: () => GetAlbums(false),
   });
 
-  console.log(albums);
-
   return (
     <div ref={containerRef}>
       {isLoading && <AlbumsSkeletonGrid />}

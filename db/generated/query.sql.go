@@ -225,6 +225,7 @@ WHERE
             AND ar.mbzid = ?1
     )
     AND awa.id != ?2
+    AND awa.mbz_release_group_id != ?2
 ORDER BY awa.released_date DESC
 `
 
