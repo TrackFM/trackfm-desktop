@@ -1,10 +1,13 @@
-import { GetArtist } from "@services/internal/services/player";
+import { GetArtist, GetArtistAlbums } from "@services/internal/services/player";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { ChevronLast, CornerUpRight, Play } from "lucide-react";
+import { VirtuosoGrid } from "react-virtuoso";
 import Image from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
+import { AlbumItem } from "@/components/album-item";
+import { useScrollParent } from "@/hooks/use-scroll-parent";
 
 export const Route = createFileRoute("/artists/$artistId")({
   validateSearch: z.object({
@@ -25,7 +28,7 @@ function RouteComponent() {
   if (!artist) return null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
         <div className="max-h-140 w-full min-h-80 aspect-video mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]">
           <div
@@ -62,7 +65,47 @@ function RouteComponent() {
           </div>
         </div>
       </div>
-      <pre>{JSON.stringify(artist, null, 2)}</pre>
+      <AlbumsGrid artistMbzid={artist.mbzid as string} />
+    </div>
+  );
+}
+
+interface AlbumsGridProps {
+  artistMbzid: string;
+}
+
+function AlbumsGrid({ artistMbzid }: AlbumsGridProps) {
+  const { containerRef, scrollParent } = useScrollParent();
+
+  const {
+    data: albums,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["albums", artistMbzid],
+    queryFn: () => GetArtistAlbums(artistMbzid, ""),
+  });
+
+  console.log(albums);
+
+  return (
+    <div className="space-y-6">
+      <h3 className="text-3xl font-semibold">Albums ({albums?.length})</h3>
+      <div ref={containerRef}>
+        {error && <div>Erreur lors du chargement des albums</div>}
+
+        {albums && scrollParent && (
+          <VirtuosoGrid
+            customScrollParent={scrollParent}
+            totalCount={albums.length}
+            listClassName="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
+            overscan={750}
+            itemContent={(index) =>
+              albums[index] && <AlbumItem album={albums[index]} />
+            }
+          />
+        )}
+      </div>
     </div>
   );
 }

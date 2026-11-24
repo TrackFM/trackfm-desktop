@@ -141,7 +141,7 @@ function RouteComponent() {
         ))}
       </div>
 
-      <pre>{JSON.stringify(album, null, 2)}</pre>
+      {/* <pre>{JSON.stringify(album, null, 2)}</pre> */}
     </>
   );
 }

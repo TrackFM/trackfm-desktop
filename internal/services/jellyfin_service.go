@@ -596,8 +596,6 @@ func (j *JellyfinProvider) GetJellyfinServerArtistsAlbums(serverId, artistMbzid,
 		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
 		Execute()
 
-	fmt.Println(len(res.Items))
-
 	if err != nil {
 		return albums, err
 	}
@@ -843,9 +841,6 @@ func (j *JellyfinProvider) GetJellyfinServersMostPlayedTracks() []player.Jellyfi
 
 	return allAlbums
 }
-
-// func (j *JellyfinProvider) GetArtistAlbums(serverId, mbzid, excludedAlbumMbzId string) ([]player.JellyfinItems, error) {
-// }
 
 func (j *JellyfinProvider) GetJellyfinServersRecentAlbums() []player.JellyfinItems {
 	var (

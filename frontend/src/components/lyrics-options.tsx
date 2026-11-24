@@ -105,7 +105,7 @@ export default function LyricsOptions({
         <DropdownMenuGroup>
           <DropdownMenuLabel>Timestamp</DropdownMenuLabel>
           <DropdownMenuCheckboxItem
-            disabled={!hasSynced}
+            disabled={!hasSynced || type === "plain"}
             checked={timestamp}
             onCheckedChange={(v) => setLyricsTimestamp(v)}
           >

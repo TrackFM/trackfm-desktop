@@ -413,6 +413,10 @@ func (p *Player) GetArtists() []playerLib.Artist {
 }
 
 func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLib.Album {
+	if artistMbzId == "" {
+		return []playerLib.Album{}
+	}
+
 	data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistMbzid: &artistMbzId, ExcludeAlbumID: excludedAlbumId})
 	jellfinArtistAlbums := p.jellfyin.GetJellyfinServersArtistsAlbums(artistMbzId, excludedAlbumId)
 
