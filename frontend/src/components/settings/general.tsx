@@ -50,7 +50,9 @@ export function PreferedMusicSourceField() {
       <FieldLabel htmlFor="bind">Prefered Music Source</FieldLabel>
       <Select
         items={items}
-        defaultValue={prefered}
+        defaultValue={
+          sources.find((s) => s.id == prefered) ? prefered : sources[0]?.id
+        }
         onValueChange={(s) => preferedColorField.onValueChange(s as string)}
       >
         <SelectTrigger
@@ -61,7 +63,8 @@ export function PreferedMusicSourceField() {
           <SelectValue>
             {(id: string | null) => {
               const source = sources?.find((s) => s.id === id) as MusicSource;
-              console.log(source);
+              if (!source) return null;
+
               return (
                 <span className="flex items-center gap-2">
                   <SourceIcon type={source.provider} />

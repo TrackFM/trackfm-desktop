@@ -8,7 +8,12 @@ import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
 import { Button } from "./ui/button";
 import SourceIcon from "./icons/source-icon";
-import type { Album, Artist, Track } from "@services/internal/lib/player";
+import type {
+  Album,
+  Artist,
+  Source,
+  Track,
+} from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 import { useLongPress } from "@/hooks/use-long-press";
@@ -139,15 +144,7 @@ export const AlbumItem = memo(function AlbumLink({
         )}
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
-          <div className="flex gap-1 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
-            <p className="text-xs opacity-70">from</p>
-            <div className="flex items-center gap-1 min-w-0">
-              <p className="text-xs font-semibold">{album?.source?.length}</p>
-            </div>
-            <p className="text-xs opacity-70">
-              source{album.source && album.source.length > 1 && "s"}
-            </p>
-          </div>
+          <SourceBadge source={album.source as Array<Source>} />
 
           {infoOnHover && (
             <div className="w-full">
@@ -272,7 +269,6 @@ export const TrackItem = memo(function TrackLink({
   infoBelow = true,
   hideFields = new Set(),
 }: TrackItemProps) {
-  const sources = useSettings((state) => state.settings.sources);
   const { current, pause, state } = usePlayer(
     useShallow((state) => ({
       current: state.current,
@@ -346,15 +342,7 @@ export const TrackItem = memo(function TrackLink({
         )}
 
         <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/track-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
-          <div className="flex gap-2 items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit">
-            <p className="text-xs opacity-70">from</p>
-            <div className="flex items-center gap-1 min-w-0">
-              <SourceIcon type={track.source.type} className="size-4" />
-              <p className="text-sm truncate min-w-0">
-                {sources?.find((s) => s.id === track.source.id)?.name}
-              </p>
-            </div>
-          </div>
+          <SourceBadge source={track.source} />
 
           {infoOnHover && (
             <div className="w-full">
@@ -456,3 +444,40 @@ export const TrackItem = memo(function TrackLink({
     </div>
   );
 });
+
+interface SourceBadgeProps {
+  source: Array<Source> | Source;
+}
+
+function SourceBadge({ source }: SourceBadgeProps) {
+  const configured = useSettings((state) => state.settings.sources);
+  const list = Array.isArray(source) ? source : [source];
+
+  if (list.length === 0) return null;
+
+  const single = list.length === 1 ? list[0] : null;
+
+  return (
+    <div
+      className={cn(
+        "flex items-center bg-secondary py-1.75 px-3 border rounded-4xl max-w-full w-fit",
+        single ? "gap-2" : "gap-1",
+      )}
+    >
+      <p className="text-xs opacity-70">from</p>
+      {single ? (
+        <div className="flex items-center gap-1 min-w-0">
+          <SourceIcon type={single.type} className="size-4" />
+          <p className="text-sm truncate min-w-0">
+            {configured?.find((s) => s.id === single.id)?.name ?? single.id}
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="text-xs font-semibold">{list.length}</p>
+          <p className="text-xs opacity-70">sources</p>
+        </>
+      )}
+    </div>
+  );
+}
