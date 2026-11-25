@@ -92,7 +92,7 @@ function RouteComponent() {
                     <Fragment key={a.id}>
                       <Link
                         to="/artists/$artistId"
-                        params={{ artistId: a.id }}
+                        params={{ artistId: a.mbzid || a.id }}
                         className="hover:underline"
                       >
                         {a.name}

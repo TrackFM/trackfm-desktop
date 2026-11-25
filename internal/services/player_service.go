@@ -17,7 +17,6 @@ import (
 	"trackfm/internal/utils"
 
 	"github.com/go-chi/chi/v5"
-	"github.com/sj14/jellyfin-go/api"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -235,30 +234,23 @@ func (p *Player) GetAlbum(albumId string) playerLib.Album {
 	return playerLib.GroupAlbumByReleaseGroup(allAlbums)[0]
 }
 
-func (p *Player) GetArtist(sourceId, artistId string) playerLib.Artist {
-	switch p.getSourceProvider(sourceId) {
-	case playerLib.Files:
-		data, err := p.db.GetArtistById(p.ctx, artistId)
-		if err != nil {
-			return playerLib.Artist{}
-		}
+func (p *Player) GetArtist(artistId string) playerLib.Artist {
+	fsArtist, _ := p.db.GetArtistById(p.ctx, generated.GetArtistByIdParams{ID: artistId, Mbzid: &artistId})
+	jellyfinArtist := p.jellfyin.GetJellyfinServersArtist(artistId)
+	fmt.Println(len(fsArtist), len(jellyfinArtist))
 
-		return playerLib.ArtistFromRow(p.GetUrl(), data)
-	case playerLib.Jellyfin:
-		artist, err := p.jellfyin.GetJellyfinArtist(sourceId, artistId)
-		if err != nil {
-			return playerLib.Artist{}
-		}
+	allArtists := make([]playerLib.Artist, 0, len(fsArtist)+len(jellyfinArtist))
 
-		artistItem := api.BaseItemDto{}
-		if len(artist.Items) > 0 {
-			artistItem = artist.Items[0]
-		}
+	for _, fsA := range fsArtist {
+		allArtists = append(allArtists, playerLib.ArtistFromRow(p.GetUrl(), fsA))
+	}
+	allArtists = append(allArtists, jellyfinArtist...)
 
-		return playerLib.JellyfinDataToArtist(artist.BaseUrl, artist.UserId, artist.DeviceId, artist.Token, artistItem)
-	default:
+	if len(allArtists) == 0 {
 		return playerLib.Artist{}
 	}
+
+	return playerLib.GroupArtistsByMbzid(allArtists)[0]
 }
 
 func (p *Player) GetLyrics(sourceId, trackId string) playerLib.TrackLyrics {
@@ -398,7 +390,7 @@ func (p *Player) GetArtists() []playerLib.Artist {
 
 	for _, a := range jellyfinArtists {
 		for _, i := range a.Items {
-			artists = append(artists, playerLib.JellyfinDataToArtist(a.BaseUrl, a.UserId, a.DeviceId, a.Token, i))
+			artists = append(artists, playerLib.JellyfinDataToArtist(a.BaseUrl, a.Token, i))
 		}
 	}
 
@@ -410,6 +402,7 @@ func (p *Player) GetArtists() []playerLib.Artist {
 }
 
 func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLib.Album {
+	fmt.Println(artistMbzId)
 	if artistMbzId == "" {
 		return []playerLib.Album{}
 	}

@@ -221,8 +221,8 @@ WHERE
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
 
--- name: GetArtistById :one
-SELECT * FROM artists WHERE id = ?;
+-- name: GetArtistById :many
+SELECT * FROM artists WHERE id = ? OR mbzid = ?;
 
 -- name: GetTrackLyrics :one
 SELECT lyrics, synced_lyrics FROM tracks WHERE id = ?;

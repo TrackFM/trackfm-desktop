@@ -17,8 +17,8 @@ export function GetAlbums(shuffle: boolean): $CancellablePromise<player$0.Album[
     return $Call.ByID(529463057, shuffle);
 }
 
-export function GetArtist(sourceId: string, artistId: string): $CancellablePromise<player$0.Artist> {
-    return $Call.ByID(3120435738, sourceId, artistId);
+export function GetArtist(artistId: string): $CancellablePromise<player$0.Artist> {
+    return $Call.ByID(3120435738, artistId);
 }
 
 export function GetArtistAlbums(artistMbzId: string, excludedAlbumId: string): $CancellablePromise<player$0.Album[] | null> {

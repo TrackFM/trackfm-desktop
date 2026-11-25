@@ -20,8 +20,8 @@ export function AddJellyfinServer(name: string, url: string, username: string, p
     return $Call.ByID(4099396573, name, url, username, password);
 }
 
-export function GetJellyfinArtist(serverId: string, artistId: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(2653826542, serverId, artistId);
+export function GetJellyfinArtist(serverId: string, artistMbzid: string): $CancellablePromise<player$0.Artist | null> {
+    return $Call.ByID(2653826542, serverId, artistMbzid);
 }
 
 export function GetJellyfinLyrics(serverId: string, trackId: string): $CancellablePromise<api$0.LyricDto | null> {
@@ -70,6 +70,10 @@ export function GetJellyfinServersAlbum(albumId: string): $CancellablePromise<pl
 
 export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
     return $Call.ByID(3890971755);
+}
+
+export function GetJellyfinServersArtist(artistId: string): $CancellablePromise<player$0.Artist[] | null> {
+    return $Call.ByID(2825348108, artistId);
 }
 
 export function GetJellyfinServersArtists(): $CancellablePromise<player$0.JellyfinItems[] | null> {

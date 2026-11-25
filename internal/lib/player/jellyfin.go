@@ -156,7 +156,7 @@ func JellyfinDataToTrack(serverUrl, userId, deviceId, token string, data jellyfi
 	}
 }
 
-func JellyfinDataToArtist(serverUrl, userId, deviceId, token string, data jellyfin.BaseItemDto) Artist {
+func JellyfinDataToArtist(serverUrl, token string, data jellyfin.BaseItemDto) Artist {
 
 	uri := utils.ItemUri(serverUrl, data)
 

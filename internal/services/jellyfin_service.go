@@ -595,7 +595,7 @@ func (j *JellyfinProvider) GetJellyfinServerArtistsAlbums(serverId, artistMbzid,
 	}
 
 	for _, item := range res.Items {
-		id := utils.JellyfinProviderId(item, "MusciBrainzReleaseGroup")
+		id := utils.JellyfinProviderId(item, "MusicBrainzReleaseGroup")
 		if item.GetId() == excludeAlbumId {
 			continue
 		}
@@ -608,7 +608,7 @@ func (j *JellyfinProvider) GetJellyfinServerArtistsAlbums(serverId, artistMbzid,
 	return albums, nil
 }
 
-func (j *JellyfinProvider) GetJellyfinArtist(serverId, artistId string) (*player.JellyfinItems, error) {
+func (j *JellyfinProvider) GetJellyfinArtist(serverId, artistMbzid string) (*player.Artist, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -620,25 +620,37 @@ func (j *JellyfinProvider) GetJellyfinArtist(serverId, artistId string) (*player
 	}
 
 	artists := &player.JellyfinItems{
-		BaseUrl:  baseUrl,
-		UserId:   client.userId,
-		DeviceId: j.clientId,
-		Token:    client.token,
+		BaseUrl: baseUrl,
+		Token:   client.token,
 	}
 
 	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
 	defer cancel()
 
-	res, _, err := client.api.LibraryAPI.GetItem(ctx, artistId).
+	res, _, err := client.api.LibraryAPI.GetItems(ctx).
 		UserId(client.userId).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ARTIST}).
+		Recursive(true).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
 		Execute()
 
 	if err != nil {
-		return artists, err
+		return &player.Artist{}, err
 	}
 
-	artists.Items = []jellyfin.BaseItemDto{*res}
-	return artists, nil
+	artist := new(jellyfin.BaseItemDto)
+	fmt.Printf("jellyfin lookup: %q\n", artistMbzid)
+	for _, a := range res.Items {
+
+		if id := utils.JellyfinProviderId(a, "MusicBrainzArtist"); id != nil && *id == artistMbzid {
+			artist = &a
+			break
+		}
+	}
+
+	artistData := player.JellyfinDataToArtist(artists.BaseUrl, artists.Token, *artist)
+
+	return &artistData, nil
 }
 
 func (j *JellyfinProvider) GetJellyfinServersArtists() []player.JellyfinItems {
@@ -659,6 +671,33 @@ func (j *JellyfinProvider) GetJellyfinServersArtists() []player.JellyfinItems {
 
 			mu.Lock()
 			allArtist = append(allArtist, *artists)
+			mu.Unlock()
+		})
+	}
+
+	wg.Wait()
+
+	return allArtist
+}
+
+func (j *JellyfinProvider) GetJellyfinServersArtist(artistId string) []player.Artist {
+	var (
+		wg        sync.WaitGroup
+		mu        sync.Mutex
+		allArtist = make([]player.Artist, 0, len(j.clients))
+	)
+
+	for key := range j.clients {
+		id, _ := strings.CutPrefix(key, "jellyfin:")
+
+		wg.Go(func() {
+			artist, err := j.GetJellyfinArtist(id, artistId)
+			if err != nil {
+				return
+			}
+
+			mu.Lock()
+			allArtist = append(allArtist, *artist)
 			mu.Unlock()
 		})
 	}

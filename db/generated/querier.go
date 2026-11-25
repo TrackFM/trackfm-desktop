@@ -15,7 +15,7 @@ type Querier interface {
 	GetAlbums(ctx context.Context) ([]AlbumWithArtist, error)
 	// TODO: query where mbzid
 	GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error)
-	GetArtistById(ctx context.Context, id string) (Artist, error)
+	GetArtistById(ctx context.Context, arg GetArtistByIdParams) ([]Artist, error)
 	GetArtists(ctx context.Context) ([]Artist, error)
 	GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTracksRow, error)
 	GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)

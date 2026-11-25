@@ -19,13 +19,7 @@ import { cn } from "@/lib/utils";
 import { useLongPress } from "@/hooks/use-long-press";
 import { useSettings } from "@/stores/settings";
 
-function ArtistLinks({
-  artists,
-  sourceId,
-}: {
-  artists?: Array<Artist> | null;
-  sourceId?: string | null;
-}) {
+function ArtistLinks({ artists }: { artists?: Array<Artist> | null }) {
   return (
     <>
       {artists?.map((a, i) => (
@@ -33,8 +27,7 @@ function ArtistLinks({
           {i > 0 && ", "}
           <Link
             to="/artists/$artistId"
-            params={{ artistId: a.id }}
-            search={{ sourceId }}
+            params={{ artistId: a.mbzid || a.id }}
             className="hover:underline"
           >
             {a.name}

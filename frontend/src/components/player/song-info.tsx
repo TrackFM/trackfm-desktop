@@ -1,7 +1,7 @@
 import { ChevronUp, Info, Music2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useShallow } from "zustand/shallow";
-import { Fragment } from "react";
+import { Fragment, useEffect } from "react";
 import Image from "../ui/image";
 import { Button } from "../ui/button";
 import { TooltipText } from "../ui/tooltip";
@@ -10,7 +10,12 @@ import { cn } from "@/lib/utils";
 import { usePanels } from "@/stores/panels";
 
 export default function SongInfo() {
-  const togglePanel = usePanels((state) => state.togglePanel);
+  const { navPanel, togglePanel } = usePanels(
+    useShallow((state) => ({
+      navPanel: state.panels["nav"],
+      togglePanel: state.togglePanel,
+    })),
+  );
   const { song, toggleLargeCover, largeCover } = usePlayer(
     useShallow((state) => ({
       song: state.current,
@@ -18,6 +23,10 @@ export default function SongInfo() {
       largeCover: state.largeCover,
     })),
   );
+
+  useEffect(() => {
+    if (!navPanel?.open && largeCover) toggleLargeCover();
+  }, [navPanel, largeCover]);
 
   return (
     <div className="flex gap-2.5 items-center overflow-hidden">
@@ -42,8 +51,9 @@ export default function SongInfo() {
                 <Button
                   variant="secondary"
                   size="icon-xs"
-                  className="absolute top-1 right-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
+                  className="absolute top-1 right-1 group-hover/image:opacity-100  disabled:opacity-0 disabled:group-hover/image:opacity-50 transition-opacity duration-200 opacity-0"
                   onClick={toggleLargeCover}
+                  disabled={!navPanel?.open}
                 >
                   <ChevronUp />
                 </Button>
@@ -70,9 +80,9 @@ export default function SongInfo() {
           <Link
             className="block w-fit max-w-full hover:underline"
             to="/albums/$albumId"
+            // TODO: album mbzreleasegroup
             params={{ albumId: song.albumId }}
             search={{
-              sourceId: song.source.serverId,
               trackId: song.id,
             }}
           >
@@ -85,8 +95,7 @@ export default function SongInfo() {
                   {i > 0 && ", "}
                   <Link
                     to="/artists/$artistId"
-                    params={{ artistId: a.id }}
-                    search={{ sourceId: song.source.id }}
+                    params={{ artistId: a.mbzid || a.id }}
                     className="hover:underline"
                   >
                     {a.name}
@@ -99,9 +108,6 @@ export default function SongInfo() {
             className="block w-fit max-w-[calc(100%-2rem)] hover:underline"
             to="/albums/$albumId"
             params={{ albumId: song.albumId }}
-            search={{
-              sourceId: song.source.serverId,
-            }}
           >
             <p className="opacity-70 text-sm truncate">{song.albumTitle}</p>
           </Link>

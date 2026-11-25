@@ -18,14 +18,15 @@ export const Route = createFileRoute("/artists/$artistId")({
 
 function RouteComponent() {
   const { artistId } = Route.useParams();
-  const { sourceId } = Route.useSearch();
 
   const { data: artist } = useQuery({
-    queryFn: () => GetArtist(sourceId ?? "", artistId),
+    queryFn: () => GetArtist(artistId),
     queryKey: ["artist", artistId],
   });
 
   if (!artist) return null;
+
+  console.log(artistId);
 
   return (
     <div className="flex flex-col gap-8">
@@ -66,6 +67,8 @@ function RouteComponent() {
         </div>
       </div>
       <AlbumsGrid artistMbzid={artist.mbzid as string} />
+
+      <pre>{JSON.stringify(artist, null, 2)}</pre>
     </div>
   );
 }

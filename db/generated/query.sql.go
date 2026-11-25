@@ -273,26 +273,47 @@ func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArti
 	return items, nil
 }
 
-const getArtistById = `-- name: GetArtistById :one
-SELECT id, srcid, mbzid, name, primary_url, saved_primary, logo_url, saved_logo, fanart_url, saved_fanart FROM artists WHERE id = ?
+const getArtistById = `-- name: GetArtistById :many
+SELECT id, srcid, mbzid, name, primary_url, saved_primary, logo_url, saved_logo, fanart_url, saved_fanart FROM artists WHERE id = ? OR mbzid = ?
 `
 
-func (q *Queries) GetArtistById(ctx context.Context, id string) (Artist, error) {
-	row := q.db.QueryRowContext(ctx, getArtistById, id)
-	var i Artist
-	err := row.Scan(
-		&i.ID,
-		&i.Srcid,
-		&i.Mbzid,
-		&i.Name,
-		&i.PrimaryUrl,
-		&i.SavedPrimary,
-		&i.LogoUrl,
-		&i.SavedLogo,
-		&i.FanartUrl,
-		&i.SavedFanart,
-	)
-	return i, err
+type GetArtistByIdParams struct {
+	ID    string  `json:"id"`
+	Mbzid *string `json:"mbzid"`
+}
+
+func (q *Queries) GetArtistById(ctx context.Context, arg GetArtistByIdParams) ([]Artist, error) {
+	rows, err := q.db.QueryContext(ctx, getArtistById, arg.ID, arg.Mbzid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Artist
+	for rows.Next() {
+		var i Artist
+		if err := rows.Scan(
+			&i.ID,
+			&i.Srcid,
+			&i.Mbzid,
+			&i.Name,
+			&i.PrimaryUrl,
+			&i.SavedPrimary,
+			&i.LogoUrl,
+			&i.SavedLogo,
+			&i.FanartUrl,
+			&i.SavedFanart,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getArtists = `-- name: GetArtists :many

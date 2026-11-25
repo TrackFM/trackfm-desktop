@@ -7,7 +7,7 @@ func GroupAlbumByReleaseGroup(data []Album) []Album {
 	// add prefered source first
 
 	for _, album := range data {
-		if album.MbzReleaseGroupId == nil {
+		if album.MbzReleaseGroupId == nil || *album.MbzReleaseGroupId == "" {
 			grouped = append(grouped, album)
 			continue
 		}
@@ -30,7 +30,7 @@ func GroupArtistsByMbzid(data []Artist) []Artist {
 	indexByID := make(map[string]int)
 
 	for _, artist := range data {
-		if artist.MbzId == nil {
+		if artist.MbzId == nil || *artist.MbzId == "" {
 			grouped = append(grouped, artist)
 			continue
 		}

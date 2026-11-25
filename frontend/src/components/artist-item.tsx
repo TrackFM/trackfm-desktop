@@ -11,8 +11,7 @@ export function ArtistItem({ artist }: ArtistItemProps) {
   return (
     <Link
       to="/artists/$artistId"
-      params={{ artistId: artist.id }}
-      search={{ sourceId: artist.source.serverId }}
+      params={{ artistId: artist.mbzid || artist.id }}
     >
       <div className="flex flex-col gap-2">
         <Image
@@ -23,6 +22,7 @@ export function ArtistItem({ artist }: ArtistItemProps) {
           <UserRound className="size-1/4 opacity-70" strokeWidth={1.25} />
         </Image>
         <p className="h-6 truncate text-center leading-6">{artist.name}</p>
+        {artist.mbzid}
       </div>
     </Link>
   );

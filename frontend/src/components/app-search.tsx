@@ -255,9 +255,6 @@ function CommandSearchMusic({
                 navigate({
                   to: "/albums/$albumId",
                   params: { albumId: item.id },
-                  search: {
-                    sourceId: item.source.serverId,
-                  },
                 });
                 onSelect();
               }}

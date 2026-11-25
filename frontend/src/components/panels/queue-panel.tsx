@@ -131,7 +131,6 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
             to="/albums/$albumId"
             className="hover:underline"
             search={{
-              sourceId: track.source.id,
               trackId: track.id,
             }}
             params={{ albumId: track.albumId }}
@@ -141,9 +140,9 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
           <Link
             to="/artists/$artistId"
             className="hover:underline"
-            params={{ artistId: track.artists?.[0]?.id ?? "" }}
-            search={{
-              sourceId: track.source.id,
+            params={{
+              artistId:
+                track.artists?.[0]?.mbzid || track.artists?.[0]?.id || "",
             }}
           >
             <p className="truncate text-xs opacity-70">
