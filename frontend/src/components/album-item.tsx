@@ -234,10 +234,7 @@ export const AlbumItem = memo(function AlbumLink({
           )}
           {!hideFields.has("artists") && (
             <p className="text-sm truncate opacity-70">
-              <ArtistLinks
-                artists={album.artists}
-                sourceId={album.source?.[0]?.serverId}
-              />
+              <ArtistLinks artists={album.artists} />
             </p>
           )}
           {!hideFields.has("releaseDate") && album.releaseDate && (
@@ -304,17 +301,13 @@ export const TrackItem = memo(function TrackLink({
 
   const sourceId =
     track.source.type !== Provider.Files ? track.source.serverId : undefined;
-  const albumSearch = {
-    ...(sourceId !== undefined && { sourceId }),
-    trackId: track.id,
-  };
 
   return (
     <div className={cn("text-2xl block", className)}>
       <Link
         to="/albums/$albumId"
         params={{ albumId: track.albumId }}
-        search={albumSearch}
+        search={{ trackId: track.id }}
         className="relative block aspect-square w-full group/track-item"
       >
         <Image
@@ -420,7 +413,7 @@ export const TrackItem = memo(function TrackLink({
               <Link
                 to="/albums/$albumId"
                 params={{ albumId: track.albumId }}
-                search={albumSearch}
+                search={{ trackId: track.id }}
                 className="hover:underline"
               >
                 {track.title}
@@ -429,7 +422,7 @@ export const TrackItem = memo(function TrackLink({
           )}
           {!hideFields.has("artists") && (
             <p className="text-sm truncate opacity-70">
-              <ArtistLinks artists={track.artists} sourceId={sourceId} />
+              <ArtistLinks artists={track.artists} />
             </p>
           )}
         </div>

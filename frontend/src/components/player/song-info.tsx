@@ -52,8 +52,10 @@ export default function SongInfo() {
                   variant="secondary"
                   size="icon-xs"
                   className="absolute top-1 right-1 group-hover/image:opacity-100  disabled:opacity-0 disabled:group-hover/image:opacity-50 transition-opacity duration-200 opacity-0"
-                  onClick={toggleLargeCover}
-                  disabled={!navPanel?.open}
+                  onClick={() => {
+                    if (!navPanel?.open && !largeCover) togglePanel("nav");
+                    toggleLargeCover();
+                  }}
                 >
                   <ChevronUp />
                 </Button>

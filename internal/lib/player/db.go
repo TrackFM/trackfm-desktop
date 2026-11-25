@@ -202,42 +202,48 @@ func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) Search
 	}
 }
 
-func TrackFromRow(playerBaseUrl string, row generated.GetMostPlayedTracksRow) Track {
-	thumbnail := new(string)
-	if row.SavedThumbnail != nil && *row.SavedThumbnail != "" {
-		url := utils.PlayerImage(playerBaseUrl, *row.SavedThumbnail)
-		thumbnail = &url
+func TrackFromRow(playerBaseUrl string, rows []generated.TrackWithDetail) []Track {
+	allTracks := make([]Track, 0, len(rows))
+
+	for _, r := range rows {
+		thumbnail := new(string)
+		if r.AlbumSavedThumbnail != nil && *r.AlbumSavedThumbnail != "" {
+			url := utils.PlayerImage(playerBaseUrl, *r.AlbumSavedThumbnail)
+			thumbnail = &url
+		}
+
+		allTracks = append(allTracks, Track{
+			Source: Source{
+				Id:   r.Srcid,
+				Type: Files,
+				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.ID),
+				Uri:  &r.Path,
+			},
+			Id:                   r.ID,
+			MbzId:                r.Mbzid,
+			Title:                r.Title,
+			AlbumId:              r.AlbumID,
+			AlbumTitle:           r.AlbumTitle,
+			AlbumMbzReleaseGroup: *r.AlbumMbzReleaseGroup,
+			Duration:             r.DurationMs,
+			Artists:              parseArtistsJSON(playerBaseUrl, r.Artists),
+			DiscNo:               r.DiscNo,
+			TrackNo:              r.TrackNo,
+
+			PlayCount:  r.PlayCount,
+			Image:      r.AlbumThumbnailUrl,
+			SavedImage: thumbnail,
+
+			Specs: &TrackSpec{
+				BitRate:    r.Bitrate,
+				SampleRate: r.SampleRate,
+				Channels:   r.Channels,
+				Format:     r.Format,
+			},
+		})
 	}
 
-	return Track{
-		Source: Source{
-			Id:   row.Srcid,
-			Type: Files,
-			Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, row.ID),
-			Uri:  &row.Path,
-		},
-
-		Id:         row.ID,
-		MbzId:      row.Mbzid,
-		Title:      row.Title,
-		AlbumId:    row.AlbumID,
-		AlbumTitle: row.AlbumTitle,
-		Duration:   row.DurationMs,
-		Artists:    parseArtistsJSON(playerBaseUrl, row.Artists),
-		DiscNo:     row.DiscNo,
-		TrackNo:    row.TrackNo,
-
-		PlayCount:  row.PlayCount,
-		Image:      row.ThumbnailUrl,
-		SavedImage: thumbnail,
-
-		Specs: &TrackSpec{
-			BitRate:    row.Bitrate,
-			SampleRate: row.SampleRate,
-			Channels:   row.Channels,
-			Format:     row.Format,
-		},
-	}
+	return allTracks
 }
 
 func ArtistFromRow(playerBaseUrl string, row generated.Artist) Artist {

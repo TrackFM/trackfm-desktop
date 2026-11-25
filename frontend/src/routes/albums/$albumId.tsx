@@ -14,7 +14,11 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import { GetAlbum, GetArtistAlbums } from "@services/internal/services/player";
+import {
+  GetAlbum,
+  GetAlbumTracks,
+  GetArtistAlbums,
+} from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
 import { Fragment, useEffect, useState } from "react";
 import type { ReactElement } from "react";
@@ -58,6 +62,8 @@ function RouteComponent() {
     queryFn: () => GetAlbum(albumId),
     queryKey: [albumId, "tracks"],
   });
+
+  const [source, setSource] = useState("");
 
   if (!album) return null;
 
@@ -118,7 +124,7 @@ function RouteComponent() {
                 <div className="inline-flex items-center gap-2">
                   <Image
                     className="size-6 rounded-full"
-                    src={a.savedPrimary || a.primaryUrl}
+                    src={a.savedPrimary || (a.primaryUrl as string)}
                     alt=""
                   >
                     <UserRound className="size-3 opacity-70" />
@@ -133,10 +139,10 @@ function RouteComponent() {
 
       <SourceSelector
         sources={album.source as Array<Source>}
-        onChange={() => {}}
+        onChange={(v) => setSource(v.id)}
       />
 
-      {album.tracks && <TracksTable tracks={album.tracks} />}
+      {album.tracks && <TracksTable albumId={albumId} sourceId={source} />}
 
       <AlbumInfo
         album={album}
@@ -269,10 +275,11 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
 }
 
 interface TracksTableProps {
-  tracks: NonNullable<Album["tracks"]>;
+  sourceId: string;
+  albumId: string;
 }
 
-function TracksTable({ tracks }: TracksTableProps) {
+function TracksTable({ sourceId, albumId }: TracksTableProps) {
   const { trackId } = Route.useSearch();
   const [highlight, setHighlight] = useState<boolean>(Boolean(trackId));
 
@@ -283,6 +290,13 @@ function TracksTable({ tracks }: TracksTableProps) {
       state: state.state,
     })),
   );
+
+  const { data, isFetching } = useQuery({
+    queryFn: () => GetAlbumTracks(sourceId, albumId),
+    queryKey: ["tracks", sourceId, albumId],
+  });
+
+  console.log(data, "fetching", isFetching);
 
   useEffect(() => {
     if (!trackId) {
@@ -299,7 +313,7 @@ function TracksTable({ tracks }: TracksTableProps) {
   return (
     <table className="w-full border-separate border-spacing-y-2">
       <tbody>
-        {tracks.map((t) => (
+        {data?.map((t) => (
           <SongContextMenu
             track={t}
             trigger={
@@ -426,8 +440,6 @@ function MoreFromArtistCarousel({
   artist,
   excludedAlbumId = "",
 }: MoreFromArtistCarouselProps) {
-  console.log(artist);
-
   const { data: albums } = useQuery({
     queryKey: ["artist-albums", artist.id, excludedAlbumId],
     queryFn: () => GetArtistAlbums(artist.mbzid as string, excludedAlbumId),

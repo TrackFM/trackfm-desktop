@@ -450,7 +450,6 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 		SortBy([]jellyfin.ItemSortBy{jellyfin.ITEMSORTBY_PLAY_COUNT}).
 		SortOrder([]jellyfin.SortOrder{jellyfin.SORTORDER_DESCENDING}).
 		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
-		Limit(50).
 		Execute()
 
 	if err != nil {
@@ -608,6 +607,74 @@ func (j *JellyfinProvider) GetJellyfinServerArtistsAlbums(serverId, artistMbzid,
 	return albums, nil
 }
 
+func (j *JellyfinProvider) GetJellyfinAlbumTracks(serverId, albumId string) ([]player.Track, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := client.api.GetConfig().ServerURL(0, map[string]string{})
+	if err != nil {
+		return nil, err
+	}
+
+	tracksData := &player.JellyfinItems{
+		BaseUrl: baseUrl,
+		Token:   client.token,
+	}
+
+	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	defer cancel()
+
+	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
+		Recursive(true).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
+		Execute()
+	if err != nil {
+		return nil, err
+	}
+
+	var album *jellyfin.BaseItemDto
+	for _, a := range res.Items {
+		id := utils.JellyfinProviderId(a, "MusicBrainzReleaseGroup")
+
+		if (id != nil && *id == albumId) || a.GetId() == albumId {
+			album = &a
+			break
+		}
+	}
+	if album == nil {
+		return nil, fmt.Errorf("album not found")
+	}
+
+	res, _, err = client.api.LibraryAPI.GetItems(ctx).
+		UserId(client.userId).
+		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_AUDIO}).
+		ParentId(album.GetId()).
+		SortBy([]jellyfin.ItemSortBy{
+			jellyfin.ITEMSORTBY_PARENT_INDEX_NUMBER,
+			jellyfin.ITEMSORTBY_INDEX_NUMBER,
+		}).
+		Recursive(true).
+		Fields([]jellyfin.ItemFields{jellyfin.ITEMFIELDS_PROVIDER_IDS, jellyfin.ITEMFIELDS_MEDIA_STREAMS, jellyfin.ITEMFIELDS_MEDIA_SOURCES}).
+		Execute()
+	if err != nil {
+		return nil, err
+	}
+
+	tracksData.Items = res.Items
+
+	tracks := make([]player.Track, 0, len(tracksData.Items))
+	for _, t := range tracksData.Items {
+		t.ProviderIds["MusicBrainzReleaseGroup"] = utils.JellyfinProviderId(*album, "MusicBrainzReleaseGroup")
+		tracks = append(tracks, player.JellyfinDataToTrack(tracksData.BaseUrl, tracksData.Token, t))
+	}
+
+	return tracks, nil
+}
+
 func (j *JellyfinProvider) GetJellyfinArtist(serverId, artistMbzid string) (*player.Artist, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
@@ -639,7 +706,6 @@ func (j *JellyfinProvider) GetJellyfinArtist(serverId, artistMbzid string) (*pla
 	}
 
 	artist := new(jellyfin.BaseItemDto)
-	fmt.Printf("jellyfin lookup: %q\n", artistMbzid)
 	for _, a := range res.Items {
 
 		if id := utils.JellyfinProviderId(a, "MusicBrainzArtist"); id != nil && *id == artistMbzid {

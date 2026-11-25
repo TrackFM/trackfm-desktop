@@ -26,14 +26,14 @@ type Source struct {
 type Artist struct {
 	Id           string   `json:"id"`
 	Source       []Source `json:"source"`
-	MbzId        *string  `json:"mbzid"`
+	MbzId        *string  `json:"mbzid,omitempty"`
 	Name         string   `json:"name"`
-	PrimaryUrl   string   `json:"primaryUrl"`
-	SavedPrimary *string  `json:"savedPrimary"`
-	LogoUrl      *string  `json:"logoUrl"`
-	SavedLogo    *string  `json:"savedLogo"`
-	FanartUrl    *string  `json:"fanartUrl"`
-	SavedFanart  *string  `json:"savedFanart"`
+	PrimaryUrl   string   `json:"primaryUrl,omitempty"`
+	SavedPrimary *string  `json:"savedPrimary,omitempty"`
+	LogoUrl      *string  `json:"logoUrl,omitempty"`
+	SavedLogo    *string  `json:"savedLogo,omitempty"`
+	FanartUrl    *string  `json:"fanartUrl,omitempty"`
+	SavedFanart  *string  `json:"savedFanart,omitempty"`
 }
 
 type TrackSpec struct {
@@ -49,20 +49,21 @@ type TrackLyrics struct {
 }
 
 type Track struct {
-	Source     Source     `json:"source"`
-	Id         string     `json:"id"`
-	MbzId      *string    `json:"mbzid,omitempty"`
-	Title      string     `json:"title"`
-	AlbumId    string     `json:"albumId"`
-	AlbumTitle string     `json:"albumTitle"`
-	Duration   int64      `json:"duration"`
-	DiscNo     int64      `json:"disc"`
-	TrackNo    int64      `json:"pos"`
-	Artists    []Artist   `json:"artists"`
-	Image      string     `json:"image"`
-	PlayCount  int64      `json:"playCount"`
-	SavedImage *string    `json:"savedImage,omitempty"`
-	Specs      *TrackSpec `json:"specs,omitempty"`
+	Source               Source     `json:"source"`
+	Id                   string     `json:"id"`
+	MbzId                *string    `json:"mbzid,omitempty"`
+	Title                string     `json:"title"`
+	AlbumId              string     `json:"albumId"`
+	AlbumTitle           string     `json:"albumTitle"`
+	AlbumMbzReleaseGroup string     `json:"mbzReleaseGroup,omitempty"`
+	Duration             int64      `json:"duration"`
+	DiscNo               int64      `json:"disc"`
+	TrackNo              int64      `json:"pos"`
+	Artists              []Artist   `json:"artists"`
+	Image                string     `json:"image"`
+	PlayCount            int64      `json:"playCount"`
+	SavedImage           *string    `json:"savedImage,omitempty"`
+	Specs                *TrackSpec `json:"specs,omitempty"`
 }
 
 type Album struct {
@@ -115,13 +116,14 @@ type JellyfinItems struct {
 }
 
 type trackDB struct {
-	Id               string   `json:"id"`
-	SrcId            string   `json:"srcid"`
-	MbzId            *string  `json:"mbzid"`
-	Title            string   `json:"title"`
-	Path             string   `json:"path"`
-	AlbumId          string   `json:"album_id"`
-	AlbumTitle       string   `json:"album_title"`
+	Id         string  `json:"id"`
+	SrcId      string  `json:"srcid"`
+	MbzId      *string `json:"mbzid,omitempty"`
+	Title      string  `json:"title"`
+	Path       string  `json:"path"`
+	AlbumId    string  `json:"album_id"`
+	AlbumTitle string  `json:"album_title"`
+	// TODO: add album mbzid
 	ThumbnailUrl     string   `json:"thumbnail_url"`
 	SavedThumbnail   *string  `json:"saved_thumbnail"`
 	DiscNo           int64    `json:"disc_no"`

@@ -8,6 +8,8 @@ import Image from "@/components/ui/image";
 import { Button } from "@/components/ui/button";
 import { AlbumItem } from "@/components/album-item";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
+import SourceIcon from "@/components/icons/source-icon";
+import { useSettings } from "@/stores/settings";
 
 export const Route = createFileRoute("/artists/$artistId")({
   validateSearch: z.object({
@@ -24,9 +26,9 @@ function RouteComponent() {
     queryKey: ["artist", artistId],
   });
 
-  if (!artist) return null;
+  const musicSources = useSettings((state) => state.settings.sources);
 
-  console.log(artistId);
+  if (!artist) return null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -66,6 +68,16 @@ function RouteComponent() {
           </div>
         </div>
       </div>
+
+      <div className="flex gap-2 items-center">
+        {artist.source?.map((s) => (
+          <div className="rounded-lg h-7 bg-secondary flex items-center gap-1.5 px-2.5 text-sm">
+            <SourceIcon type={s.type} className="size-4" />
+            {musicSources?.find((ms) => ms.id === s.id)?.name}
+          </div>
+        ))}
+      </div>
+
       <AlbumsGrid artistMbzid={artist.mbzid as string} />
 
       <pre>{JSON.stringify(artist, null, 2)}</pre>

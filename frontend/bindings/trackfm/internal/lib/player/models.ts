@@ -26,14 +26,14 @@ export interface Album {
 export interface Artist {
     "id": string;
     "source": Source[] | null;
-    "mbzid": string | null;
+    "mbzid"?: string | null;
     "name": string;
-    "primaryUrl": string;
-    "savedPrimary": string | null;
-    "logoUrl": string | null;
-    "savedLogo": string | null;
-    "fanartUrl": string | null;
-    "savedFanart": string | null;
+    "primaryUrl"?: string;
+    "savedPrimary"?: string | null;
+    "logoUrl"?: string | null;
+    "savedLogo"?: string | null;
+    "fanartUrl"?: string | null;
+    "savedFanart"?: string | null;
 }
 
 export interface JellyfinItems {
@@ -99,6 +99,7 @@ export interface Track {
     "title": string;
     "albumId": string;
     "albumTitle": string;
+    "mbzReleaseGroup"?: string;
     "duration": number;
     "disc": number;
     "pos": number;

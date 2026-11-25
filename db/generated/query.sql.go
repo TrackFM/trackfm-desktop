@@ -170,6 +170,67 @@ func (q *Queries) GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]G
 	return items, nil
 }
 
+const getAlbumTracks = `-- name: GetAlbumTracks :many
+SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, play_count, last_played_at, album_title, album_mbzid, album_mbz_release_group, album_thumbnail_url, album_saved_thumbnail, artists
+FROM track_with_details
+WHERE
+    album_id = ?
+    OR album_mbz_release_group = ?
+ORDER BY disc_no, track_no
+`
+
+type GetAlbumTracksParams struct {
+	AlbumID              string  `json:"album_id"`
+	AlbumMbzReleaseGroup *string `json:"album_mbz_release_group"`
+}
+
+func (q *Queries) GetAlbumTracks(ctx context.Context, arg GetAlbumTracksParams) ([]TrackWithDetail, error) {
+	rows, err := q.db.QueryContext(ctx, getAlbumTracks, arg.AlbumID, arg.AlbumMbzReleaseGroup)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TrackWithDetail
+	for rows.Next() {
+		var i TrackWithDetail
+		if err := rows.Scan(
+			&i.ID,
+			&i.Srcid,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.AlbumID,
+			&i.DiscNo,
+			&i.TrackNo,
+			&i.DurationMs,
+			&i.Bitrate,
+			&i.SampleRate,
+			&i.Channels,
+			&i.Format,
+			&i.Lyrics,
+			&i.SyncedLyrics,
+			&i.PlayCount,
+			&i.LastPlayedAt,
+			&i.AlbumTitle,
+			&i.AlbumMbzid,
+			&i.AlbumMbzReleaseGroup,
+			&i.AlbumThumbnailUrl,
+			&i.AlbumSavedThumbnail,
+			&i.Artists,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAlbums = `-- name: GetAlbums :many
 SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists FROM album_with_artists ORDER BY released_date DESC
 `
@@ -355,68 +416,22 @@ func (q *Queries) GetArtists(ctx context.Context) ([]Artist, error) {
 }
 
 const getMostPlayedTracks = `-- name: GetMostPlayedTracks :many
-SELECT
-    t.id, t.srcid, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.lyrics, t.synced_lyrics, t.play_count, t.last_played_at,
-    al.title AS album_title,
-    al.saved_thumbnail AS saved_thumbnail,
-    al.thumbnail_url AS thumbnail_url,
-    CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object(
-                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
-                        )
-                    )
-                FROM track_artists ta
-                    JOIN artists ar ON ar.id = ta.artist_id
-                WHERE
-                    ta.track_id = t.id
-            ),
-            '[]'
-        ) AS TEXT
-    ) AS artists
-FROM tracks t
-    JOIN albums al ON al.id = t.album_id
+SELECT t.id, t.srcid, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.lyrics, t.synced_lyrics, t.play_count, t.last_played_at, t.album_title, t.album_mbzid, t.album_mbz_release_group, t.album_thumbnail_url, t.album_saved_thumbnail, t.artists
+FROM track_with_details AS t
 WHERE
     t.play_count > 0
 ORDER BY t.play_count DESC, t.last_played_at DESC
-LIMIT 50
 `
 
-type GetMostPlayedTracksRow struct {
-	ID             string     `json:"id"`
-	Srcid          string     `json:"srcid"`
-	Mbzid          *string    `json:"mbzid"`
-	Path           string     `json:"path"`
-	Title          string     `json:"title"`
-	AlbumID        string     `json:"album_id"`
-	DiscNo         int64      `json:"disc_no"`
-	TrackNo        int64      `json:"track_no"`
-	DurationMs     int64      `json:"duration_ms"`
-	Bitrate        int64      `json:"bitrate"`
-	SampleRate     int64      `json:"sample_rate"`
-	Channels       int64      `json:"channels"`
-	Format         string     `json:"format"`
-	Lyrics         *string    `json:"lyrics"`
-	SyncedLyrics   *string    `json:"synced_lyrics"`
-	PlayCount      int64      `json:"play_count"`
-	LastPlayedAt   *time.Time `json:"last_played_at"`
-	AlbumTitle     string     `json:"album_title"`
-	SavedThumbnail *string    `json:"saved_thumbnail"`
-	ThumbnailUrl   string     `json:"thumbnail_url"`
-	Artists        string     `json:"artists"`
-}
-
-func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTracksRow, error) {
+func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]TrackWithDetail, error) {
 	rows, err := q.db.QueryContext(ctx, getMostPlayedTracks)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetMostPlayedTracksRow
+	var items []TrackWithDetail
 	for rows.Next() {
-		var i GetMostPlayedTracksRow
+		var i TrackWithDetail
 		if err := rows.Scan(
 			&i.ID,
 			&i.Srcid,
@@ -436,8 +451,10 @@ func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTrack
 			&i.PlayCount,
 			&i.LastPlayedAt,
 			&i.AlbumTitle,
-			&i.SavedThumbnail,
-			&i.ThumbnailUrl,
+			&i.AlbumMbzid,
+			&i.AlbumMbzReleaseGroup,
+			&i.AlbumThumbnailUrl,
+			&i.AlbumSavedThumbnail,
 			&i.Artists,
 		); err != nil {
 			return nil, err

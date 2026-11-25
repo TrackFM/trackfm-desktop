@@ -1,4 +1,5 @@
 import { useShallow } from "zustand/shallow";
+import { useEffect } from "react";
 import SourceIcon from "./icons/source-icon";
 import {
   Select,
@@ -9,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import type { MusicSource } from "@services/internal/services";
 import type { Source } from "@services/internal/lib/player";
 import { useSettings } from "@/stores/settings";
 
@@ -36,12 +38,19 @@ export default function SourceSelector({
     value: s.id,
   }));
 
+  const defaultSource = sources.find((s) => s.id === prefered)
+    ? prefered
+    : items[0]?.value;
+
+  useEffect(
+    () => onChange(sources?.find((ms) => ms.id === defaultSource) as Source),
+    [],
+  );
+
   return (
     <Select
       items={items}
-      defaultValue={
-        sources.find((s) => s.id === prefered) ? prefered : items[0]?.value
-      }
+      defaultValue={defaultSource}
       onValueChange={(id) => {
         const source = sources.find((s) => s.id === id);
         if (source) onChange(source);

@@ -90,3 +90,29 @@ type TrackArtist struct {
 	TrackID  *string `json:"track_id"`
 	ArtistID *string `json:"artist_id"`
 }
+
+type TrackWithDetail struct {
+	ID                   string     `json:"id"`
+	Srcid                string     `json:"srcid"`
+	Mbzid                *string    `json:"mbzid"`
+	Path                 string     `json:"path"`
+	Title                string     `json:"title"`
+	AlbumID              string     `json:"album_id"`
+	DiscNo               int64      `json:"disc_no"`
+	TrackNo              int64      `json:"track_no"`
+	DurationMs           int64      `json:"duration_ms"`
+	Bitrate              int64      `json:"bitrate"`
+	SampleRate           int64      `json:"sample_rate"`
+	Channels             int64      `json:"channels"`
+	Format               string     `json:"format"`
+	Lyrics               *string    `json:"lyrics"`
+	SyncedLyrics         *string    `json:"synced_lyrics"`
+	PlayCount            int64      `json:"play_count"`
+	LastPlayedAt         *time.Time `json:"last_played_at"`
+	AlbumTitle           string     `json:"album_title"`
+	AlbumMbzid           *string    `json:"album_mbzid"`
+	AlbumMbzReleaseGroup *string    `json:"album_mbz_release_group"`
+	AlbumThumbnailUrl    string     `json:"album_thumbnail_url"`
+	AlbumSavedThumbnail  *string    `json:"album_saved_thumbnail"`
+	Artists              string     `json:"artists"`
+}

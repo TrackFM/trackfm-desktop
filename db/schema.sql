@@ -164,3 +164,31 @@ SELECT a.*, CAST(
         ) AS TEXT
     ) AS artists
 FROM albums a;
+
+CREATE VIEW IF NOT EXISTS track_with_details AS
+SELECT
+    t.*,
+    al.title AS album_title,
+    al.mbzid AS album_mbzid,
+    al.mbz_release_group_id AS album_mbz_release_group,
+    al.thumbnail_url AS album_thumbnail_url,
+    al.saved_thumbnail AS album_saved_thumbnail,
+    CAST(
+        COALESCE(
+            (
+                SELECT json_group_array(
+                        json_object(
+                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name
+                        )
+                    )
+                FROM track_artists ta
+                    JOIN artists ar ON ar.id = ta.artist_id
+                WHERE
+                    ta.track_id = t.id
+            ),
+            '[]'
+        ) AS TEXT
+    ) AS artists
+FROM tracks t
+    JOIN albums al ON al.id = t.album_id
+    OR al.mbz_release_group_id = t.album_id;

@@ -221,6 +221,14 @@ WHERE
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
 
+-- name: GetAlbumTracks :many
+SELECT *
+FROM track_with_details
+WHERE
+    album_id = ?
+    OR album_mbz_release_group = ?
+ORDER BY disc_no, track_no;
+
 -- name: GetArtistById :many
 SELECT * FROM artists WHERE id = ? OR mbzid = ?;
 
@@ -254,33 +262,11 @@ WHERE
     id = ?;
 
 -- name: GetMostPlayedTracks :many
-SELECT
-    t.*,
-    al.title AS album_title,
-    al.saved_thumbnail AS saved_thumbnail,
-    al.thumbnail_url AS thumbnail_url,
-    CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object(
-                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
-                        )
-                    )
-                FROM track_artists ta
-                    JOIN artists ar ON ar.id = ta.artist_id
-                WHERE
-                    ta.track_id = t.id
-            ),
-            '[]'
-        ) AS TEXT
-    ) AS artists
-FROM tracks t
-    JOIN albums al ON al.id = t.album_id
+SELECT t.*
+FROM track_with_details AS t
 WHERE
     t.play_count > 0
-ORDER BY t.play_count DESC, t.last_played_at DESC
-LIMIT 50;
+ORDER BY t.play_count DESC, t.last_played_at DESC;
 
 -- name: GetRecentlyAdded :many
 SELECT * FROM album_with_artists ORDER BY added_at DESC;

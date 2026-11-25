@@ -13,6 +13,10 @@ export function GetAlbum(albumId: string): $CancellablePromise<player$0.Album> {
     return $Call.ByID(680270648, albumId);
 }
 
+export function GetAlbumTracks(sourceId: string, albumId: string): $CancellablePromise<player$0.Track[] | null> {
+    return $Call.ByID(402327012, sourceId, albumId);
+}
+
 export function GetAlbums(shuffle: boolean): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(529463057, shuffle);
 }

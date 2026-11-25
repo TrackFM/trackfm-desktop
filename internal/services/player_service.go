@@ -253,6 +253,27 @@ func (p *Player) GetArtist(artistId string) playerLib.Artist {
 	return playerLib.GroupArtistsByMbzid(allArtists)[0]
 }
 
+func (p *Player) GetAlbumTracks(sourceId, albumId string) ([]playerLib.Track, error) {
+	switch p.getSourceProvider(sourceId) {
+	case playerLib.Files:
+		tracks, err := p.db.GetAlbumTracks(p.ctx, generated.GetAlbumTracksParams{AlbumID: albumId, AlbumMbzReleaseGroup: &albumId})
+		if err != nil {
+			return nil, err
+		}
+
+		return playerLib.TrackFromRow(p.GetUrl(), tracks), nil
+	case playerLib.Jellyfin:
+		tracks, err := p.jellfyin.GetJellyfinAlbumTracks(sourceId, albumId)
+		if err != nil {
+			return nil, err
+		}
+
+		return tracks, nil
+	default:
+		return nil, nil
+	}
+}
+
 func (p *Player) GetLyrics(sourceId, trackId string) playerLib.TrackLyrics {
 	switch p.getSourceProvider(sourceId) {
 	case playerLib.Files:
@@ -360,13 +381,11 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 
 	tracks := make([]playerLib.Track, 0, len(fsTracks)+len(jellyfinTracks))
 
-	for _, a := range fsTracks {
-		tracks = append(tracks, playerLib.TrackFromRow(p.GetUrl(), a))
-	}
+	tracks = append(tracks, playerLib.TrackFromRow(p.GetUrl(), fsTracks)...)
 
 	for _, a := range jellyfinTracks {
 		for _, i := range a.Items {
-			tracks = append(tracks, playerLib.JellyfinDataToTrack(a.BaseUrl, a.UserId, a.DeviceId, a.Token, i))
+			tracks = append(tracks, playerLib.JellyfinDataToTrack(a.BaseUrl, a.Token, i))
 		}
 	}
 

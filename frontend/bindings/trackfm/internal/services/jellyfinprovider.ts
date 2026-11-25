@@ -20,6 +20,10 @@ export function AddJellyfinServer(name: string, url: string, username: string, p
     return $Call.ByID(4099396573, name, url, username, password);
 }
 
+export function GetJellyfinAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.Track[] | null> {
+    return $Call.ByID(892122336, serverId, albumId);
+}
+
 export function GetJellyfinArtist(serverId: string, artistMbzid: string): $CancellablePromise<player$0.Artist | null> {
     return $Call.ByID(2653826542, serverId, artistMbzid);
 }

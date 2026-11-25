@@ -12,12 +12,13 @@ type Querier interface {
 	AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error
 	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
 	GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]GetAlbumByIdRow, error)
+	GetAlbumTracks(ctx context.Context, arg GetAlbumTracksParams) ([]TrackWithDetail, error)
 	GetAlbums(ctx context.Context) ([]AlbumWithArtist, error)
 	// TODO: query where mbzid
 	GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error)
 	GetArtistById(ctx context.Context, arg GetArtistByIdParams) ([]Artist, error)
 	GetArtists(ctx context.Context) ([]Artist, error)
-	GetMostPlayedTracks(ctx context.Context) ([]GetMostPlayedTracksRow, error)
+	GetMostPlayedTracks(ctx context.Context) ([]TrackWithDetail, error)
 	GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 	GetRecentlyAdded(ctx context.Context) ([]AlbumWithArtist, error)
 	GetSourceAlbumsCount(ctx context.Context, srcid string) (int64, error)
