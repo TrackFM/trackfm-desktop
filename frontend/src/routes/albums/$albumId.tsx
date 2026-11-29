@@ -20,7 +20,7 @@ import {
   GetArtistAlbums,
 } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import type {
   Album,
@@ -47,6 +47,8 @@ import { AlbumItem } from "@/components/album-item";
 import { TooltipText } from "@/components/ui/tooltip";
 import Loader from "@/components/icons/loader";
 import SourceSelector from "@/components/source-selector";
+import { useTracksQuery } from "@/queries/tracks";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
@@ -58,100 +60,112 @@ export const Route = createFileRoute("/albums/$albumId")({
 function RouteComponent() {
   const { albumId } = Route.useParams();
 
-  const { data: album } = useQuery({
+  const { data: album, isPending } = useQuery({
     queryFn: () => GetAlbum(albumId),
     queryKey: [albumId, "tracks"],
   });
-  console.log(albumId);
 
   const [source, setSource] = useState("");
 
-  if (!album) return null;
-
   return (
     <>
-      <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
-        <div className="h-100 mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]">
-          <div
-            className="h-full bg-cover bg-position-[center_15%] @xl/app-content:blur-md"
-            style={{
-              backgroundImage: `url(${album.savedImage || album.image})`,
-            }}
-          />
-        </div>
-        <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
-          <Image
-            src={album.savedImage || album.image}
-            alt={album.title}
-            className="size-64 ml-3"
-          >
-            <Music2 className="opacity-70 size-1/6" />
-          </Image>
+      {!isPending && album && (
+        <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
+          <div className="h-100 mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]">
+            <div
+              className="h-full bg-cover bg-position-[center_15%] @xl/app-content:blur-md"
+              style={{
+                backgroundImage: `url(${album.savedImage || album.image})`,
+              }}
+            />
+          </div>
+          <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
+            <Image
+              src={album.savedImage || album.image}
+              alt={album.title}
+              className="size-64 ml-3"
+            >
+              <Music2 className="opacity-70 size-1/6" />
+            </Image>
 
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col justify-end flex-1 gap-2">
-              <h1 className="font-bold line-clamp-2 text-5xl mb-1 leading-tight">
-                {album.title}
-              </h1>
-              <div className="flex items-center gap-2">
-                <p className="font-semibold opacity-70">
-                  {album.artists?.map((a, i) => (
-                    <Fragment key={a.id}>
-                      <Link
-                        to="/artists/$artistId"
-                        params={{ artistId: a.mbzid || a.id }}
-                        className="hover:underline"
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col justify-end flex-1 gap-2">
+                <h1 className="font-bold line-clamp-2 text-5xl mb-1 leading-tight">
+                  {album.title}
+                </h1>
+                <div className="flex items-center gap-3">
+                  {album.artists?.map((a) => (
+                    <Link
+                      to="/artists/$artistId"
+                      params={{ artistId: a.mbzid || a.id }}
+                      className="hover:underline inline-flex items-center gap-2"
+                    >
+                      <Image
+                        className="size-6 rounded-full"
+                        src={a.savedPrimary || (a.primaryUrl as string)}
+                        alt=""
                       >
-                        {a.name}
-                      </Link>
-                      {i < (album.artists?.length ?? 0) - 1 && ", "}
-                    </Fragment>
+                        <UserRound className="size-3 opacity-70" />
+                      </Image>
+                      <h4 className="font-semibold opacity-70">{a.name}</h4>
+                    </Link>
                   ))}
-                </p>
-              </div>
-              <AlbumInfo album={album} />
-            </div>
-            {/* {album.tracks && <PlayButtons tracks={album.tracks} /> */}
-          </div>
-        </div>
-
-        <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
-          {album.tracks && <PlayButtons tracks={album.tracks} variant="mini" />}
-
-          <div className="space-y-3">
-            <h3 className="text-4xl font-bold">{album.title}</h3>
-            <div className="flex items-center gap-2">
-              {album.artists?.map((a) => (
-                <div className="inline-flex items-center gap-2">
-                  <Image
-                    className="size-6 rounded-full"
-                    src={a.savedPrimary || (a.primaryUrl as string)}
-                    alt=""
-                  >
-                    <UserRound className="size-3 opacity-70" />
-                  </Image>
-                  <h4 className="font-semibold opacity-70">{a.name}</h4>
                 </div>
-              ))}
+                <AlbumInfo sourceId={source} album={album} />
+              </div>
+              <PlayButtons sourceId={source} />
+            </div>
+          </div>
+
+          <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
+            <PlayButtons sourceId={source} variant="mini" />
+
+            <div className="space-y-3">
+              <h3 className="text-4xl font-bold">{album.title}</h3>
+              <div className="flex items-center gap-3">
+                {album.artists?.map((a) => (
+                  <Link
+                    to="/artists/$artistId"
+                    params={{ artistId: a.mbzid || a.id }}
+                    className="hover:underline inline-flex items-center gap-2"
+                  >
+                    <Image
+                      className="size-6 rounded-full"
+                      src={a.savedPrimary || (a.primaryUrl as string)}
+                      alt=""
+                    >
+                      <UserRound className="size-3 opacity-70" />
+                    </Image>
+                    <h4 className="font-semibold opacity-70">{a.name}</h4>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      <SourceSelector
-        sources={album.source as Array<Source>}
-        onChange={(v) => setSource(v.id)}
-      />
+      {isPending && <AlbumDataSkeleton />}
+
+      {isPending ? (
+        <Skeleton className="h-8 w-22" />
+      ) : (
+        <SourceSelector
+          sources={album?.source ?? []}
+          onChange={(v) => setSource(v.id)}
+        />
+      )}
 
       <TracksTable albumId={albumId} sourceId={source} />
 
       <AlbumInfo
+        sourceId={source}
         album={album}
         className="text-sm text-end block @xl/app-content:hidden mt-8"
       />
 
       <div className="w-full mt-12">
-        {album.artists?.map((a) => (
+        {album?.artists?.map((a) => (
           <MoreFromArtistCarousel
             artist={a}
             excludedAlbumId={album.mbzReleaseGroupId || album.id}
@@ -164,35 +178,97 @@ function RouteComponent() {
   );
 }
 
+function AlbumDataSkeleton() {
+  return (
+    <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
+      <div className="h-100 mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]">
+        <Skeleton className="h-full @xl/app-content:blur-md" />
+      </div>
+      <div className="gap-6 absolute bottom-12 hidden @xl/app-content:flex">
+        <Skeleton className="size-64 ml-3 rounded-2xl" />
+
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col justify-end flex-1 gap-2">
+            <Skeleton className="h-11.5 w-95" />
+
+            <Skeleton className="w-32 h-6" />
+
+            <AlbumInfo sourceId={""} album={{} as Album} />
+          </div>
+
+          <PlayButtons sourceId={""} />
+        </div>
+      </div>
+
+      <div className="flex absolute items-center gap-6 bottom-6 @xl/app-content:hidden ml-3">
+        <PlayButtons sourceId={""} variant="mini" />
+
+        <div className="space-y-3">
+          <Skeleton className="size-64 ml-3" />
+          <Skeleton className="w-32 h-6" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface PlayButtonProps {
-  tracks: NonNullable<Album["tracks"]>;
+  sourceId: string;
   variant?: "mini" | "full";
 }
 
-function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
+function PlayButtons({ sourceId, variant = "full" }: PlayButtonProps) {
+  const { albumId } = Route.useParams();
+
+  const { data: tracks, isPending } = useTracksQuery(sourceId, albumId);
+
   const addToQueue = usePlayer((state) => state.addToQueue);
 
   const play = async () =>
-    await addToQueue({ type: "tracks", tracks: tracks }, "next", false, "all");
+    await addToQueue(
+      { type: "tracks", tracks: tracks as Array<Track> },
+      "next",
+      false,
+      "all",
+    );
   const shuffle = useLongPress(
     async () =>
-      await addToQueue({ type: "tracks", tracks: tracks }, "next", true, "all"),
+      await addToQueue(
+        { type: "tracks", tracks: tracks as Array<Track> },
+        "next",
+        true,
+        "all",
+      ),
     1000,
   );
 
   const next = async () =>
-    await addToQueue({ type: "tracks", tracks: tracks }, "next");
+    await addToQueue(
+      { type: "tracks", tracks: tracks as Array<Track> },
+      "next",
+    );
   const shuffleNext = useLongPress(
     async () =>
-      await addToQueue({ type: "tracks", tracks: tracks }, "next", true),
+      await addToQueue(
+        { type: "tracks", tracks: tracks as Array<Track> },
+        "next",
+        true,
+      ),
     1000,
   );
 
   const last = async () =>
-    await addToQueue({ type: "tracks", tracks: tracks }, "last");
+    await addToQueue(
+      { type: "tracks", tracks: tracks as Array<Track> },
+      "last",
+    );
   const shuffleLast = useLongPress(
     async () =>
-      await addToQueue({ type: "tracks", tracks: tracks }, "last", true),
+      await addToQueue(
+        { type: "tracks", tracks: tracks as Array<Track> },
+        "last",
+        true,
+      ),
     1000,
   );
 
@@ -203,6 +279,7 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
         trigger={
           <Button
             className="h-10 font-semibold max-w-38 w-full"
+            disabled={isPending}
             onClick={play}
             {...shuffle}
           >
@@ -219,6 +296,7 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
             variant="outline"
             className="size-10"
             onClick={next}
+            disabled={isPending}
             {...shuffleNext}
           >
             <CornerUpRight />
@@ -233,6 +311,7 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
             variant="outline"
             className="size-10"
             onClick={last}
+            disabled={isPending}
             {...shuffleLast}
           >
             <ChevronLast />
@@ -246,6 +325,7 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
         className="size-16 rounded-full"
         size="icon-lg"
         onClick={play}
+        disabled={isPending}
         {...shuffle}
       >
         <Play fill="white" stroke="white" className="size-8" />
@@ -266,6 +346,7 @@ function PlayButtons({ tracks, variant = "full" }: PlayButtonProps) {
           variant="outline"
           className="rounded-full"
           onClick={last}
+          disabled={isPending}
           {...shuffleLast}
         >
           <ChevronLast />
@@ -293,12 +374,7 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
     })),
   );
 
-  const { data, isFetching, error } = useQuery({
-    queryFn: () => GetAlbumTracks(sourceId, albumId),
-    queryKey: ["tracks", sourceId, albumId],
-  });
-
-  console.log(isFetching, error);
+  const { data, isPending, error } = useTracksQuery(sourceId, albumId);
 
   useEffect(() => {
     if (!trackId) {
@@ -311,6 +387,8 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
 
     return () => clearTimeout(timeout);
   }, [trackId]);
+
+  if (isPending) return <TracksTableSkeleton />;
 
   return (
     <table className="w-full border-separate border-spacing-y-2">
@@ -358,18 +436,70 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
   );
 }
 
+function TracksTableSkeleton() {
+  return (
+    <table className="w-full table-fixed border-separate border-spacing-y-2">
+      <tbody>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <tr
+            key={i}
+            className="h-11 [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md [&>td]:px-2 [&>td]:py-2.5"
+          >
+            <td className="w-12">
+              <Skeleton className="h-6 w-5" />
+            </td>
+
+            <td className="w-[79%]">
+              <Skeleton className="h-4.5 w-1/3 min-w-24" />
+            </td>
+
+            <td className="w-41">
+              <Skeleton className="h-4 w-20" />
+            </td>
+
+            <td className="w-20 text-right pr-4">
+              <Skeleton className="h-4 w-10 ml-auto" />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 interface AlbumInfoProps {
-  album: Album;
+  sourceId: string;
+  album?: Album;
   className?: string;
 }
 
-function AlbumInfo({ album, className }: AlbumInfoProps) {
+function AlbumInfo({ sourceId, album, className }: AlbumInfoProps) {
+  const { albumId } = Route.useParams();
+
+  const { data: tracks, isPending } = useTracksQuery(sourceId, albumId);
+
   return (
-    <p className={cn("opacity-70", className)}>
-      {album.releaseDate &&
-        `${format(parseISO(album.releaseDate), "d MMM yyyy")} • `}
-      {album.tracks &&
-        `${album.tracks.length} track${album.tracks.length > 1 ? "s" : ""} • ${formatTime(album.tracks.reduce((a, b) => a + b.duration, 0) / 1000)}`}
+    <p className={cn("opacity-70 flex items-center gap-1", className)}>
+      {album && album.releaseDate ? (
+        <span>{format(parseISO(album.releaseDate), "d MMM yyyy")} •</span>
+      ) : (
+        <Skeleton className="h-4 w-24" />
+      )}
+
+      {isPending && (
+        <span className="flex items-center gap-1.5">
+          <Skeleton className="h-5 w-16" />
+          <span>•</span>
+          <Skeleton className="h-5 w-14" />
+        </span>
+      )}
+
+      {!isPending && tracks && (
+        <span>
+          {tracks.length} track{tracks.length > 1 ? "s" : ""} •{" "}
+          {formatTime(tracks.reduce((a, b) => a + b.duration, 0) / 1000)}
+        </span>
+      )}
     </p>
   );
 }

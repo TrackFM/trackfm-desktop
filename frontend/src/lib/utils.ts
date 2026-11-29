@@ -79,11 +79,14 @@ type Result<TData, TError = Error> = Success<TData> | Failure<TError>;
 
 export async function tryCatch<TData, TError = Error>(
   promise: Promise<TData>,
+  onFinally?: () => void,
 ): Promise<Result<TData, TError>> {
   try {
     const data = await promise;
     return { data, error: null };
   } catch (error) {
     return { data: null, error: error as TError };
+  } finally {
+    onFinally?.();
   }
 }

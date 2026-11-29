@@ -9,8 +9,6 @@ import (
 )
 
 func JellyfinDataToAlbum(serverUrl string, data jellyfin.BaseItemDto, albumArtists *[]jellyfin.BaseItemDto) Album {
-	year := data.GetPremiereDate().Format("2006-01-02")
-
 	src := []Source{
 		{
 			Id:       data.GetServerId(),
@@ -58,6 +56,12 @@ func JellyfinDataToAlbum(serverUrl string, data jellyfin.BaseItemDto, albumArtis
 		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", *tag, 0, 500)
 	}
 
+	realeased := ""
+	year, ok := data.GetPremiereDateOk()
+	if ok {
+		realeased = year.Format("2006-01-02")
+	}
+
 	uri := utils.ItemUri(serverUrl, data)
 
 	return Album{
@@ -74,7 +78,7 @@ func JellyfinDataToAlbum(serverUrl string, data jellyfin.BaseItemDto, albumArtis
 		MbzReleaseGroupId: utils.JellyfinProviderId(data, "MusicBrainzReleaseGroup"),
 		Title:             data.GetName(),
 		Artists:           artists,
-		ReleaseDate:       &year,
+		ReleaseDate:       &realeased,
 		AddedAt:           data.GetDateCreated(),
 		PlayCount:         utils.JellyfinPlayCount(data),
 		Image:             image,

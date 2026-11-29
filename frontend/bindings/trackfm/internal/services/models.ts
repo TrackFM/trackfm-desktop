@@ -3,71 +3,342 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
+import { Create as $Create } from "@wailsio/runtime";
+
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
 import * as player$0 from "../lib/player/models.js";
 
-export interface FileDropped {
+export class FileDropped {
     "base": string;
     "path": string;
+
+    /** Creates a new FileDropped instance. */
+    constructor($$source: Partial<FileDropped> = {}) {
+        if (!("base" in $$source)) {
+            this["base"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FileDropped instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FileDropped {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FileDropped($$parsedSource as Partial<FileDropped>);
+    }
 }
 
-export interface FileDropsEventData {
+export class FileDropsEventData {
     "targetId": string;
-    "files": FileDropped[] | null;
+    "files": FileDropped[];
+
+    /** Creates a new FileDropsEventData instance. */
+    constructor($$source: Partial<FileDropsEventData> = {}) {
+        if (!("targetId" in $$source)) {
+            this["targetId"] = "";
+        }
+        if (!("files" in $$source)) {
+            this["files"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FileDropsEventData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FileDropsEventData {
+        const $$createField1_0 = $$createType1;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("files" in $$parsedSource) {
+            $$parsedSource["files"] = $$createField1_0($$parsedSource["files"]);
+        }
+        return new FileDropsEventData($$parsedSource as Partial<FileDropsEventData>);
+    }
 }
 
-export interface FolderScanErrorEventData {
+export class FolderScanErrorEventData {
     "id": string;
     "err": string;
+
+    /** Creates a new FolderScanErrorEventData instance. */
+    constructor($$source: Partial<FolderScanErrorEventData> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("err" in $$source)) {
+            this["err"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new FolderScanErrorEventData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): FolderScanErrorEventData {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new FolderScanErrorEventData($$parsedSource as Partial<FolderScanErrorEventData>);
+    }
 }
 
-export interface GroupEventData {
+export class GroupEventData {
     "id": string;
     "label": string;
+
+    /** Creates a new GroupEventData instance. */
+    constructor($$source: Partial<GroupEventData> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new GroupEventData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): GroupEventData {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new GroupEventData($$parsedSource as Partial<GroupEventData>);
+    }
 }
 
-export interface JellyfinPlaybackData {
+export class JellyfinPlaybackData {
     "serverId": string;
     "sessionId": string;
     "id": string;
     "progress"?: number | null;
     "paused"?: boolean | null;
+
+    /** Creates a new JellyfinPlaybackData instance. */
+    constructor($$source: Partial<JellyfinPlaybackData> = {}) {
+        if (!("serverId" in $$source)) {
+            this["serverId"] = "";
+        }
+        if (!("sessionId" in $$source)) {
+            this["sessionId"] = "";
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new JellyfinPlaybackData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): JellyfinPlaybackData {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new JellyfinPlaybackData($$parsedSource as Partial<JellyfinPlaybackData>);
+    }
 }
 
-export interface MetadataSettings {
+export class MetadataSettings {
     "separator": string;
     "cacheImages": boolean;
+
+    /** Creates a new MetadataSettings instance. */
+    constructor($$source: Partial<MetadataSettings> = {}) {
+        if (!("separator" in $$source)) {
+            this["separator"] = "";
+        }
+        if (!("cacheImages" in $$source)) {
+            this["cacheImages"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MetadataSettings instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MetadataSettings {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MetadataSettings($$parsedSource as Partial<MetadataSettings>);
+    }
 }
 
-export interface MusicSource {
+export class MusicSource {
     "id": string;
     "provider": player$0.Provider;
     "name": string;
     "url"?: string;
     "username"?: string;
     "keyringKey"?: string;
+
+    /** Creates a new MusicSource instance. */
+    constructor($$source: Partial<MusicSource> = {}) {
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("provider" in $$source)) {
+            this["provider"] = player$0.Provider.$zero;
+        }
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new MusicSource instance from a string or object.
+     */
+    static createFrom($$source: any = {}): MusicSource {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new MusicSource($$parsedSource as Partial<MusicSource>);
+    }
 }
 
-export interface PlayerSettings {
+export class PlayerSettings {
     "bind": string;
     "port": string;
+
+    /** Creates a new PlayerSettings instance. */
+    constructor($$source: Partial<PlayerSettings> = {}) {
+        if (!("bind" in $$source)) {
+            this["bind"] = "";
+        }
+        if (!("port" in $$source)) {
+            this["port"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PlayerSettings instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PlayerSettings {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PlayerSettings($$parsedSource as Partial<PlayerSettings>);
+    }
 }
 
-export interface SelectFolderData {
+export class SelectFolderData {
     "name": string;
     "path": string;
+
+    /** Creates a new SelectFolderData instance. */
+    constructor($$source: Partial<SelectFolderData> = {}) {
+        if (!("name" in $$source)) {
+            this["name"] = "";
+        }
+        if (!("path" in $$source)) {
+            this["path"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SelectFolderData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SelectFolderData {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new SelectFolderData($$parsedSource as Partial<SelectFolderData>);
+    }
 }
 
-export interface SettingsData {
+export class SettingsData {
     "primaryColor": string;
     "metadata": MetadataSettings;
-    "sources": MusicSource[] | null;
+    "sources": MusicSource[];
     "player": PlayerSettings;
     "preferedMusicSource": string;
+
+    /** Creates a new SettingsData instance. */
+    constructor($$source: Partial<SettingsData> = {}) {
+        if (!("primaryColor" in $$source)) {
+            this["primaryColor"] = "";
+        }
+        if (!("metadata" in $$source)) {
+            this["metadata"] = (new MetadataSettings());
+        }
+        if (!("sources" in $$source)) {
+            this["sources"] = [];
+        }
+        if (!("player" in $$source)) {
+            this["player"] = (new PlayerSettings());
+        }
+        if (!("preferedMusicSource" in $$source)) {
+            this["preferedMusicSource"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new SettingsData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): SettingsData {
+        const $$createField1_0 = $$createType2;
+        const $$createField2_0 = $$createType4;
+        const $$createField3_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("metadata" in $$parsedSource) {
+            $$parsedSource["metadata"] = $$createField1_0($$parsedSource["metadata"]);
+        }
+        if ("sources" in $$parsedSource) {
+            $$parsedSource["sources"] = $$createField2_0($$parsedSource["sources"]);
+        }
+        if ("player" in $$parsedSource) {
+            $$parsedSource["player"] = $$createField3_0($$parsedSource["player"]);
+        }
+        return new SettingsData($$parsedSource as Partial<SettingsData>);
+    }
 }
 
-export interface TaskEventData {
+export class TaskEventData {
     "group": GroupEventData;
     "id": string;
     "label": string;
     "err"?: string;
+
+    /** Creates a new TaskEventData instance. */
+    constructor($$source: Partial<TaskEventData> = {}) {
+        if (!("group" in $$source)) {
+            this["group"] = (new GroupEventData());
+        }
+        if (!("id" in $$source)) {
+            this["id"] = "";
+        }
+        if (!("label" in $$source)) {
+            this["label"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new TaskEventData instance from a string or object.
+     */
+    static createFrom($$source: any = {}): TaskEventData {
+        const $$createField0_0 = $$createType6;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("group" in $$parsedSource) {
+            $$parsedSource["group"] = $$createField0_0($$parsedSource["group"]);
+        }
+        return new TaskEventData($$parsedSource as Partial<TaskEventData>);
+    }
 }
+
+// Private type creation functions
+const $$createType0 = FileDropped.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = MetadataSettings.createFrom;
+const $$createType3 = MusicSource.createFrom;
+const $$createType4 = $Create.Array($$createType3);
+const $$createType5 = PlayerSettings.createFrom;
+const $$createType6 = GroupEventData.createFrom;

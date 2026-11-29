@@ -52,7 +52,7 @@ export default function SourceCard({ source }: SourceCardProps) {
   });
 
   const { data: items, isLoading: isLoadingStats } = useQuery({
-    queryFn: () => GetSourceStats(source.id, source.provider),
+    queryFn: () => GetSourceStats(source.id),
     queryKey: [source.id, "stats"],
   });
 

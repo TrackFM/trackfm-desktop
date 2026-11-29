@@ -3,14 +3,16 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
 export function GetSettings(): $CancellablePromise<$models.SettingsData | null> {
-    return $Call.ByID(4042235485);
+    return $Call.ByID(4042235485).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function RemoveSource(id: string): $CancellablePromise<void> {
@@ -22,9 +24,17 @@ export function ResetSettings(): $CancellablePromise<void> {
 }
 
 export function SelectFolder(title: string): $CancellablePromise<$models.SelectFolderData | null> {
-    return $Call.ByID(3480293048, title);
+    return $Call.ByID(3480293048, title).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function SetSettings($new: $models.SettingsData): $CancellablePromise<void> {
     return $Call.ByID(2964084161, $new);
 }
+
+// Private type creation functions
+const $$createType0 = $models.SettingsData.createFrom;
+const $$createType1 = $Create.Nullable($$createType0);
+const $$createType2 = $models.SelectFolderData.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);

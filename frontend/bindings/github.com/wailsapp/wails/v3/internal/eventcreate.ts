@@ -6,4 +6,33 @@
 // @ts-ignore: Unused imports
 import { Create as $Create } from "@wailsio/runtime";
 
-Object.freeze($Create.Events);
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as services$0 from "../../../../../trackfm/internal/services/models.js";
+
+function configure() {
+    Object.freeze(Object.assign($Create.Events, {
+        "files:dropped": $$createType0,
+        "metadata:folder:error": $$createType1,
+        "player:jellyfin-progress": $$createType2,
+        "player:jellyfin-start": $$createType2,
+        "player:jellyfin-stop": $$createType2,
+        "settings:updated": $$createType3,
+        "task:end": $$createType4,
+        "task:error": $$createType4,
+        "task:group:create": $$createType5,
+        "task:group:ended": $$createType5,
+        "task:queued": $$createType4,
+        "task:start": $$createType4,
+    }));
+}
+
+// Private type creation functions
+const $$createType0 = services$0.FileDropsEventData.createFrom;
+const $$createType1 = services$0.FolderScanErrorEventData.createFrom;
+const $$createType2 = services$0.JellyfinPlaybackData.createFrom;
+const $$createType3 = services$0.SettingsData.createFrom;
+const $$createType4 = services$0.TaskEventData.createFrom;
+const $$createType5 = services$0.GroupEventData.createFrom;
+
+configure();

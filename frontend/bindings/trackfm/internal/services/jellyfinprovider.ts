@@ -3,7 +3,7 @@
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
-import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
+import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Create } from "@wailsio/runtime";
 
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
@@ -20,12 +20,16 @@ export function AddJellyfinServer(name: string, url: string, username: string, p
     return $Call.ByID(4099396573, name, url, username, password);
 }
 
-export function GetJellyfinAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.Track[] | null> {
-    return $Call.ByID(892122336, serverId, albumId);
+export function GetJellyfinAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.Track[]> {
+    return $Call.ByID(892122336, serverId, albumId).then(($result: any) => {
+        return $$createType1($result);
+    });
 }
 
 export function GetJellyfinArtist(serverId: string, artistMbzid: string): $CancellablePromise<player$0.Artist | null> {
-    return $Call.ByID(2653826542, serverId, artistMbzid);
+    return $Call.ByID(2653826542, serverId, artistMbzid).then(($result: any) => {
+        return $$createType3($result);
+    });
 }
 
 export function GetJellyfinLyrics(serverId: string, trackId: string): $CancellablePromise<api$0.LyricDto | null> {
@@ -33,67 +37,97 @@ export function GetJellyfinLyrics(serverId: string, trackId: string): $Cancellab
 }
 
 export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(2739097569, serverId, albumId);
+    return $Call.ByID(2739097569, serverId, albumId).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
-export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(4121752262, serverId);
+export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(4121752262, serverId).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function GetJellyfinServerArtists(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(475100402, serverId);
+    return $Call.ByID(475100402, serverId).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 export function GetJellyfinServerArtistsAlbums(serverId: string, artistMbzid: string, excludeAlbumId: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(1477350998, serverId, artistMbzid, excludeAlbumId);
+    return $Call.ByID(1477350998, serverId, artistMbzid, excludeAlbumId).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
 export function GetJellyfinServerMostPlayedTracks(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(1171692946, serverId);
+    return $Call.ByID(1171692946, serverId).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
-export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(203423609, serverId);
+export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(203423609, serverId).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
-export function GetJellyfinServerRecentlyAddedAlbums(serverId: string): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(3060159636, serverId);
+export function GetJellyfinServerRecentlyAddedAlbums(serverId: string): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(3060159636, serverId).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<boolean> {
     return $Call.ByID(1812093868, serverId);
 }
 
-export function GetJellyfinServersAlbum(albumId: string): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(3539572922, albumId);
+export function GetJellyfinServersAlbum(albumId: string): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(3539572922, albumId).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
-export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(3890971755);
+export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(3890971755).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
-export function GetJellyfinServersArtist(artistId: string): $CancellablePromise<player$0.Artist[] | null> {
-    return $Call.ByID(2825348108, artistId);
+export function GetJellyfinServersArtist(artistId: string): $CancellablePromise<player$0.Artist[]> {
+    return $Call.ByID(2825348108, artistId).then(($result: any) => {
+        return $$createType8($result);
+    });
 }
 
-export function GetJellyfinServersArtists(): $CancellablePromise<player$0.JellyfinItems[] | null> {
-    return $Call.ByID(2579706861);
+export function GetJellyfinServersArtists(): $CancellablePromise<player$0.JellyfinItems[]> {
+    return $Call.ByID(2579706861).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
-export function GetJellyfinServersArtistsAlbums(mbzid: string, excludedAlbumId: string): $CancellablePromise<player$0.JellyfinItems[] | null> {
-    return $Call.ByID(612823637, mbzid, excludedAlbumId);
+export function GetJellyfinServersArtistsAlbums(mbzid: string, excludedAlbumId: string): $CancellablePromise<player$0.JellyfinItems[]> {
+    return $Call.ByID(612823637, mbzid, excludedAlbumId).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
-export function GetJellyfinServersMostPlayedTracks(): $CancellablePromise<player$0.JellyfinItems[] | null> {
-    return $Call.ByID(1955388227);
+export function GetJellyfinServersMostPlayedTracks(): $CancellablePromise<player$0.JellyfinItems[]> {
+    return $Call.ByID(1955388227).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
 
-export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(3576779156);
+export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(3576779156).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
-export function GetJellyfinServersRecentlyAddedAlbums(): $CancellablePromise<player$0.Album[] | null> {
-    return $Call.ByID(1105265227);
+export function GetJellyfinServersRecentlyAddedAlbums(): $CancellablePromise<player$0.Album[]> {
+    return $Call.ByID(1105265227).then(($result: any) => {
+        return $$createType7($result);
+    });
 }
 
 export function RemoveJellyfinServer(serverId: string): $CancellablePromise<void> {
@@ -113,9 +147,25 @@ export function ReportPlaybackStopped(data: $models.JellyfinPlaybackData): $Canc
 }
 
 export function SearchJellyfinServer(serverId: string, search: string): $CancellablePromise<player$0.JellyfinItems | null> {
-    return $Call.ByID(3068704730, serverId, search);
+    return $Call.ByID(3068704730, serverId, search).then(($result: any) => {
+        return $$createType5($result);
+    });
 }
 
-export function SearchJellyfinServers(search: string): $CancellablePromise<player$0.JellyfinItems[] | null> {
-    return $Call.ByID(2572754699, search);
+export function SearchJellyfinServers(search: string): $CancellablePromise<player$0.JellyfinItems[]> {
+    return $Call.ByID(2572754699, search).then(($result: any) => {
+        return $$createType9($result);
+    });
 }
+
+// Private type creation functions
+const $$createType0 = player$0.Track.createFrom;
+const $$createType1 = $Create.Array($$createType0);
+const $$createType2 = player$0.Artist.createFrom;
+const $$createType3 = $Create.Nullable($$createType2);
+const $$createType4 = player$0.JellyfinItems.createFrom;
+const $$createType5 = $Create.Nullable($$createType4);
+const $$createType6 = player$0.Album.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = $Create.Array($$createType2);
+const $$createType9 = $Create.Array($$createType4);

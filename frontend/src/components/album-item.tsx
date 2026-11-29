@@ -53,18 +53,29 @@ export const AlbumItem = memo(function AlbumLink({
   infoBelow = true,
   hideFields = new Set(),
 }: AlbumLinkProps) {
-  const { current, state, pause } = usePlayer(
+  const preferedSource = useSettings(
+    (state) => state.settings.preferedMusicSource,
+  );
+  const { current, state, pause, addToQueue } = usePlayer(
     useShallow((state) => ({
       current: state.current,
       state: state.state,
       pause: state.pause,
+      addToQueue: state.addToQueue,
     })),
   );
-  const addToQueue = usePlayer((state) => state.addToQueue);
+
+  const playableSource =
+    album.source?.find((s) => s.id === preferedSource)?.id ??
+    (album.source[0]?.id as string);
 
   const play = async () =>
     await addToQueue(
-      { type: "album", id: album.mbzReleaseGroupId || album.id },
+      {
+        type: "album",
+        id: album.mbzReleaseGroupId || album.id,
+        srcId: playableSource,
+      },
       "next",
       false,
       "all",
@@ -72,7 +83,11 @@ export const AlbumItem = memo(function AlbumLink({
   const shuffle = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.mbzReleaseGroupId || album.id },
+        {
+          type: "album",
+          id: album.mbzReleaseGroupId || album.id,
+          srcId: playableSource,
+        },
         "next",
         true,
         "all",
@@ -82,13 +97,21 @@ export const AlbumItem = memo(function AlbumLink({
 
   const next = async () =>
     await addToQueue(
-      { type: "album", id: album.mbzReleaseGroupId || album.id },
+      {
+        type: "album",
+        id: album.mbzReleaseGroupId || album.id,
+        srcId: playableSource,
+      },
       "next",
     );
   const shuffleNext = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.mbzReleaseGroupId || album.id },
+        {
+          type: "album",
+          id: album.mbzReleaseGroupId || album.id,
+          srcId: playableSource,
+        },
         "next",
         true,
       ),
@@ -97,13 +120,21 @@ export const AlbumItem = memo(function AlbumLink({
 
   const last = async () =>
     await addToQueue(
-      { type: "album", id: album.mbzReleaseGroupId || album.id },
+      {
+        type: "album",
+        id: album.mbzReleaseGroupId || album.id,
+        srcId: playableSource,
+      },
       "last",
     );
   const shuffleLast = useLongPress(
     async () =>
       await addToQueue(
-        { type: "album", id: album.mbzReleaseGroupId || album.id },
+        {
+          type: "album",
+          id: album.mbzReleaseGroupId || album.id,
+          srcId: playableSource,
+        },
         "last",
         true,
       ),

@@ -16,7 +16,7 @@ export {
     SettingsService
 };
 
-export type {
+export {
     FileDropped,
     FileDropsEventData,
     FolderScanErrorEventData,

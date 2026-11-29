@@ -10,7 +10,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
-import type { MusicSource } from "@services/internal/services";
 import type { Source } from "@services/internal/lib/player";
 import { useSettings } from "@/stores/settings";
 
@@ -46,6 +45,8 @@ export default function SourceSelector({
     () => onChange(sources?.find((ms) => ms.id === defaultSource) as Source),
     [],
   );
+
+  if (sources.length === 0) return null;
 
   return (
     <Select
