@@ -1,6 +1,8 @@
 package tags
 
 import (
+	"strings"
+
 	"go.senan.xyz/taglib"
 )
 
@@ -43,7 +45,7 @@ func (t Tags) Album() string {
 		return ""
 	}
 
-	return data[0]
+	return strings.TrimSpace(data[0])
 }
 
 func (t Tags) Title() string {
@@ -52,7 +54,7 @@ func (t Tags) Title() string {
 		return ""
 	}
 
-	return data[0]
+	return strings.TrimSpace(data[0])
 }
 
 func (t Tags) AlbumArtists() string {
@@ -61,7 +63,7 @@ func (t Tags) AlbumArtists() string {
 		return ""
 	}
 
-	return data[0]
+	return strings.TrimSpace(data[0])
 }
 
 func (t Tags) Artist() string {
@@ -70,7 +72,7 @@ func (t Tags) Artist() string {
 		return ""
 	}
 
-	return data[0]
+	return strings.TrimSpace(data[0])
 }
 
 func (t Tags) ReleaseDate() string {

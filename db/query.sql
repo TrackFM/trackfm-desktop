@@ -20,7 +20,10 @@ ON CONFLICT (name) DO
 UPDATE
 SET
     srcId = excluded.srcId,
-    mbzid = excluded.mbzid,
+    mbzid = COALESCE(
+        NULLIF(excluded.mbzid, ''),
+        artists.mbzid
+    ),
     primary_url = CASE
         WHEN excluded.primary_url = '/album/default.png' THEN artists.primary_url
         ELSE excluded.primary_url
@@ -156,67 +159,11 @@ ON CONFLICT (album_id, artist_id) DO NOTHING;
 SELECT * FROM album_with_artists ORDER BY released_date DESC;
 
 -- name: GetAlbumById :many
-SELECT
-    a.*,
-    CAST(
-        COALESCE(
-            (
-                SELECT SUM(play_count)
-                FROM tracks
-                WHERE
-                    album_id = a.id
-            ),
-            0
-        ) AS INTEGER
-    ) AS play_count,
-    CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object(
-                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
-                        )
-                    )
-                FROM album_artists aa
-                    JOIN artists ar ON ar.id = aa.artist_id
-                WHERE
-                    aa.album_id = a.id
-            ),
-            '[]'
-        ) AS TEXT
-    ) AS artists,
-    CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object(
-                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
-                                SELECT COALESCE(
-                                        json_group_array(
-                                            json_object(
-                                                'id', ar2.id, 'srcid', ar2.srcId, 'mbzid', ar2.mbzid, 'name', ar2.name, 'primary_url', ar2.primary_url, 'saved_primary', ar2.saved_primary, 'logo_url', ar2.logo_url, 'saved_logo', ar2.saved_logo, 'fanart_url', ar2.fanart_url, 'saved_fanart', ar2.saved_fanart
-                                            )
-                                        ), '[]'
-                                    )
-                                FROM track_artists ta
-                                    JOIN artists ar2 ON ar2.id = ta.artist_id
-                                WHERE
-                                    ta.track_id = t.id
-                            )
-                        )
-                    )
-                FROM tracks t
-                WHERE
-                    t.album_id = a.id
-                ORDER BY t.disc_no, t.track_no
-            ),
-            '[]'
-        ) AS TEXT
-    ) AS tracks
-FROM albums a
+SELECT *
+FROM album_with_artists
 WHERE
-    a.id = ?
-    OR a.mbz_release_group_id = ?;
+    id = ?
+    OR mbz_release_group_id = ?;
 
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
@@ -282,7 +229,10 @@ WHERE
             JOIN artists ar ON ar.id = aa.artist_id
         WHERE
             aa.album_id = awa.id
-            AND ar.mbzid = sqlc.arg (artist_mbzid)
+            AND (
+                ar.mbzid = sqlc.arg (artist_id)
+                OR ar.id = sqlc.arg (artist_id)
+            )
     )
     AND awa.id != sqlc.arg (exclude_album_id)
     AND awa.mbz_release_group_id != sqlc.arg (exclude_album_id)

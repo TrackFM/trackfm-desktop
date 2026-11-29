@@ -25,6 +25,7 @@ function RouteComponent() {
     queryFn: () => GetArtist(artistId),
     queryKey: ["artist", artistId],
   });
+  console.log(artistId, artist?.source);
 
   const musicSources = useSettings((state) => state.settings.sources);
 
@@ -78,7 +79,7 @@ function RouteComponent() {
         ))}
       </div>
 
-      <AlbumsGrid artistMbzid={artist.mbzid as string} />
+      <AlbumsGrid artistMbzid={artist.mbzid || artist.id} />
 
       <pre>{JSON.stringify(artist, null, 2)}</pre>
     </div>
@@ -114,7 +115,12 @@ function AlbumsGrid({ artistMbzid }: AlbumsGridProps) {
             listClassName="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4"
             overscan={750}
             itemContent={(index) =>
-              albums[index] && <AlbumItem album={albums[index]} />
+              albums[index] && (
+                <AlbumItem
+                  album={albums[index]}
+                  hideFields={new Set(["artists"])}
+                />
+              )
             }
           />
         )}

@@ -15,7 +15,6 @@ export interface Album {
     "mbzReleaseGroupId"?: string | null;
     "title": string;
     "artists": Artist[] | null;
-    "tracks"?: Track[] | null;
     "releaseDate"?: string | null;
     "addedAt": string;
     "playCount": number;
@@ -42,6 +41,7 @@ export interface JellyfinItems {
     "DeviceId": string;
     "Token": string;
     "Items": api$0.BaseItemDto[] | null;
+    "Artists": { [_ in string]?: api$0.BaseItemDto } | null;
 }
 
 export enum Provider {

@@ -133,45 +133,6 @@ func AlbumsFromRows(playerBaseUrl string, rows []generated.AlbumWithArtist) []Al
 	return albums
 }
 
-func AlbumWithTracksFromRow(playerBaseUrl string, row generated.GetAlbumByIdRow) Album {
-	cover := row.CoverUrl
-	if row.SavedCover != nil && *row.SavedCover != "" {
-		cover = utils.PlayerImage(playerBaseUrl, *row.SavedCover)
-	}
-
-	return Album{
-		Source: []Source{
-			{
-				Id:   row.Srcid,
-				Type: Files,
-				Uri:  &row.Path,
-			},
-		},
-
-		Id:                row.ID,
-		MbzId:             row.Mbzid,
-		MbzReleaseGroupId: row.MbzReleaseGroupID,
-		Title:             row.Title,
-		Artists:           parseArtistsJSON(playerBaseUrl, row.Artists),
-		Tracks:            parseTracksJSON(playerBaseUrl, row.Tracks),
-		AddedAt:           row.AddedAt,
-		ReleaseDate:       row.ReleasedDate,
-		PlayCount:         row.PlayCount,
-		Image:             row.CoverUrl,
-		SavedImage:        &cover,
-	}
-}
-
-func AlbumsWithTracksFromRows(playerBaseUrl string, rows []generated.GetAlbumByIdRow) []Album {
-	albums := make([]Album, 0, len(rows))
-
-	for _, row := range rows {
-		albums = append(albums, AlbumWithTracksFromRow(playerBaseUrl, row))
-	}
-
-	return albums
-}
-
 func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) SearchItem {
 	image := row.ImageUrl
 	if !strings.Contains(row.ImageUrl, "/") {

@@ -1,10 +1,26 @@
 package player
 
-func GroupAlbumByReleaseGroup(data []Album) []Album {
+func isPreferredAlbum(a Album, preferedSourceId string) bool {
+	for _, s := range a.Source {
+		if s.Id == preferedSourceId {
+			return true
+		}
+	}
+	return false
+}
+
+func isPreferredArtist(a Artist, preferedSourceId string) bool {
+	for _, s := range a.Source {
+		if s.Id == preferedSourceId {
+			return true
+		}
+	}
+	return false
+}
+
+func GroupAlbumByReleaseGroup(preferedSourceId string, data []Album) []Album {
 	grouped := make([]Album, 0, len(data))
 	indexByID := make(map[string]int)
-
-	// add prefered source first
 
 	for _, album := range data {
 		if album.MbzReleaseGroupId == nil || *album.MbzReleaseGroupId == "" {
@@ -14,18 +30,29 @@ func GroupAlbumByReleaseGroup(data []Album) []Album {
 
 		id := *album.MbzReleaseGroupId
 
-		if idx, exists := indexByID[id]; exists {
-			grouped[idx].Source = append(grouped[idx].Source, album.Source...)
-		} else {
+		idx, exists := indexByID[id]
+		if !exists {
 			indexByID[id] = len(grouped)
 			grouped = append(grouped, album)
+			continue
+		}
+
+		if isPreferredAlbum(album, preferedSourceId) && !isPreferredAlbum(grouped[idx], preferedSourceId) {
+			sources := make([]Source, 0, len(album.Source)+len(grouped[idx].Source))
+			sources = append(sources, album.Source...)
+			sources = append(sources, grouped[idx].Source...)
+
+			album.Source = sources
+			grouped[idx] = album
+		} else {
+			grouped[idx].Source = append(grouped[idx].Source, album.Source...)
 		}
 	}
 
 	return grouped
 }
 
-func GroupArtistsByMbzid(data []Artist) []Artist {
+func GroupArtistsByMbzid(preferedSourceId string, data []Artist) []Artist {
 	grouped := make([]Artist, 0, len(data))
 	indexByID := make(map[string]int)
 
@@ -36,12 +63,22 @@ func GroupArtistsByMbzid(data []Artist) []Artist {
 		}
 
 		id := *artist.MbzId
-
-		if idx, exists := indexByID[id]; exists {
-			grouped[idx].Source = append(grouped[idx].Source, artist.Source...)
-		} else {
+		idx, exists := indexByID[id]
+		if !exists {
 			indexByID[id] = len(grouped)
 			grouped = append(grouped, artist)
+			continue
+		}
+
+		if isPreferredArtist(artist, preferedSourceId) && !isPreferredArtist(grouped[idx], preferedSourceId) {
+			sources := make([]Source, 0, len(artist.Source)+len(grouped[idx].Source))
+			sources = append(sources, artist.Source...)
+			sources = append(sources, grouped[idx].Source...)
+
+			artist.Source = sources
+			grouped[idx] = artist
+		} else {
+			grouped[idx].Source = append(grouped[idx].Source, artist.Source...)
 		}
 	}
 

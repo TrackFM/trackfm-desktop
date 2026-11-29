@@ -11,7 +11,7 @@ import (
 type Querier interface {
 	AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error
 	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
-	GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]GetAlbumByIdRow, error)
+	GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]AlbumWithArtist, error)
 	GetAlbumTracks(ctx context.Context, arg GetAlbumTracksParams) ([]TrackWithDetail, error)
 	GetAlbums(ctx context.Context) ([]AlbumWithArtist, error)
 	// TODO: query where mbzid

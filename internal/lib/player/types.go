@@ -73,7 +73,6 @@ type Album struct {
 	MbzReleaseGroupId *string   `json:"mbzReleaseGroupId,omitempty"`
 	Title             string    `json:"title"`
 	Artists           []Artist  `json:"artists"`
-	Tracks            []Track   `json:"tracks,omitempty"`
 	ReleaseDate       *string   `json:"releaseDate,omitempty"`
 	AddedAt           time.Time `json:"addedAt"`
 	PlayCount         int64     `json:"playCount"`
@@ -113,6 +112,7 @@ type JellyfinItems struct {
 	DeviceId string
 	Token    string
 	Items    []jellyfin.BaseItemDto
+	Artists  map[string]jellyfin.BaseItemDto
 }
 
 type trackDB struct {

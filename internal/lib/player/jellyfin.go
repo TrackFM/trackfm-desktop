@@ -8,7 +8,7 @@ import (
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
-func JellyfinDataToAlbum(serverUrl, token string, data jellyfin.BaseItemDto, albumArtists *[]jellyfin.BaseItemDto) Album {
+func JellyfinDataToAlbum(serverUrl string, data jellyfin.BaseItemDto, albumArtists *[]jellyfin.BaseItemDto) Album {
 	year := data.GetPremiereDate().Format("2006-01-02")
 
 	src := []Source{
@@ -184,18 +184,6 @@ func JellyfinDataToArtist(serverUrl, token string, data jellyfin.BaseItemDto) Ar
 	}
 }
 
-func JellyfinDataToAlbumWithTracks(serverUrl, userId, deviceId, token string, albumData jellyfin.BaseItemDto, albumArtist, trackData []jellyfin.BaseItemDto) Album {
-	album := JellyfinDataToAlbum(serverUrl, token, albumData, &albumArtist)
-
-	tracks := make([]Track, 0, len(trackData))
-	for _, t := range trackData {
-		tracks = append(tracks, JellyfinDataToTrack(serverUrl, token, t))
-	}
-
-	album.Tracks = tracks
-	return album
-}
-
 func jellyfinItemToSearchItem(baseUrl, token string, data jellyfin.BaseItemDto) SearchItem {
 
 	var itemType SearchItemType
@@ -265,4 +253,28 @@ func JellyfinToSearchItems(data []JellyfinItems) []SearchItem {
 	}
 
 	return items
+}
+
+func JellyfinDataToAlbumWithArtist(baseurl string, albums []jellyfin.BaseItemDto, artists map[string]jellyfin.BaseItemDto) []Album {
+	playerAlbums := make([]Album, 0, len(albums))
+
+	for _, a := range albums {
+		artistsItems := make([]jellyfin.BaseItemDto, 0, len(a.AlbumArtists))
+
+		for _, aa := range a.AlbumArtists {
+			if a, ok := artists[aa.GetId()]; ok {
+				artistsItems = append(artistsItems, a)
+				continue
+			}
+
+			base := jellyfin.NewBaseItemDto()
+			base.SetId(aa.GetId())
+			base.SetName(aa.GetName())
+			artistsItems = append(artistsItems, *base)
+		}
+
+		playerAlbums = append(playerAlbums, JellyfinDataToAlbum(baseurl, a, &artistsItems))
+	}
+
+	return playerAlbums
 }

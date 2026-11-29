@@ -36,11 +36,7 @@ export function GetJellyfinServerAlbumTracks(serverId: string, albumId: string):
     return $Call.ByID(2739097569, serverId, albumId);
 }
 
-export function GetJellyfinServerAlbumWithTracks(serverId: string, albumId: string): $CancellablePromise<player$0.Album | null> {
-    return $Call.ByID(769929789, serverId, albumId);
-}
-
-export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+export function GetJellyfinServerAlbums(serverId: string): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(4121752262, serverId);
 }
 
@@ -56,11 +52,11 @@ export function GetJellyfinServerMostPlayedTracks(serverId: string): $Cancellabl
     return $Call.ByID(1171692946, serverId);
 }
 
-export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+export function GetJellyfinServerRecentAlbums(serverId: string): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(203423609, serverId);
 }
 
-export function GetJellyfinServerRecentlyAddedAlbums(serverId: string): $CancellablePromise<player$0.JellyfinItems | null> {
+export function GetJellyfinServerRecentlyAddedAlbums(serverId: string): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(3060159636, serverId);
 }
 
@@ -72,7 +68,7 @@ export function GetJellyfinServersAlbum(albumId: string): $CancellablePromise<pl
     return $Call.ByID(3539572922, albumId);
 }
 
-export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+export function GetJellyfinServersAlbums(): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(3890971755);
 }
 
@@ -92,11 +88,11 @@ export function GetJellyfinServersMostPlayedTracks(): $CancellablePromise<player
     return $Call.ByID(1955388227);
 }
 
-export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(3576779156);
 }
 
-export function GetJellyfinServersRecentlyAddedAlbums(): $CancellablePromise<player$0.JellyfinItems[] | null> {
+export function GetJellyfinServersRecentlyAddedAlbums(): $CancellablePromise<player$0.Album[] | null> {
     return $Call.ByID(1105265227);
 }
 

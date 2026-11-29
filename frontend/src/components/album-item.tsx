@@ -299,9 +299,6 @@ export const TrackItem = memo(function TrackLink({
 
   const isCurrent = track.id === current?.id;
 
-  const sourceId =
-    track.source.type !== Provider.Files ? track.source.serverId : undefined;
-
   return (
     <div className={cn("text-2xl block", className)}>
       <Link

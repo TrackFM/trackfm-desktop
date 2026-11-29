@@ -62,6 +62,7 @@ function RouteComponent() {
     queryFn: () => GetAlbum(albumId),
     queryKey: [albumId, "tracks"],
   });
+  console.log(albumId);
 
   const [source, setSource] = useState("");
 
@@ -110,7 +111,7 @@ function RouteComponent() {
               </div>
               <AlbumInfo album={album} />
             </div>
-            {album.tracks && <PlayButtons tracks={album.tracks} />}
+            {/* {album.tracks && <PlayButtons tracks={album.tracks} /> */}
           </div>
         </div>
 
@@ -142,7 +143,7 @@ function RouteComponent() {
         onChange={(v) => setSource(v.id)}
       />
 
-      {album.tracks && <TracksTable albumId={albumId} sourceId={source} />}
+      <TracksTable albumId={albumId} sourceId={source} />
 
       <AlbumInfo
         album={album}
@@ -281,6 +282,7 @@ interface TracksTableProps {
 
 function TracksTable({ sourceId, albumId }: TracksTableProps) {
   const { trackId } = Route.useSearch();
+  // TODO: sourceid param ? so when trackid we can highlight the correct one ?
   const [highlight, setHighlight] = useState<boolean>(Boolean(trackId));
 
   const { current, state, play } = usePlayer(
@@ -291,12 +293,12 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
     })),
   );
 
-  const { data, isFetching } = useQuery({
+  const { data, isFetching, error } = useQuery({
     queryFn: () => GetAlbumTracks(sourceId, albumId),
     queryKey: ["tracks", sourceId, albumId],
   });
 
-  console.log(data, "fetching", isFetching);
+  console.log(isFetching, error);
 
   useEffect(() => {
     if (!trackId) {

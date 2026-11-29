@@ -187,9 +187,7 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 	}
 
 	for _, a := range jellyfinAlbums {
-		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
-		}
+		albums = append(albums, a)
 	}
 
 	if shuffle {
@@ -202,7 +200,7 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 		})
 	}
 
-	return playerLib.GroupAlbumByReleaseGroup(albums)
+	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, albums)
 }
 
 func (p *Player) getSourceProvider(sourceId string) playerLib.Provider {
@@ -216,13 +214,15 @@ func (p *Player) getSourceProvider(sourceId string) playerLib.Provider {
 }
 
 func (p *Player) GetAlbum(albumId string) playerLib.Album {
+
+	fmt.Println("albumId", albumId)
 	fsAlbum, _ := p.db.GetAlbumById(p.ctx, generated.GetAlbumByIdParams{ID: albumId, MbzReleaseGroupID: &albumId})
 	jellyfinAlbum := p.jellfyin.GetJellyfinServersAlbum(albumId)
 
 	allAlbums := make([]playerLib.Album, 0, len(fsAlbum)+len(jellyfinAlbum))
 
 	for _, fsA := range fsAlbum {
-		allAlbums = append(allAlbums, playerLib.AlbumWithTracksFromRow(p.GetUrl(), fsA))
+		allAlbums = append(allAlbums, playerLib.AlbumFromRow(p.GetUrl(), true, fsA))
 	}
 
 	allAlbums = append(allAlbums, jellyfinAlbum...)
@@ -231,13 +231,12 @@ func (p *Player) GetAlbum(albumId string) playerLib.Album {
 		return playerLib.Album{}
 	}
 
-	return playerLib.GroupAlbumByReleaseGroup(allAlbums)[0]
+	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, allAlbums)[0]
 }
 
 func (p *Player) GetArtist(artistId string) playerLib.Artist {
 	fsArtist, _ := p.db.GetArtistById(p.ctx, generated.GetArtistByIdParams{ID: artistId, Mbzid: &artistId})
 	jellyfinArtist := p.jellfyin.GetJellyfinServersArtist(artistId)
-	fmt.Println(len(fsArtist), len(jellyfinArtist))
 
 	allArtists := make([]playerLib.Artist, 0, len(fsArtist)+len(jellyfinArtist))
 
@@ -250,7 +249,7 @@ func (p *Player) GetArtist(artistId string) playerLib.Artist {
 		return playerLib.Artist{}
 	}
 
-	return playerLib.GroupArtistsByMbzid(allArtists)[0]
+	return playerLib.GroupArtistsByMbzid(p.settings.settingsData.PreferedMusicSource, allArtists)[0]
 }
 
 func (p *Player) GetAlbumTracks(sourceId, albumId string) ([]playerLib.Track, error) {
@@ -338,16 +337,14 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 	}
 
 	for _, a := range jellyfinAlbums {
-		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
-		}
+		albums = append(albums, a)
 	}
 
 	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
 		return strings.Compare(*b.ReleaseDate, *a.ReleaseDate)
 	})
 
-	return playerLib.GroupAlbumByReleaseGroup(albums)
+	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, albums)
 }
 
 func (p *Player) GetRecentlyAdded() []playerLib.Album {
@@ -362,16 +359,14 @@ func (p *Player) GetRecentlyAdded() []playerLib.Album {
 	}
 
 	for _, a := range jellyfinAlbums {
-		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
-		}
+		albums = append(albums, a)
 	}
 
 	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
 		return b.AddedAt.Compare(a.AddedAt)
 	})
 
-	return playerLib.GroupAlbumByReleaseGroup(albums)
+	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, albums)
 }
 
 func (p *Player) GetMostPlayedTracks() []playerLib.Track {
@@ -417,7 +412,7 @@ func (p *Player) GetArtists() []playerLib.Artist {
 		return strings.Compare(i.Name, j.Name)
 	})
 
-	return playerLib.GroupArtistsByMbzid(artists)
+	return playerLib.GroupArtistsByMbzid(p.settings.settingsData.PreferedMusicSource, artists)
 }
 
 func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLib.Album {
@@ -426,7 +421,7 @@ func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLi
 		return []playerLib.Album{}
 	}
 
-	data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistMbzid: &artistMbzId, ExcludeAlbumID: excludedAlbumId})
+	data, _ := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistMbzId, ExcludeAlbumID: excludedAlbumId})
 	jellfinArtistAlbums := p.jellfyin.GetJellyfinServersArtistsAlbums(artistMbzId, excludedAlbumId)
 
 	albums := make([]playerLib.Album, 0, len(data))
@@ -437,11 +432,11 @@ func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLi
 
 	for _, a := range jellfinArtistAlbums {
 		for _, i := range a.Items {
-			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, "", i, nil))
+			albums = append(albums, playerLib.JellyfinDataToAlbum(a.BaseUrl, i, nil))
 		}
 	}
 
-	return playerLib.GroupAlbumByReleaseGroup(albums)
+	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, albums)
 }
 
 func (p *Player) SearchItems(search string) []playerLib.SearchItem {

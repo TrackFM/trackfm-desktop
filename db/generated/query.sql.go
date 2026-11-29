@@ -7,7 +7,6 @@ package generated
 
 import (
 	"context"
-	"time"
 )
 
 const addAlbumArtist = `-- name: AddAlbumArtist :exec
@@ -45,67 +44,11 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 }
 
 const getAlbumById = `-- name: GetAlbumById :many
-SELECT
-    a.id, a.srcid, a.mbzid, a.mbz_release_group_id, a.path, a.title, a.thumbnail_url, a.cover_url, a.saved_thumbnail, a.saved_cover, a.released_date, a.added_at,
-    CAST(
-        COALESCE(
-            (
-                SELECT SUM(play_count)
-                FROM tracks
-                WHERE
-                    album_id = a.id
-            ),
-            0
-        ) AS INTEGER
-    ) AS play_count,
-    CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object(
-                            'id', ar.id, 'srcid', ar.srcId, 'mbzid', ar.mbzid, 'name', ar.name, 'primary_url', ar.primary_url, 'saved_primary', ar.saved_primary, 'logo_url', ar.logo_url, 'saved_logo', ar.saved_logo, 'fanart_url', ar.fanart_url, 'saved_fanart', ar.saved_fanart
-                        )
-                    )
-                FROM album_artists aa
-                    JOIN artists ar ON ar.id = aa.artist_id
-                WHERE
-                    aa.album_id = a.id
-            ),
-            '[]'
-        ) AS TEXT
-    ) AS artists,
-    CAST(
-        COALESCE(
-            (
-                SELECT json_group_array(
-                        json_object(
-                            'id', t.id, 'srcid', t.srcId, 'mbzid', t.mbzid, 'title', t.title, 'path', t.path, 'album_id', t.album_id, 'album_title', a.title, 'thumbnail_url', a.thumbnail_url, 'saved_thumbnail', a.saved_thumbnail, 'disc_no', t.disc_no, 'track_no', t.track_no, 'duration_ms', t.duration_ms, 'bitrate', t.bitrate, 'sample_rate', t.sample_rate, 'channels', t.channels, 'format', t.format, 'play_count', t.play_count, 'artists', (
-                                SELECT COALESCE(
-                                        json_group_array(
-                                            json_object(
-                                                'id', ar2.id, 'srcid', ar2.srcId, 'mbzid', ar2.mbzid, 'name', ar2.name, 'primary_url', ar2.primary_url, 'saved_primary', ar2.saved_primary, 'logo_url', ar2.logo_url, 'saved_logo', ar2.saved_logo, 'fanart_url', ar2.fanart_url, 'saved_fanart', ar2.saved_fanart
-                                            )
-                                        ), '[]'
-                                    )
-                                FROM track_artists ta
-                                    JOIN artists ar2 ON ar2.id = ta.artist_id
-                                WHERE
-                                    ta.track_id = t.id
-                            )
-                        )
-                    )
-                FROM tracks t
-                WHERE
-                    t.album_id = a.id
-                ORDER BY t.disc_no, t.track_no
-            ),
-            '[]'
-        ) AS TEXT
-    ) AS tracks
-FROM albums a
+SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists
+FROM album_with_artists
 WHERE
-    a.id = ?
-    OR a.mbz_release_group_id = ?
+    id = ?
+    OR mbz_release_group_id = ?
 `
 
 type GetAlbumByIdParams struct {
@@ -113,33 +56,15 @@ type GetAlbumByIdParams struct {
 	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
 }
 
-type GetAlbumByIdRow struct {
-	ID                string    `json:"id"`
-	Srcid             string    `json:"srcid"`
-	Mbzid             *string   `json:"mbzid"`
-	MbzReleaseGroupID *string   `json:"mbz_release_group_id"`
-	Path              string    `json:"path"`
-	Title             string    `json:"title"`
-	ThumbnailUrl      string    `json:"thumbnail_url"`
-	CoverUrl          string    `json:"cover_url"`
-	SavedThumbnail    *string   `json:"saved_thumbnail"`
-	SavedCover        *string   `json:"saved_cover"`
-	ReleasedDate      *string   `json:"released_date"`
-	AddedAt           time.Time `json:"added_at"`
-	PlayCount         int64     `json:"play_count"`
-	Artists           string    `json:"artists"`
-	Tracks            string    `json:"tracks"`
-}
-
-func (q *Queries) GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]GetAlbumByIdRow, error) {
+func (q *Queries) GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]AlbumWithArtist, error) {
 	rows, err := q.db.QueryContext(ctx, getAlbumById, arg.ID, arg.MbzReleaseGroupID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetAlbumByIdRow
+	var items []AlbumWithArtist
 	for rows.Next() {
-		var i GetAlbumByIdRow
+		var i AlbumWithArtist
 		if err := rows.Scan(
 			&i.ID,
 			&i.Srcid,
@@ -155,7 +80,6 @@ func (q *Queries) GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]G
 			&i.AddedAt,
 			&i.PlayCount,
 			&i.Artists,
-			&i.Tracks,
 		); err != nil {
 			return nil, err
 		}
@@ -283,7 +207,10 @@ WHERE
             JOIN artists ar ON ar.id = aa.artist_id
         WHERE
             aa.album_id = awa.id
-            AND ar.mbzid = ?1
+            AND (
+                ar.mbzid = ?1
+                OR ar.id = ?1
+            )
     )
     AND awa.id != ?2
     AND awa.mbz_release_group_id != ?2
@@ -291,13 +218,13 @@ ORDER BY awa.released_date DESC
 `
 
 type GetAlbumsFromArtistParams struct {
-	ArtistMbzid    *string `json:"artist_mbzid"`
+	ArtistID       *string `json:"artist_id"`
 	ExcludeAlbumID string  `json:"exclude_album_id"`
 }
 
 // TODO: query where mbzid
 func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error) {
-	rows, err := q.db.QueryContext(ctx, getAlbumsFromArtist, arg.ArtistMbzid, arg.ExcludeAlbumID)
+	rows, err := q.db.QueryContext(ctx, getAlbumsFromArtist, arg.ArtistID, arg.ExcludeAlbumID)
 	if err != nil {
 		return nil, err
 	}
@@ -811,7 +738,10 @@ ON CONFLICT (name) DO
 UPDATE
 SET
     srcId = excluded.srcId,
-    mbzid = excluded.mbzid,
+    mbzid = COALESCE(
+        NULLIF(excluded.mbzid, ''),
+        artists.mbzid
+    ),
     primary_url = CASE
         WHEN excluded.primary_url = '/album/default.png' THEN artists.primary_url
         ELSE excluded.primary_url

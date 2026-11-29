@@ -13,7 +13,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-func REgisterAuthServiceEvents() {
+func RegisterAuthServiceEvents() {
 	application.RegisterEvent[bool]("auth:success")
 }
 
