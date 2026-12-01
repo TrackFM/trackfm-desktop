@@ -4,6 +4,7 @@
 import * as AuthService from "./authservice.js";
 import * as FilesProvider from "./filesprovider.js";
 import * as JellyfinProvider from "./jellyfinprovider.js";
+import * as NotificationsService from "./notificationsservice.js";
 import * as Player from "./player.js";
 import * as SecretsService from "./secretsservice.js";
 import * as SettingsService from "./settingsservice.js";
@@ -11,6 +12,7 @@ export {
     AuthService,
     FilesProvider,
     JellyfinProvider,
+    NotificationsService,
     Player,
     SecretsService,
     SettingsService

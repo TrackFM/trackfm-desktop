@@ -43,6 +43,37 @@ func (q *Queries) AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) 
 	return err
 }
 
+const createNotification = `-- name: CreateNotification :exec
+INSERT INTO
+    notifications (id, title, description, type)
+VALUES (?, ?, ?, ?)
+ON CONFLICT (id) DO
+UPDATE
+SET
+    title = excluded.title,
+    description = excluded.description,
+    type = excluded.type,
+    is_read = 0,
+    created_at = CURRENT_TIMESTAMP
+`
+
+type CreateNotificationParams struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Type        string `json:"type"`
+}
+
+func (q *Queries) CreateNotification(ctx context.Context, arg CreateNotificationParams) error {
+	_, err := q.db.ExecContext(ctx, createNotification,
+		arg.ID,
+		arg.Title,
+		arg.Description,
+		arg.Type,
+	)
+	return err
+}
+
 const getAlbumById = `-- name: GetAlbumById :many
 SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists
 FROM album_with_artists

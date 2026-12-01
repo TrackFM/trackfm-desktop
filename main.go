@@ -86,8 +86,9 @@ func main() {
 
 	trackfmApp.db = generated.New(db)
 
+	// TODO: pass trackfm object to services insterad simpler
 	trackfmApp.secrets = services.NewSecretsService(trackfmApp.core)
-	trackfmApp.notifcations = services.NewNotificationsService(app)
+	trackfmApp.notifcations = services.NewNotificationsService(trackfmApp.core, trackfmApp.db, trackfmApp.ctx)
 	trackfmApp.task = services.NewTaskService(trackfmApp.core, trackfmApp.ctx)
 	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
 	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.notifcations, trackfmApp.ctx)

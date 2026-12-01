@@ -243,6 +243,19 @@ FROM notifications
 ORDER BY is_read ASC, created_at DESC, id DESC
 LIMIT ?;
 
+-- name: CreateNotification :exec
+INSERT INTO
+    notifications (id, title, description, type)
+VALUES (?, ?, ?, ?)
+ON CONFLICT (id) DO
+UPDATE
+SET
+    title = excluded.title,
+    description = excluded.description,
+    type = excluded.type,
+    is_read = 0,
+    created_at = CURRENT_TIMESTAMP;
+
 -- name: ReadNotification :exec
 UPDATE notifications SET is_read = 1 WHERE id = ?;
 

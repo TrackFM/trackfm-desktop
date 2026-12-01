@@ -11,6 +11,7 @@ import (
 type Querier interface {
 	AddAlbumArtist(ctx context.Context, arg AddAlbumArtistParams) error
 	AddTrackArtist(ctx context.Context, arg AddTrackArtistParams) error
+	CreateNotification(ctx context.Context, arg CreateNotificationParams) error
 	GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]AlbumWithArtist, error)
 	GetAlbumTracks(ctx context.Context, arg GetAlbumTracksParams) ([]TrackWithDetail, error)
 	GetAlbums(ctx context.Context) ([]AlbumWithArtist, error)

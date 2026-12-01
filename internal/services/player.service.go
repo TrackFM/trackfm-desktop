@@ -29,9 +29,9 @@ type JellyfinPlaybackData struct {
 }
 
 func RegisterPlayerEvents() {
-	application.RegisterEvent[string]("player:toggle")
-	application.RegisterEvent[string]("player:next")
-	application.RegisterEvent[string]("player:previous")
+	application.RegisterEvent[application.Void]("player:toggle")
+	application.RegisterEvent[application.Void]("player:next")
+	application.RegisterEvent[application.Void]("player:previous")
 	application.RegisterEvent[float64]("player:seek")
 	application.RegisterEvent[float64]("player:timeupdate")
 

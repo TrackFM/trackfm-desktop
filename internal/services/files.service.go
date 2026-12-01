@@ -187,7 +187,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 	go func() {
 		tasks.wg.Wait()
 		f.app.Event.Emit("metadata:folder:end", id)
-		// TODO: create notification on scan endend
+		f.notifications.CreateNotification("scan", "Scan Finished", fmt.Sprintf("Scanning of folder %s ended", folderPath))
 	}()
 
 	if err != nil {

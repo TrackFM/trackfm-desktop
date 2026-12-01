@@ -13,6 +13,7 @@ import { Button } from "../ui/button";
 import { ButtonGroup } from "../ui/button-group";
 import UserProfile from "../auth/user-profile";
 import { TooltipText } from "../ui/tooltip";
+import Notifications from "../notifications";
 import { usePanels } from "@/stores/panels";
 import { useTasks } from "@/stores/tasks";
 import { usePlayer } from "@/stores/player";
@@ -82,18 +83,7 @@ export default function Header() {
       </div>
       <div className="inline-flex gap-2">
         <ButtonGroup className="rounded-full overflow-hidden border">
-          <TooltipText
-            text="Notifications"
-            trigger={
-              <Button
-                variant="outline"
-                className="rounded-none border-none"
-                press="none"
-              >
-                <Bell />
-              </Button>
-            }
-          />
+          <Notifications />
 
           <UserProfile />
         </ButtonGroup>
