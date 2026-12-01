@@ -11,7 +11,7 @@ import {
 } from "../ui/select";
 import SourceIcon from "../icons/source-icon";
 import type { MusicSource } from "@services/internal/services";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import useSettingsEdit from "@/hooks/use-settings-edit";
 import { Button } from "@/components/ui/button";
@@ -156,6 +156,33 @@ export function MetadataCacheImageField() {
         onCheckedChange={(e) => {
           metadataCacheImageField.onValueChange(e);
           metadataCacheImageField.onBlur();
+        }}
+      />
+    </Field>
+  );
+}
+
+export function ShowBufferedField() {
+  const showBufferedField = useSettingsEdit(
+    (s) => s.showBuffered,
+    (s, value) => ({ ...s, showBuffered: value }),
+  );
+
+  return (
+    <Field orientation="horizontal" className="justify-between">
+      <div className="space-y-1.25">
+        <FieldLabel htmlFor="showBuffered">Show Player Buffer</FieldLabel>
+        <FieldDescription>
+          Display on the player bar how much of the song is downloaded in
+          advance
+        </FieldDescription>
+      </div>
+      <Switch
+        id="showBuffered"
+        checked={showBufferedField.value}
+        onCheckedChange={(e) => {
+          showBufferedField.onValueChange(e);
+          showBufferedField.onBlur();
         }}
       />
     </Field>

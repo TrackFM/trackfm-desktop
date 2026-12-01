@@ -16,8 +16,10 @@ import Loader from "../icons/loader";
 import { TooltipText } from "../ui/tooltip";
 import { usePlayer } from "@/stores/player";
 import { formatTime } from "@/lib/utils";
+import { useSettings } from "@/stores/settings";
 
 export default function PlayerControls() {
+  const showBuffered = useSettings((state) => state.settings.showBuffered);
   const {
     state,
     toggle,
@@ -49,10 +51,11 @@ export default function PlayerControls() {
 
   useHotkey("Space", toggle);
 
-  const bufferedPercentage =
-    buffered && buffered.length > 0 && duration && duration > 0
+  const bufferedPercentage = showBuffered
+    ? buffered && buffered.length > 0 && duration && duration > 0
       ? (buffered.end(buffered.length - 1) / duration) * 100
-      : 0;
+      : 0
+    : 0;
 
   return (
     <div className="flex flex-col items-center gap-2.5 w-full justify-center">

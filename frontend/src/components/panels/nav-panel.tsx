@@ -10,8 +10,6 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useShallow } from "zustand/shallow";
-import { useEffect } from "react";
-import { iso } from "better-auth";
 import AppSearch from "../app-search";
 import { Button } from "../ui/button";
 import { Panel } from "../ui/panel";
@@ -64,6 +62,7 @@ export default function NavPanel() {
                   size="lg"
                   className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
                   render={<Link to="/albums" />}
+                  press="scale"
                 >
                   <GalleryVerticalEnd />
                   Albums
@@ -74,6 +73,7 @@ export default function NavPanel() {
                   size="lg"
                   className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
                   render={<Link to="/artists" />}
+                  press="scale"
                 >
                   <UsersRound />
                   Artists
@@ -84,6 +84,7 @@ export default function NavPanel() {
                   size="lg"
                   className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
                   render={<Link to="/songs" />}
+                  press="scale"
                 >
                   <SixteenthNotes />
                   Songs

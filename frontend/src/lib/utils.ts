@@ -1,6 +1,8 @@
 import { clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { getHours, intervalToDuration } from "date-fns";
+import { Provider } from "@services/internal/lib/player";
+import type { Track } from "@services/internal/lib/player";
 import type { ClassValue } from "clsx";
 
 export function cn(...inputs: Array<ClassValue>) {
@@ -89,4 +91,19 @@ export async function tryCatch<TData, TError = Error>(
   } finally {
     onFinally?.();
   }
+}
+
+export function renewTrackServerUrl(track: Track, base: string): Track {
+  if (track.source.type !== Provider.Files) return track;
+
+  const savedImage = track.savedImage?.split("/image/")[1];
+
+  return {
+    ...track,
+    savedImage: savedImage ? `${base}/image/${savedImage}` : track.savedImage,
+    source: {
+      ...track.source,
+      url: `${base}/audio/${track.id}`,
+    },
+  };
 }

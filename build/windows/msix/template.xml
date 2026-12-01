@@ -10,15 +10,15 @@
     <Installer
         Path="trackfm"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\My Product">
+        InstallLocation="C:\Program Files\TrackFM\TrackFM">
     </Installer>
     <PackageInformation
-        PackageName="My Product"
-        PackageDisplayName="My Product"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PackageName="TrackFM"
+        PackageDisplayName="TrackFM"
+        PublisherName="CN=TrackFM"
+        PublisherDisplayName="TrackFM"
         Version="0.1.0.0"
-        PackageDescription="A trackFM application">
+        PackageDescription="trackFM application">
         <Capabilities>
             <Capability Name="runFullTrust" />
             
@@ -26,8 +26,8 @@
         <Applications>
             <Application
                 Id="com.trackfm.trackfm"
-                Description="A trackFM application"
-                DisplayName="My Product"
+                Description="trackFM application"
+                DisplayName="TrackFM"
                 ExecutableName="trackfm"
                 EntryPoint="Windows.FullTrustApplication">
                 
@@ -41,9 +41,9 @@
         </Dependencies>
         <Properties>
             <Framework>false</Framework>
-            <DisplayName>My Product</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
-            <Description>A trackFM application</Description>
+            <DisplayName>TrackFM</DisplayName>
+            <PublisherDisplayName>TrackFM</PublisherDisplayName>
+            <Description>trackFM application</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
     </PackageInformation>

@@ -53,7 +53,7 @@ func JellyfinDataToAlbum(serverUrl string, data jellyfin.BaseItemDto, albumArtis
 	image := ""
 	// getter get for parent so doesnt work on album itself since it has no parent
 	if tag := data.ImageTags["Primary"]; tag != nil && *tag != "" {
-		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", *tag, 0, 500)
+		image = utils.JellyfinImageUrl(serverUrl, data.GetId(), "Primary", *tag, 0, 700)
 	}
 
 	realeased := ""
@@ -151,7 +151,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		Artists:              artists,
 		PlayCount:            utils.JellyfinPlayCount(data),
 		Specs:                specs,
-		Image:                utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500),
+		Image:                utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 700),
 		Source: Source{
 			Id:       data.GetServerId(),
 			Type:     Jellyfin,

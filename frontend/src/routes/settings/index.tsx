@@ -11,6 +11,7 @@ import {
   MetadataSeparatorField,
   PreferedMusicSourceField,
   PrimaryColorField,
+  ShowBufferedField,
 } from "@/components/settings/general";
 import {
   PlayerServerBindField,
@@ -79,6 +80,7 @@ function GeneralSettings() {
         <div className="space-y-2">
           <PreferedMusicSourceField />
           <PrimaryColorField />
+          <ShowBufferedField />
         </div>
         <h3 className="text-xl font-semibold mb-2.5">Metadata</h3>
         <div className="space-y-2">

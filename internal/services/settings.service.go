@@ -37,6 +37,7 @@ type SettingsData struct {
 	Metadata            MetadataSettings `json:"metadata"`
 	Sources             []MusicSource    `json:"sources"`
 	Player              PlayerSettings   `json:"player"`
+	ShowBuffered        bool             `json:"showBuffered"`
 	PreferedMusicSource string           `json:"preferedMusicSource"`
 }
 
@@ -51,6 +52,7 @@ var defautlSettings = &SettingsData{
 		Bind: "127.0.0.1",
 		Port: "", // "" = os choosen port
 	},
+	ShowBuffered: true,
 }
 
 type SettingsService struct {

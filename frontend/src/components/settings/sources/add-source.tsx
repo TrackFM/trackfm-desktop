@@ -192,7 +192,6 @@ interface SetupStepProps {
 
 function AddJellyfin({ close }: SetupStepProps) {
   const queryClient = useQueryClient();
-  const openPanel = usePanels((state) => state.open);
   const [showPassword, setShowPassword] = useState(false);
 
   const { mutate, isPending, isError, error } = useMutation({
@@ -201,8 +200,6 @@ function AddJellyfin({ close }: SetupStepProps) {
     onSuccess: async () => {
       form.reset();
       close();
-      // TODO: open do not toggle
-      openPanel("tasks");
       await queryClient.invalidateQueries({
         queryKey: ["albums-home"],
       });

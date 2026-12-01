@@ -14,20 +14,11 @@ import {
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import {
-  GetAlbum,
-  GetAlbumTracks,
-  GetArtistAlbums,
-} from "@services/internal/services/player";
+import { GetArtistAlbums } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import type {
-  Album,
-  Artist,
-  Source,
-  Track,
-} from "@services/internal/lib/player";
+import type { Album, Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";
@@ -42,13 +33,17 @@ import {
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { useLongPress } from "@/hooks/use-long-press";
-import ItemCarousel, { AlbumItemComponent } from "@/components/item-carousel";
+import ItemCarousel, {
+  AlbumItemComponent,
+  ItemCarouselLoading,
+} from "@/components/item-carousel";
 import { AlbumItem } from "@/components/album-item";
 import { TooltipText } from "@/components/ui/tooltip";
 import Loader from "@/components/icons/loader";
 import SourceSelector from "@/components/source-selector";
 import { useTracksQuery } from "@/queries/tracks";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAlbumQuery } from "@/queries/albums";
 
 export const Route = createFileRoute("/albums/$albumId")({
   validateSearch: z.object({
@@ -60,10 +55,7 @@ export const Route = createFileRoute("/albums/$albumId")({
 function RouteComponent() {
   const { albumId } = Route.useParams();
 
-  const { data: album, isPending } = useQuery({
-    queryFn: () => GetAlbum(albumId),
-    queryKey: [albumId, "tracks"],
-  });
+  const { data: album, isPending } = useAlbumQuery(albumId);
 
   const [source, setSource] = useState("");
 
@@ -111,7 +103,7 @@ function RouteComponent() {
                     </Link>
                   ))}
                 </div>
-                <AlbumInfo sourceId={source} album={album} />
+                <AlbumInfo sourceId={source} />
               </div>
               <PlayButtons sourceId={source} />
             </div>
@@ -160,7 +152,6 @@ function RouteComponent() {
 
       <AlbumInfo
         sourceId={source}
-        album={album}
         className="text-sm text-end block @xl/app-content:hidden mt-8"
       />
 
@@ -193,7 +184,7 @@ function AlbumDataSkeleton() {
 
             <Skeleton className="w-32 h-6" />
 
-            <AlbumInfo sourceId={""} album={{} as Album} />
+            <AlbumInfo sourceId={""} />
           </div>
 
           <PlayButtons sourceId={""} />
@@ -374,7 +365,7 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
     })),
   );
 
-  const { data, isPending, error } = useTracksQuery(sourceId, albumId);
+  const { data, isPending } = useTracksQuery(sourceId, albumId);
 
   useEffect(() => {
     if (!trackId) {
@@ -469,32 +460,37 @@ function TracksTableSkeleton() {
 
 interface AlbumInfoProps {
   sourceId: string;
-  album?: Album;
   className?: string;
 }
 
-function AlbumInfo({ sourceId, album, className }: AlbumInfoProps) {
+function AlbumInfo({ sourceId, className }: AlbumInfoProps) {
   const { albumId } = Route.useParams();
 
-  const { data: tracks, isPending } = useTracksQuery(sourceId, albumId);
+  const { data: album, isPending: isPendingAlbum } = useAlbumQuery(albumId);
+  const { data: tracks, isPending: isPendingTracks } = useTracksQuery(
+    sourceId,
+    albumId,
+  );
 
   return (
     <p className={cn("opacity-70 flex items-center gap-1", className)}>
-      {album && album.releaseDate ? (
-        <span>{format(parseISO(album.releaseDate), "d MMM yyyy")} •</span>
-      ) : (
-        <Skeleton className="h-4 w-24" />
+      {/* TODO: queryAlbums to display on pending and not if present */}
+      {isPendingAlbum && (
+        <>
+          <Skeleton className="h-4 w-24" /> •
+        </>
       )}
-
-      {isPending && (
-        <span className="flex items-center gap-1.5">
-          <Skeleton className="h-5 w-16" />
+      {!isPendingAlbum && album && album.releaseDate && (
+        <span>{format(parseISO(album.releaseDate), "d MMM yyyy")} • </span>
+      )}
+      {isPendingTracks && (
+        <span className="flex items-center gap-1">
+          <Skeleton className="h-4 w-16" />
           <span>•</span>
-          <Skeleton className="h-5 w-14" />
+          <Skeleton className="h-4 w-14" />
         </span>
       )}
-
-      {!isPending && tracks && (
+      {!isPendingTracks && tracks && (
         <span>
           {tracks.length} track{tracks.length > 1 ? "s" : ""} •{" "}
           {formatTime(tracks.reduce((a, b) => a + b.duration, 0) / 1000)}
@@ -572,7 +568,7 @@ function MoreFromArtistCarousel({
   artist,
   excludedAlbumId = "",
 }: MoreFromArtistCarouselProps) {
-  const { data: albums } = useQuery({
+  const { data: albums, isPending } = useQuery({
     queryKey: ["artist-albums", artist.id, excludedAlbumId],
     queryFn: () => GetArtistAlbums(artist.mbzid as string, excludedAlbumId),
   });
@@ -580,6 +576,9 @@ function MoreFromArtistCarousel({
   const items = albums ?? [];
 
   if (albums?.length === 0) return null;
+
+  if (isPending)
+    return <ItemCarouselLoading title={`More from ${artist.name}`} />;
 
   return (
     <ItemCarousel

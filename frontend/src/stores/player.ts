@@ -7,9 +7,10 @@ import { create } from "zustand";
 import { Events } from "@wailsio/runtime";
 import { differenceInMilliseconds } from "date-fns";
 import { Provider } from "@services/internal/lib/player";
+import { persist } from "zustand/middleware";
 import type { Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
-import { shuffleArray, tryCatch } from "@/lib/utils";
+import { renewTrackServerUrl, shuffleArray, tryCatch } from "@/lib/utils";
 
 export type lyricsType = "plain" | "synced";
 
@@ -62,6 +63,7 @@ interface Player {
     clear?: "queue" | "all",
   ) => Promise<void>;
   clearQueue: () => void;
+  removeFromSource: (id: string) => void;
   setVolume: (target: number) => void;
   mute: () => void;
   seek: (time: number) => void;
@@ -273,247 +275,301 @@ function onseekedhandler(store: StoreApi<Player>) {
   }
 }
 
-export const usePlayer = create<Player>((set, get, store) => ({
-  playerElement: null,
+export const usePlayer = create<Player>()(
+  persist(
+    (set, get, store) => ({
+      playerElement: null,
 
-  jellyfin: {
-    lastJellyfinProgressReport: new Date(),
-    sessionId: "",
-    started: false,
-  },
+      jellyfin: {
+        lastJellyfinProgressReport: new Date(),
+        sessionId: "",
+        started: false,
+      },
 
-  volume: 0.5,
-  previousQueue: [],
-  queue: [],
+      volume: 0.5,
+      previousQueue: [],
+      queue: [],
 
-  lyrics: {
-    type: "synced",
-    timestamp: false,
-  },
-  largeCover: false,
-  fullscreen: false,
+      lyrics: {
+        type: "synced",
+        timestamp: false,
+      },
+      largeCover: false,
+      fullscreen: false,
 
-  load: async () => {
-    const url = await GetUrl();
-    const vol = window.localStorage.getItem("player:volume") ?? 0.5;
-    const largeCover =
-      window.localStorage.getItem("player:largeCover") === "true";
+      load: async () => {
+        const url = await GetUrl();
+        const { current, queue, previousQueue } = get();
 
-    set({
-      playerServerUrl: url,
-      volume: Number(vol),
-      largeCover,
-    });
-  },
+        set({
+          playerServerUrl: url,
+          ...(current && { current: renewTrackServerUrl(current, url) }),
+          queue: queue.map((track) => renewTrackServerUrl(track, url)),
+          previousQueue: previousQueue.map((track) =>
+            renewTrackServerUrl(track, url),
+          ),
+        });
+      },
 
-  setPlayerElement: (element) => {
-    if (!element) return;
+      setPlayerElement: (element) => {
+        if (!element) return;
 
-    set({ playerElement: element });
+        const { current, volume, muted, progress } = get();
 
-    element.onplay = () => onplayhandler(store);
-    element.onplaying = () => onplayinghandler(store);
-    element.onpause = () => onpausehandler(store);
-    element.onended = () => onendedhandler(store);
-    element.onwaiting = () => onwaitinghandler(store);
-    element.onerror = () => set({ state: "paused" });
-    element.onvolumechange = () =>
-      set({ volume: Number(element.volume.toFixed(1)) });
-    element.ontimeupdate = () => ontimeupdatehandler(store);
-    element.onloadedmetadata = () => onloadedmetadatahandler(store);
-    element.onseeking = () => onseekinghandler(store);
-    element.onseeked = () => onseekedhandler(store);
-  },
+        set({ playerElement: element });
 
-  play: (song) => {
-    const { playerElement, current, jellyfin } = get();
-    if (!playerElement || (!song && !current)) return;
+        element.onplay = () => onplayhandler(store);
+        element.onplaying = () => onplayinghandler(store);
+        element.onpause = () => onpausehandler(store);
+        element.onended = () => onendedhandler(store);
+        element.onwaiting = () => onwaitinghandler(store);
+        element.onerror = () => set({ state: "paused" });
+        element.onvolumechange = () =>
+          set({ volume: Number(element.volume.toFixed(1)) });
+        element.ontimeupdate = () => ontimeupdatehandler(store);
+        element.onloadedmetadata = () => onloadedmetadatahandler(store);
+        element.onseeking = () => onseekinghandler(store);
+        element.onseeked = () => onseekedhandler(store);
 
-    const request = ++playbackRequest;
+        element.volume = volume;
+        element.muted = muted ? muted : false;
+        if (current) {
+          element.preload = "metadata";
+          element.src = current?.source.url;
 
-    if (song) {
-      playerElement.src = song.source.url;
+          set({ duration: current.duration / 1000 });
 
-      set({
-        current: song,
-        progress: 0,
-        state: "loading",
-        jellyfin: { ...jellyfin, started: false },
-        duration: song.duration > 0 ? song.duration / 1000 : undefined,
-      });
+          if (progress !== undefined) {
+            element.currentTime = progress;
+          }
+        }
+      },
 
-      if (song.source.type === Provider.Files) PlayTrack(song.id);
+      play: (song) => {
+        const { playerElement, current, jellyfin } = get();
+        if (!playerElement || (!song && !current)) return;
 
-      navigator.mediaSession.metadata = new MediaMetadata({
-        album: song.albumTitle,
-        artist: song.artists?.map((a) => a.name).join(", "),
-        title: song.title,
-        artwork: [
-          {
-            src: song.image,
-            sizes: "250x250",
-            type: "image/jpeg",
-          },
-        ],
-      });
-    }
+        const request = ++playbackRequest;
 
-    set({
-      state:
-        !song &&
-        (playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
-          isCurrentTimeBuffered(playerElement))
-          ? "playing"
-          : "loading",
-    });
+        if (song) {
+          playerElement.src = song.source.url;
 
-    playerElement.play().catch((error) => {
-      if (request !== playbackRequest) return;
+          set({
+            current: song,
+            progress: 0,
+            state: "loading",
+            jellyfin: { ...jellyfin, started: false },
+            duration: song.duration > 0 ? song.duration / 1000 : undefined,
+          });
 
-      set({ state: "paused" });
-      console.error(error);
-    });
-  },
+          if (song.source.type === Provider.Files) PlayTrack(song.id);
 
-  pause: () => {
-    const { playerElement } = get();
-    if (!playerElement) return;
+          navigator.mediaSession.metadata = new MediaMetadata({
+            album: song.albumTitle,
+            artist: song.artists?.map((a) => a.name).join(", "),
+            title: song.title,
+            artwork: [
+              {
+                src: song.image,
+                sizes: "250x250",
+                type: "image/jpeg",
+              },
+            ],
+          });
+        }
 
-    ++playbackRequest;
-    set({ state: "paused" });
-    playerElement.pause();
-  },
+        set({
+          state:
+            !song &&
+            (playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+              isCurrentTimeBuffered(playerElement))
+              ? "playing"
+              : "loading",
+        });
 
-  previous: () => {
-    const { playerElement, queue, previousQueue, play, current } = get();
-    if (!playerElement) return;
+        playerElement.play().catch((error) => {
+          if (request !== playbackRequest) return;
 
-    if (playerElement.currentTime > 3 || previousQueue.length === 0) {
-      playerElement.currentTime = 0;
-      set({ progress: 0 });
-      return;
-    }
+          set({ state: "paused" });
+          console.error(error);
+        });
+      },
 
-    const previous = previousQueue[previousQueue.length - 1];
+      pause: () => {
+        const { playerElement } = get();
+        if (!playerElement) return;
 
-    set({
-      previousQueue: previousQueue.slice(0, -1),
-      queue: current ? [current, ...queue] : queue,
-      buffered: undefined,
-    });
+        ++playbackRequest;
+        set({ state: "paused" });
+        playerElement.pause();
+      },
 
-    play(previous);
-  },
+      previous: () => {
+        const { playerElement, queue, previousQueue, play, current } = get();
+        if (!playerElement) return;
 
-  next: (pos = 0) => {
-    const { playerElement, queue, previousQueue, play, current } = get();
-    if (!playerElement || queue.length === 0) return;
+        if (playerElement.currentTime > 3 || previousQueue.length === 0) {
+          playerElement.currentTime = 0;
+          set({ progress: 0 });
+          return;
+        }
 
-    const next = queue[pos];
-    if (!next) return;
+        const previous = previousQueue[previousQueue.length - 1];
 
-    const skipped = queue.slice(0, pos);
+        set({
+          previousQueue: previousQueue.slice(0, -1),
+          queue: current ? [current, ...queue] : queue,
+          buffered: undefined,
+        });
 
-    set({
-      queue: queue.slice(pos + 1),
-      previousQueue: [
-        ...previousQueue,
-        ...(current ? [current] : []),
-        ...skipped,
-      ],
-      buffered: undefined,
-    });
+        play(previous);
+      },
 
-    play(next);
-  },
+      next: (pos = 0) => {
+        const { playerElement, queue, previousQueue, play, current } = get();
+        if (!playerElement || queue.length === 0) return;
 
-  toggle: () => {
-    const { playerElement, play, pause, current, state } = get();
-    if (!playerElement || !current) return;
+        const next = queue[pos];
+        if (!next) return;
 
-    if (state === "playing" || state === "loading") pause();
-    else play();
-  },
+        const skipped = queue.slice(0, pos);
 
-  addToQueue: async (src, pos, shuffle = false, clear) => {
-    const { queue: currentQueue, current, next } = get();
+        set({
+          queue: queue.slice(pos + 1),
+          previousQueue: [
+            ...previousQueue,
+            ...(current ? [current] : []),
+            ...skipped,
+          ],
+          buffered: undefined,
+        });
 
-    let songList: Array<Track> = [];
+        play(next);
+      },
 
-    if (src.type === "tracks") {
-      songList = src.tracks;
-    } else {
-      const { data } = await tryCatch(GetAlbumTracks(src.srcId, src.id));
+      toggle: () => {
+        const { playerElement, play, pause, current, state } = get();
+        if (!playerElement || !current) return;
 
-      if (data) songList = data;
-    }
+        if (state === "playing" || state === "loading") pause();
+        else play();
+      },
 
-    if (songList.length === 0) return;
+      addToQueue: async (src, pos, shuffle = false, clear) => {
+        const { queue: currentQueue, current, next } = get();
 
-    const toAdd = shuffle ? shuffleArray(songList) : songList;
-    const baseQueue = clear ? [] : currentQueue;
+        let songList: Array<Track> = [];
 
-    const newQueue =
-      pos === "next" ? [...toAdd, ...baseQueue] : [...baseQueue, ...toAdd];
+        if (src.type === "tracks") {
+          songList = src.tracks;
+        } else {
+          const { data } = await tryCatch(GetAlbumTracks(src.srcId, src.id));
 
-    set({
-      queue: newQueue,
-      current: clear === "all" ? undefined : current,
-    });
+          if (data) songList = data;
+        }
 
-    if (!current || clear === "all") next();
-  },
+        if (songList.length === 0) return;
 
-  clearQueue: () => set({ queue: [] }),
+        const toAdd = shuffle ? shuffleArray(songList) : songList;
+        const baseQueue = clear ? [] : currentQueue;
 
-  setVolume: (vol) => {
-    const { playerElement } = get();
-    if (!playerElement || vol > 1 || vol < 0) return;
+        const newQueue =
+          pos === "next" ? [...toAdd, ...baseQueue] : [...baseQueue, ...toAdd];
 
-    playerElement.volume = Number(vol.toFixed(1));
-    window.localStorage.setItem("player:volume", vol.toString());
-  },
+        set({
+          queue: newQueue,
+          current: clear === "all" ? undefined : current,
+        });
 
-  mute: () => {
-    const { playerElement } = get();
-    if (!playerElement) return;
+        if (!current || clear === "all") next();
+      },
 
-    playerElement.muted = !playerElement.muted;
-    set({ muted: playerElement.muted });
-  },
+      clearQueue: () => set({ queue: [] }),
+      removeFromSource: (id: string) => {
+        const { queue, previousQueue, current, playerElement } = get();
 
-  seek: (time) => {
-    const { playerElement, current } = get();
-    if (!playerElement || !current) return;
+        const removeCurrent = current?.source.id === id;
 
-    playerElement.currentTime = time;
-    set({ progress: time });
-  },
+        if (playerElement && removeCurrent) {
+          ++playbackRequest;
+          playerElement.pause();
+          playerElement.removeAttribute("src");
+          playerElement.load();
+        }
 
-  toggleLargeCover: () => {
-    const { largeCover } = get();
+        set({
+          queue: queue.filter((t) => t.source.id !== id),
+          previousQueue: previousQueue.filter((t) => t.source.id !== id),
+          ...(removeCurrent && {
+            current: undefined,
+            progress: undefined,
+            duration: undefined,
+            state: undefined,
+          }),
+        });
+      },
 
-    const nextState = !largeCover;
+      setVolume: (vol) => {
+        const { playerElement } = get();
+        if (!playerElement || vol > 1 || vol < 0) return;
 
-    window.localStorage.setItem("player:largeCover", nextState.toString());
-    set({ largeCover: nextState });
-  },
+        playerElement.volume = Number(vol.toFixed(1));
+      },
 
-  toggleFullscreen: () => {
-    const { fullscreen } = get();
+      mute: () => {
+        const { playerElement } = get();
+        if (!playerElement) return;
 
-    set({ fullscreen: !fullscreen });
-  },
+        playerElement.muted = !playerElement.muted;
+        set({ muted: playerElement.muted });
+      },
 
-  setLyricsType: (type) => {
-    const { lyrics } = get();
+      seek: (time) => {
+        const { playerElement, current } = get();
+        if (!playerElement || !current) return;
 
-    set({ lyrics: { ...lyrics, type } });
-  },
+        playerElement.currentTime = time;
+        set({ progress: time });
+      },
 
-  setLyricsTimestamp: (show) => {
-    const { lyrics } = get();
+      toggleLargeCover: () => {
+        const { largeCover } = get();
 
-    set({ lyrics: { ...lyrics, timestamp: show } });
-  },
-}));
+        const nextState = !largeCover;
+        set({ largeCover: nextState });
+      },
+
+      toggleFullscreen: () => {
+        const { fullscreen } = get();
+
+        set({ fullscreen: !fullscreen });
+      },
+
+      setLyricsType: (type) => {
+        const { lyrics } = get();
+
+        set({ lyrics: { ...lyrics, type } });
+      },
+
+      setLyricsTimestamp: (show) => {
+        const { lyrics } = get();
+
+        set({ lyrics: { ...lyrics, timestamp: show } });
+      },
+    }),
+    {
+      name: "player-state",
+      partialize: (state) => ({
+        volume: state.volume,
+        largeCover: state.largeCover,
+        lyrics: state.lyrics,
+        queue: state.queue,
+        previousQueue: state.previousQueue,
+        current: state.current,
+        progress: state.progress,
+        muted: state.muted,
+        playerServerUrl: state.playerServerUrl,
+      }),
+    },
+  ),
+);

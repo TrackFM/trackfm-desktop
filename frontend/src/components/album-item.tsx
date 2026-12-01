@@ -193,6 +193,7 @@ export const AlbumItem = memo(function AlbumLink({
             <Button
               size="icon-lg"
               className="size-12 rounded-full absolute bottom-4.5 right-3"
+              press="scale"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -209,6 +210,7 @@ export const AlbumItem = memo(function AlbumLink({
                     size="icon-sm"
                     variant="outline"
                     className="rounded-full"
+                    press="scale"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -222,6 +224,7 @@ export const AlbumItem = memo(function AlbumLink({
                     size="icon-sm"
                     variant="outline"
                     className="rounded-full"
+                    press="scale"
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -235,6 +238,7 @@ export const AlbumItem = memo(function AlbumLink({
                 <Button
                   className="size-12 rounded-full"
                   size="icon-lg"
+                  press="scale"
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();

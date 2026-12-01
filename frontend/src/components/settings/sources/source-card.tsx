@@ -27,11 +27,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn, tryCatch } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import Loader from "@/components/icons/loader";
 import { toast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import SourceIcon from "@/components/icons/source-icon";
+import { usePlayer } from "@/stores/player";
 
 interface SourceCardProps {
   source: MusicSource;
@@ -43,7 +44,7 @@ export default function SourceCard({ source }: SourceCardProps) {
 
   const {
     data: status,
-    isFetching,
+    isPending,
     refetch,
   } = useQuery({
     queryFn: () => GetJellyfinServerStatus(source.id),
@@ -62,7 +63,7 @@ export default function SourceCard({ source }: SourceCardProps) {
       ? "Jellyfin server"
       : "Music source";
 
-  const statusLabel = isFetching
+  const statusLabel = isPending
     ? "Checking"
     : status
       ? "Online"
@@ -87,7 +88,7 @@ export default function SourceCard({ source }: SourceCardProps) {
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground px-3 py-2.5">
         {isJellyfin ? (
           <span className="inline-flex items-center gap-1.5">
-            {isFetching ? (
+            {isPending ? (
               <Loader className="size-3" aria-hidden="true" />
             ) : (
               <span
@@ -131,36 +132,37 @@ interface SourceActionsProps extends SourceCardProps {
 
 function SourceActions({ source, refresh }: SourceActionsProps) {
   const queryClient = useQueryClient();
+  const removeFromSource = usePlayer((state) => state.removeFromSource);
 
   const isLocalFolder = source.provider === Provider.Files;
   const isJellyfin = source.provider === Provider.Jellyfin;
 
-  const { mutate } = useMutation({
+  const { mutate: removeFolder } = useMutation({
     mutationFn: () => RemoveLocalFolder(source.id),
-    // TODO: invalidate albums queries
+    onSuccess: async () => {
+      removeFromSource(source.id);
+      await queryClient.invalidateQueries({ queryKey: ["album"] });
+    },
   });
 
-  const removeJellyfin = async () => {
-    const { error } = await tryCatch(RemoveJellyfinServer(source.id));
-
-    if (error) {
-      toast.add({
-        type: "error",
-        title: "Failed to remove Jellyfin server",
-        description: "Unable to remvoe Jellyfin server, please retry",
-      });
-    } else {
+  const { mutate: removeJellyfin } = useMutation({
+    mutationFn: () => RemoveJellyfinServer(source.id),
+    onSuccess: async () => {
+      removeFromSource(source.id);
       toast.add({
         type: "success",
         title: "Successfully removed Jellyfin server",
         description: `Server "${source.name}" has been removed`,
       });
-      await queryClient.invalidateQueries({
-        queryKey: ["albums-home"],
-        refetchType: "all",
-      });
-    }
-  };
+      await queryClient.invalidateQueries({ queryKey: ["album"] });
+    },
+    onError: () =>
+      toast.add({
+        type: "error",
+        title: "Failed to remove Jellyfin server",
+        description: "Unable to remvoe Jellyfin server, please retry",
+      }),
+  });
 
   const open = async () => {
     switch (source.provider) {
@@ -216,7 +218,7 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
         <DropdownMenuGroup>
           <DropdownMenuItem
             variant="destructive"
-            onClick={isJellyfin ? removeJellyfin : () => mutate()}
+            onClick={isJellyfin ? () => removeJellyfin : () => removeFolder}
           >
             <Trash />
             Remove

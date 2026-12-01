@@ -256,6 +256,7 @@ export class SettingsData {
     "metadata": MetadataSettings;
     "sources": MusicSource[];
     "player": PlayerSettings;
+    "showBuffered": boolean;
     "preferedMusicSource": string;
 
     /** Creates a new SettingsData instance. */
@@ -271,6 +272,9 @@ export class SettingsData {
         }
         if (!("player" in $$source)) {
             this["player"] = (new PlayerSettings());
+        }
+        if (!("showBuffered" in $$source)) {
+            this["showBuffered"] = false;
         }
         if (!("preferedMusicSource" in $$source)) {
             this["preferedMusicSource"] = "";

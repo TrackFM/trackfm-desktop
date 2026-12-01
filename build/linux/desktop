@@ -2,10 +2,12 @@
 Version=1.0
 Name=TrackFM
 Comment=Your Handy Music Player
+# The Exec line includes %u to pass the URL to the application
 Exec=/usr/local/bin/trackfm %u
 Terminal=false
 Type=Application
 Icon=trackfm
-Categories=Utility
+Categories=Utility;
 StartupWMClass=trackfm
-MimeType=x-scheme-handler/trackfm
+
+MimeType=x-scheme-handler/trackfm; 

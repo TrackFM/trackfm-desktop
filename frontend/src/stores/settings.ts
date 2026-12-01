@@ -17,6 +17,8 @@ const defaultSettings = {
     port: "",
   },
   sources: [],
+  preferedMusicSource: "",
+  showBuffered: true,
 } satisfies SettingsData;
 
 interface Settings {
