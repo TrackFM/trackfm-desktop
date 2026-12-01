@@ -39,25 +39,29 @@ func RegisterFilesProviderEvents() {
 	application.RegisterEvent[string]("metadata:folder:start")
 	application.RegisterEvent[FolderScanErrorEventData]("metadata:folder:error")
 	application.RegisterEvent[string]("metadata:folder:end")
+
+	application.RegisterEvent[application.Void]("metadata:album:identified")
 	application.RegisterEvent[FileDropsEventData]("files:dropped")
 }
 
 type FilesProvider struct {
-	app      *application.App
-	db       *generated.Queries
-	task     *TaskService
-	settings *SettingsService
+	app           *application.App
+	db            *generated.Queries
+	task          *TaskService
+	settings      *SettingsService
+	notifications *NotificationsService
 
 	mu  sync.Mutex
 	ctx context.Context
 }
 
-func NewFilesProviderService(app *application.App, db *generated.Queries, taskService *TaskService, settingsService *SettingsService, ctx context.Context) *FilesProvider {
+func NewFilesProviderService(app *application.App, db *generated.Queries, taskService *TaskService, settingsService *SettingsService, notificationsService *NotificationsService, ctx context.Context) *FilesProvider {
 	return &FilesProvider{
 		app,
 		db,
 		taskService,
 		settingsService,
+		notificationsService,
 
 		sync.Mutex{},
 		ctx,
@@ -79,7 +83,6 @@ func (f *FilesProvider) AddFolder(name, path string) error {
 		case 0:
 			return errors.New("local folder already configured as a music source")
 		case 1:
-			// TODO: if we delete it maybe else only error or delete also music files in db ?
 			settings.Sources = slices.Delete(settings.Sources, i, i+1)
 			i--
 		case -1:
@@ -168,7 +171,12 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 					CacheImages: f.settings.settingsData.Metadata.CacheImages,
 				})
 
-				return f.saveAlbumToDb(album)
+				if err := f.saveAlbumToDb(album); err != nil {
+					return err
+				}
+
+				f.app.Event.Emit("metadata:album:identified")
+				return nil
 			},
 		}
 		f.task.QueueTask(tasks, task)
@@ -179,6 +187,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 	go func() {
 		tasks.wg.Wait()
 		f.app.Event.Emit("metadata:folder:end", id)
+		// TODO: create notification on scan endend
 	}()
 
 	if err != nil {

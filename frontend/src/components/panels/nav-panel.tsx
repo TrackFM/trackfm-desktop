@@ -98,6 +98,7 @@ export default function NavPanel() {
               size="lg"
               className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
               render={<Link to="/settings" />}
+              press="scale"
             >
               <Cog />
               Settings

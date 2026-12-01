@@ -219,7 +219,6 @@ ORDER BY t.play_count DESC, t.last_played_at DESC;
 SELECT * FROM album_with_artists ORDER BY added_at DESC;
 
 -- name: GetAlbumsFromArtist :many
--- TODO: query where mbzid
 SELECT *
 FROM album_with_artists awa
 WHERE
@@ -238,6 +237,18 @@ WHERE
     AND awa.mbz_release_group_id != sqlc.arg (exclude_album_id)
 ORDER BY awa.released_date DESC;
 
+-- name: GetNotifications :many
+SELECT *
+FROM notifications
+ORDER BY is_read ASC, created_at DESC, id DESC
+LIMIT ?;
+
+-- name: ReadNotification :exec
+UPDATE notifications SET is_read = 1 WHERE id = ?;
+
+-- name: ReadAllNotifications :exec
+UPDATE notifications SET is_read = 1;
+
 -- name: GetSourceTracksCount :one
 SELECT COUNT(*) FROM tracks WHERE srcId = ?;
 
@@ -252,3 +263,9 @@ DELETE FROM albums WHERE srcId = ?;
 
 -- name: RemoveArtistsFromSource :exec
 DELETE FROM artists WHERE srcId = ?;
+
+-- name: RemoveNotificationsById :exec
+DELETE FROM notifications WHERE id = ?;
+
+-- name: RemoveAllNotifications :exec
+DELETE FROM notifications;

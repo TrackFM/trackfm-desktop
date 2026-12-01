@@ -222,7 +222,6 @@ type GetAlbumsFromArtistParams struct {
 	ExcludeAlbumID string  `json:"exclude_album_id"`
 }
 
-// TODO: query where mbzid
 func (q *Queries) GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error) {
 	rows, err := q.db.QueryContext(ctx, getAlbumsFromArtist, arg.ArtistID, arg.ExcludeAlbumID)
 	if err != nil {
@@ -444,6 +443,43 @@ func (q *Queries) GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
 	return items, nil
 }
 
+const getNotifications = `-- name: GetNotifications :many
+SELECT id, title, description, type, is_read, created_at
+FROM notifications
+ORDER BY is_read ASC, created_at DESC, id DESC
+LIMIT ?
+`
+
+func (q *Queries) GetNotifications(ctx context.Context, limit int64) ([]Notification, error) {
+	rows, err := q.db.QueryContext(ctx, getNotifications, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Notification
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Description,
+			&i.Type,
+			&i.IsRead,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getRecentlyAdded = `-- name: GetRecentlyAdded :many
 SELECT id, srcid, mbzid, mbz_release_group_id, path, title, thumbnail_url, cover_url, saved_thumbnail, saved_cover, released_date, added_at, play_count, artists FROM album_with_artists ORDER BY added_at DESC
 `
@@ -553,6 +589,24 @@ func (q *Queries) GetTrackLyrics(ctx context.Context, id string) (GetTrackLyrics
 	return i, err
 }
 
+const readAllNotifications = `-- name: ReadAllNotifications :exec
+UPDATE notifications SET is_read = 1
+`
+
+func (q *Queries) ReadAllNotifications(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, readAllNotifications)
+	return err
+}
+
+const readNotification = `-- name: ReadNotification :exec
+UPDATE notifications SET is_read = 1 WHERE id = ?
+`
+
+func (q *Queries) ReadNotification(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, readNotification, id)
+	return err
+}
+
 const removeAlbumsFromSource = `-- name: RemoveAlbumsFromSource :exec
 DELETE FROM albums WHERE srcId = ?
 `
@@ -562,12 +616,30 @@ func (q *Queries) RemoveAlbumsFromSource(ctx context.Context, srcid string) erro
 	return err
 }
 
+const removeAllNotifications = `-- name: RemoveAllNotifications :exec
+DELETE FROM notifications
+`
+
+func (q *Queries) RemoveAllNotifications(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, removeAllNotifications)
+	return err
+}
+
 const removeArtistsFromSource = `-- name: RemoveArtistsFromSource :exec
 DELETE FROM artists WHERE srcId = ?
 `
 
 func (q *Queries) RemoveArtistsFromSource(ctx context.Context, srcid string) error {
 	_, err := q.db.ExecContext(ctx, removeArtistsFromSource, srcid)
+	return err
+}
+
+const removeNotificationsById = `-- name: RemoveNotificationsById :exec
+DELETE FROM notifications WHERE id = ?
+`
+
+func (q *Queries) RemoveNotificationsById(ctx context.Context, id string) error {
+	_, err := q.db.ExecContext(ctx, removeNotificationsById, id)
 	return err
 }
 

@@ -14,19 +14,23 @@ type Querier interface {
 	GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]AlbumWithArtist, error)
 	GetAlbumTracks(ctx context.Context, arg GetAlbumTracksParams) ([]TrackWithDetail, error)
 	GetAlbums(ctx context.Context) ([]AlbumWithArtist, error)
-	// TODO: query where mbzid
 	GetAlbumsFromArtist(ctx context.Context, arg GetAlbumsFromArtistParams) ([]AlbumWithArtist, error)
 	GetArtistById(ctx context.Context, arg GetArtistByIdParams) ([]Artist, error)
 	GetArtists(ctx context.Context) ([]Artist, error)
 	GetMostPlayedTracks(ctx context.Context) ([]TrackWithDetail, error)
 	GetNewReleases(ctx context.Context) ([]AlbumWithArtist, error)
+	GetNotifications(ctx context.Context, limit int64) ([]Notification, error)
 	GetRecentlyAdded(ctx context.Context) ([]AlbumWithArtist, error)
 	GetSourceAlbumsCount(ctx context.Context, srcid string) (int64, error)
 	GetSourceTracksCount(ctx context.Context, srcid string) (int64, error)
 	GetTrackById(ctx context.Context, id string) (Track, error)
 	GetTrackLyrics(ctx context.Context, id string) (GetTrackLyricsRow, error)
+	ReadAllNotifications(ctx context.Context) error
+	ReadNotification(ctx context.Context, id string) error
 	RemoveAlbumsFromSource(ctx context.Context, srcid string) error
+	RemoveAllNotifications(ctx context.Context) error
 	RemoveArtistsFromSource(ctx context.Context, srcid string) error
+	RemoveNotificationsById(ctx context.Context, id string) error
 	RemoveTracksFromSource(ctx context.Context, srcid string) error
 	SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error)
 	UpdatePlayCount(ctx context.Context, id string) error

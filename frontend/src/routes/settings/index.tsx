@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ResetSettings } from "@services/internal/services/settingsservice";
 import { DatabaseX } from "lucide-react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -23,9 +24,17 @@ import AddSource from "@/components/settings/sources/add-source";
 
 export const Route = createFileRoute("/settings/")({
   component: RouteComponent,
+  validateSearch: z.object({
+    tab: z
+      .enum(["general", "playback", "sources", "advanced"])
+      .default("general")
+      .optional(),
+  }),
 });
 
 function RouteComponent() {
+  const { tab } = Route.useSearch();
+
   const resetSettings = () => {
     ResetSettings().catch((err: Error) =>
       toast.add({ type: "error", title: "Error", description: err.message }),
@@ -41,10 +50,7 @@ function RouteComponent() {
         </Button>
       </div>
 
-      <Tabs
-        defaultValue="general"
-        className="flex-1 min-h-0 flex flex-col gap-4"
-      >
+      <Tabs defaultValue={tab} className="flex-1 min-h-0 flex flex-col gap-4">
         <TabsList
           variant="primary"
           className="shrink-0 gap-1 group-data-horizontal/tabs:h-9"
@@ -116,7 +122,7 @@ function SourcesSettings() {
             ))}
           </div>
         ) : (
-          <div className="h-full flex flex-col gap-3 items-center justify-center opacity-70">
+          <div className=" flex flex-col gap-3 items-center justify-center opacity-70">
             <DatabaseX />
             <p>No sources configured</p>
           </div>

@@ -19,6 +19,11 @@ export const AuthSuccess = "auth:success";
 export const FilesDropped = "files:dropped";
 
 /**
+ * Name of the custom event "metadata:album:identified".
+ */
+export const MetadataAlbumIdentified = "metadata:album:identified";
+
+/**
  * Name of the custom event "metadata:folder:end".
  */
 export const MetadataFolderEnd = "metadata:folder:end";
@@ -32,6 +37,11 @@ export const MetadataFolderError = "metadata:folder:error";
  * Name of the custom event "metadata:folder:start".
  */
 export const MetadataFolderStart = "metadata:folder:start";
+
+/**
+ * Name of the custom event "notifications:new".
+ */
+export const NotificationsNew = "notifications:new";
 
 /**
  * Name of the custom event "player:jellyfin-progress".

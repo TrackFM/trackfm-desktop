@@ -14,9 +14,11 @@ declare module "@wailsio/runtime" {
         interface CustomEvents {
             "auth:success": boolean;
             "files:dropped": services$0.FileDropsEventData;
+            "metadata:album:identified": void;
             "metadata:folder:end": string;
             "metadata:folder:error": services$0.FolderScanErrorEventData;
             "metadata:folder:start": string;
+            "notifications:new": boolean;
             "player:jellyfin-progress": services$0.JellyfinPlaybackData;
             "player:jellyfin-start": services$0.JellyfinPlaybackData;
             "player:jellyfin-stop": services$0.JellyfinPlaybackData;

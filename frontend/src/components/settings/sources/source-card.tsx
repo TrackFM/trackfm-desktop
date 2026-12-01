@@ -10,12 +10,13 @@ import {
   RemoveJellyfinServer,
 } from "@services/internal/services/jellyfinprovider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Browser } from "@wailsio/runtime";
+import { Browser, Events } from "@wailsio/runtime";
 import {
   RemoveLocalFolder,
   RevealInExplorer,
 } from "@services/internal/services/filesprovider";
 import { GetSourceStats } from "@services/internal/services/player";
+import { useEffect } from "react";
 import type { MusicSource } from "@services/internal/services";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,17 +46,29 @@ export default function SourceCard({ source }: SourceCardProps) {
   const {
     data: status,
     isPending,
-    refetch,
+    refetch: refetchStatus,
   } = useQuery({
     queryFn: () => GetJellyfinServerStatus(source.id),
     queryKey: [source.id, "status"],
     enabled: isJellyfin,
   });
 
-  const { data: items, isLoading: isLoadingStats } = useQuery({
+  const {
+    data: items,
+    isLoading: isLoadingStats,
+    refetch: refetchStats,
+  } = useQuery({
     queryFn: () => GetSourceStats(source.id),
     queryKey: [source.id, "stats"],
   });
+
+  useEffect(() => {
+    if (source.provider !== Provider.Files) return;
+
+    const unsub = Events.On("metadata:album:identified", () => refetchStats());
+
+    return () => unsub();
+  }, [source]);
 
   const providerLabel = isLocalFolder
     ? "Local folder"
@@ -82,7 +95,7 @@ export default function SourceCard({ source }: SourceCardProps) {
               : source.url}
           </p>
         </div>
-        <SourceActions source={source} refresh={refetch} />
+        <SourceActions source={source} refresh={refetchStatus} />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs text-muted-foreground px-3 py-2.5">
@@ -143,6 +156,7 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
       removeFromSource(source.id);
       await queryClient.invalidateQueries({ queryKey: ["album"] });
     },
+    onError: (err) => console.error(err),
   });
 
   const { mutate: removeJellyfin } = useMutation({
@@ -218,7 +232,7 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
         <DropdownMenuGroup>
           <DropdownMenuItem
             variant="destructive"
-            onClick={isJellyfin ? () => removeJellyfin : () => removeFolder}
+            onClick={isJellyfin ? () => removeJellyfin() : () => removeFolder()}
           >
             <Trash />
             Remove

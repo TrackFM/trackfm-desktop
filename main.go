@@ -32,6 +32,7 @@ type App struct {
 	filesProvider    *services.FilesProvider
 	jellyfinProvider *services.JellyfinProvider
 	player           *services.Player
+	notifcations     *services.NotificationsService
 
 	db *generated.Queries
 
@@ -86,14 +87,16 @@ func main() {
 	trackfmApp.db = generated.New(db)
 
 	trackfmApp.secrets = services.NewSecretsService(trackfmApp.core)
+	trackfmApp.notifcations = services.NewNotificationsService(app)
 	trackfmApp.task = services.NewTaskService(trackfmApp.core, trackfmApp.ctx)
 	trackfmApp.auth = services.NewAuthService(trackfmApp.core, trackfmApp.secrets)
-	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.ctx)
+	trackfmApp.filesProvider = services.NewFilesProviderService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.settings, trackfmApp.notifcations, trackfmApp.ctx)
 	trackfmApp.jellyfinProvider = services.NewJellyfinService(trackfmApp.core, trackfmApp.db, trackfmApp.task, trackfmApp.secrets, trackfmApp.settings, trackfmApp.ctx)
 	trackfmApp.player = services.NewPlayerService(trackfmApp.core, trackfmApp.db, trackfmApp.settings, trackfmApp.jellyfinProvider, trackfmApp.ctx)
 
 	appServices := []application.Service{
 		application.NewService(trackfmApp.secrets),
+		application.NewService(trackfmApp.notifcations),
 		application.NewService(trackfmApp.settings),
 		application.NewService(trackfmApp.auth),
 		application.NewService(trackfmApp.filesProvider),

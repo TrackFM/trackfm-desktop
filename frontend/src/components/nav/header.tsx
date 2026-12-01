@@ -157,7 +157,7 @@ function Indicator({ side = "left" }: IndicatorProps) {
   return (
     <span
       className={cn(
-        "size-3 z-10 rounded-full bg-primary absolute -top-1 border border-input",
+        "size-2.75 z-10 rounded-full bg-primary absolute -top-1 border border-input",
         side === "left" ? "-left-1" : "-right-1",
       )}
     />

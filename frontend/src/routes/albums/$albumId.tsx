@@ -18,7 +18,7 @@ import { GetArtistAlbums } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
-import type { Album, Artist, Track } from "@services/internal/lib/player";
+import type { Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
 import { Button } from "@/components/ui/button";
 import Image from "@/components/ui/image";

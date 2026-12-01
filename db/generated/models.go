@@ -58,6 +58,15 @@ type Artist struct {
 	SavedFanart  *string `json:"saved_fanart"`
 }
 
+type Notification struct {
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Type        string    `json:"type"`
+	IsRead      int64     `json:"is_read"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 type SearchIndex struct {
 	ItemType    string `json:"item_type"`
 	ItemID      string `json:"item_id"`

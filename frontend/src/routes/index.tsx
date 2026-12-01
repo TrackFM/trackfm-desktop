@@ -1,11 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
-import {
-  GetAlbums,
-  GetMostPlayedTracks,
-  GetRecentReleases,
-  GetRecentlyAdded,
-} from "@services/internal/services/player";
-import { useQuery } from "@tanstack/react-query";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import { DatabaseX } from "lucide-react";
 import { greeter } from "@/lib/utils";
 import { useSession } from "@/stores/session";
 import ItemCarousel, {
@@ -13,6 +7,13 @@ import ItemCarousel, {
   ItemCarouselLoading,
 } from "@/components/item-carousel";
 import { AlbumItem, TrackItem } from "@/components/album-item";
+import {
+  useAlbumsQuery,
+  useMostPlayedTracksQuery,
+  useRecentAlbumsQuery,
+  useRecentlyAddedAlbumsQuery,
+} from "@/queries/albums";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   component: PageComponent,
@@ -21,35 +22,61 @@ export const Route = createFileRoute("/")({
 function PageComponent() {
   const session = useSession((state) => state.data);
 
+  const { data: albums } = useAlbumsQuery(true);
+  const { data: recentAlbums } = useRecentAlbumsQuery();
+  const { data: recentlyAddedAlbums } = useRecentlyAddedAlbumsQuery();
+  const { data: mostPlayedTracks } = useMostPlayedTracksQuery();
+
+  const isEmpty =
+    albums?.length === 0 &&
+    recentAlbums?.length === 0 &&
+    recentlyAddedAlbums?.length === 0 &&
+    mostPlayedTracks?.length === 0;
+
   return (
-    <div className="flex flex-col mt-8 gap-12">
+    <div className="flex flex-col mt-8 gap-12 flex-1">
       <div className="space-y-1">
         <h3 className="text-5xl font-bold mb-2">
           {greeter(session?.user.name)}
         </h3>
-        <p className="font-light text-lg opacity-70">What are we listening ?</p>
+        {!isEmpty && (
+          <p className="font-light text-lg opacity-70">
+            What are we listening ?
+          </p>
+        )}
       </div>
-      <div className="space-y-8">
-        <AlbumCarousel />
-        <RecentlyAddedCarousel />
-        <RecentReleasesCaroussel />
-        <MostPlayedCarousel />
-      </div>
+      {isEmpty ? (
+        <div className="flex-1 flex flex-col justify-center items-center">
+          <div className="flex flex-col items-center gap-2 p-6">
+            <DatabaseX />
+            <h3 className="text-lg font-semibold">No Sources Configured</h3>
+            <p className="text-sm opacity-70">
+              Add one or more sources to start listening to music.
+            </p>
+            <Button
+              press="scale"
+              render={
+                <Link to="/settings" search={{ tab: "sources" }}>
+                  Configure a Source
+                </Link>
+              }
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-8">
+          <AlbumCarousel />
+          <RecentlyAddedCarousel />
+          <RecentReleasesCaroussel />
+          <MostPlayedCarousel />
+        </div>
+      )}
     </div>
   );
 }
 
 function AlbumCarousel() {
-  const {
-    data: albums,
-    isLoading,
-    refetch,
-    error,
-  } = useQuery({
-    queryKey: ["albums-home"],
-    queryFn: () => GetAlbums(true),
-    staleTime: Infinity,
-  });
+  const { data: albums, isLoading, refetch } = useAlbumsQuery(true);
 
   if (isLoading)
     return <ItemCarouselLoading title="Explore from your library" />;
@@ -80,15 +107,7 @@ function AlbumCarousel() {
 }
 
 function RecentReleasesCaroussel() {
-  const {
-    data: albums,
-    isLoading,
-    refetch,
-    error,
-  } = useQuery({
-    queryKey: ["recent-albums"],
-    queryFn: GetRecentReleases,
-  });
+  const { data: albums, isLoading, refetch } = useRecentAlbumsQuery();
 
   if (isLoading) return <ItemCarouselLoading title="Recent Releases" />;
 
@@ -114,15 +133,7 @@ function RecentReleasesCaroussel() {
 }
 
 function MostPlayedCarousel() {
-  const {
-    data: tracks,
-    isLoading,
-    refetch,
-    error,
-  } = useQuery({
-    queryKey: ["most-played-tracks"],
-    queryFn: GetMostPlayedTracks,
-  });
+  const { data: tracks, isLoading, refetch } = useMostPlayedTracksQuery();
 
   if (isLoading) return <ItemCarouselLoading title="Most Played Tracks" />;
 
@@ -152,15 +163,7 @@ function MostPlayedCarousel() {
 }
 
 function RecentlyAddedCarousel() {
-  const {
-    data: tracks,
-    isLoading,
-    refetch,
-    error,
-  } = useQuery({
-    queryKey: ["recently-added-albums"],
-    queryFn: GetRecentlyAdded,
-  });
+  const { data: tracks, isLoading, refetch } = useRecentlyAddedAlbumsQuery();
 
   if (isLoading) return <ItemCarouselLoading title="Recently Added" />;
 

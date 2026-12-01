@@ -34,8 +34,16 @@ export function PreferedMusicSourceField() {
 
   if (!sources || sources.length === 0) {
     return (
-      <Field orientation="horizontal">
-        <FieldLabel htmlFor="bind">Prefered Music Source</FieldLabel>
+      <Field orientation="horizontal" className="justify-between">
+        <div className="space-y-1.25">
+          <FieldLabel htmlFor="preferedMusicSource">
+            Prefered Music Source
+          </FieldLabel>
+          <FieldDescription>
+            Music source from wich all displayed & played items will use data
+            from.
+          </FieldDescription>
+        </div>
         <Select disabled>
           <SelectTrigger>
             <SelectValue placeholder="No source" />
@@ -100,8 +108,12 @@ export function PrimaryColorField() {
   const inputColorRef = useRef<HTMLInputElement>(null);
 
   return (
-    <Field orientation="horizontal">
-      <FieldLabel htmlFor="bind">Primary Color</FieldLabel>
+    <Field orientation="horizontal" className="justify-between">
+      <div className="space-y-1.25">
+        <FieldLabel htmlFor="bind">Primary Color</FieldLabel>
+        <FieldDescription>Primary color used in the app.</FieldDescription>
+      </div>
+
       <Button
         variant="outline"
         className="active:not-aria-[haspopup]:translate-y-0"
@@ -134,8 +146,14 @@ export function MetadataSeparatorField() {
   );
 
   return (
-    <Field orientation="horizontal">
-      <FieldLabel htmlFor="separator">Metadata Separator</FieldLabel>
+    <Field orientation="horizontal" className="justify-between">
+      <div className="space-y-1.25">
+        <FieldLabel htmlFor="separator">Metadata Separator</FieldLabel>
+        <FieldDescription>
+          String that split for instance album artist names (e.g. "artist1;
+          artists2" )
+        </FieldDescription>
+      </div>
       <Input id="separator" className="w-25" {...metadataSeparatorField} />
     </Field>
   );
@@ -148,8 +166,14 @@ export function MetadataCacheImageField() {
   );
 
   return (
-    <Field orientation="horizontal">
-      <FieldLabel htmlFor="cacheImage">Cache Images</FieldLabel>
+    <Field orientation="horizontal" className="justify-between">
+      <div className="space-y-1.25">
+        <FieldLabel htmlFor="cacheImage">Cache Images</FieldLabel>
+        <FieldDescription>
+          Write Album & Artists images to disk instead of fetching it over the
+          internet.
+        </FieldDescription>
+      </div>
       <Switch
         id="cacheImage"
         checked={metadataCacheImageField.value}
