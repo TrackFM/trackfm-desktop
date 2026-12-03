@@ -13,9 +13,7 @@ export default function AppContent({ children, className }: AppContentProps) {
     <ScrollArea
       className={cn("flex-1 min-h-0 @container/app-content", className)}
     >
-      <div className="pt-14 px-3 pb-2 flex flex-col flex-1 min-h-full">
-        {children}
-      </div>
+      <div className="pt-14 px-3 pb-2 flex flex-col h-full">{children}</div>
     </ScrollArea>
   );
 }

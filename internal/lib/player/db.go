@@ -9,85 +9,47 @@ import (
 	"trackfm/internal/utils"
 )
 
-func parseArtistsJSON(playerBaseUrl, raw string) []Artist {
-	if raw == "" {
-		return nil
+func parseArtist(playerBaseUrl string, raw artistDB) Artist {
+	return Artist{
+		Source: []Source{
+			{
+				Id:   raw.SrcId,
+				Type: Files,
+			},
+		},
+		Id:           raw.Id,
+		MbzId:        raw.MbzId,
+		Name:         raw.Name,
+		PrimaryUrl:   raw.PrimaryUrl,
+		SavedPrimary: utils.ImgFromCache(playerBaseUrl, raw.SavedPrimary),
+		LogoUrl:      raw.LogoUrl,
+		SavedLogo:    utils.ImgFromCache(playerBaseUrl, raw.SavedLogo),
+		FanartUrl:    raw.FanartUrl,
+		SavedFanart:  utils.ImgFromCache(playerBaseUrl, raw.SavedFanart),
 	}
+}
 
-	var artists []Artist
-
-	if err := json.Unmarshal([]byte(raw), &artists); err != nil {
-		return nil
-	}
-
-	for i := range artists {
-		a := &artists[i]
-		a.SavedPrimary = utils.ImgFromCache(playerBaseUrl, a.SavedPrimary)
-		a.SavedLogo = utils.ImgFromCache(playerBaseUrl, a.SavedLogo)
-		a.SavedFanart = utils.ImgFromCache(playerBaseUrl, a.SavedFanart)
+func parseArtists(playerBaseUrl string, raw []artistDB) []Artist {
+	artists := make([]Artist, 0, len(raw))
+	for _, a := range raw {
+		artists = append(artists, parseArtist(playerBaseUrl, a))
 	}
 
 	return artists
 }
 
-func parseTracksJSON(playerBaseUrl, raw string) []Track {
+func parseArtistsJSON(playerBaseUrl, raw string) []Artist {
 	if raw == "" {
 		return nil
 	}
 
-	var refs []trackDB
+	var artists []artistDB
 
-	if err := json.Unmarshal([]byte(raw), &refs); err != nil {
+	if err := json.Unmarshal([]byte(raw), &artists); err != nil {
 		return nil
 	}
 
-	tracks := make([]Track, 0, len(refs))
-
-	for _, r := range refs {
-		thumbnail := ""
-		if r.SavedThumbnail != nil && *r.SavedThumbnail != "" {
-			thumbnail = utils.PlayerImage(playerBaseUrl, *r.SavedThumbnail)
-		}
-
-		for i := range r.Artists {
-			a := &r.Artists[i]
-			a.SavedPrimary = utils.ImgFromCache(playerBaseUrl, a.SavedPrimary)
-			a.SavedLogo = utils.ImgFromCache(playerBaseUrl, a.SavedLogo)
-			a.SavedFanart = utils.ImgFromCache(playerBaseUrl, a.SavedFanart)
-		}
-
-		tracks = append(tracks, Track{
-			Source: Source{
-				Id:   r.SrcId,
-				Type: Files,
-				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.Id),
-				Uri:  &r.Path,
-			},
-
-			Id:         r.Id,
-			MbzId:      r.MbzId,
-			Title:      r.Title,
-			AlbumId:    r.AlbumId,
-			AlbumTitle: r.AlbumTitle,
-			Duration:   r.DurationMs,
-			Artists:    r.Artists,
-			DiscNo:     r.DiscNo,
-			TrackNo:    r.TrackNo,
-
-			PlayCount:  r.PlayCount,
-			Image:      r.ThumbnailUrl,
-			SavedImage: &thumbnail,
-
-			Specs: &TrackSpec{
-				BitRate:    r.Bitrate,
-				SampleRate: r.SampleRate,
-				Channels:   r.Channels,
-				Format:     r.Format,
-			},
-		})
-	}
-
-	return tracks
+	return parseArtists(playerBaseUrl, artists)
 }
 
 func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithArtist) Album {

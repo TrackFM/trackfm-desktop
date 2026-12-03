@@ -34,7 +34,7 @@ function PageComponent() {
     mostPlayedTracks?.length === 0;
 
   return (
-    <div className="flex flex-col mt-8 gap-12 flex-1">
+    <div className="flex flex-col mt-8 gap-12 mb-8 flex-1">
       <div className="space-y-1">
         <h3 className="text-5xl font-bold mb-2">
           {greeter(session?.user.name)}

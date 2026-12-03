@@ -25,8 +25,8 @@ func ParseAlbumArtists(artists, separator string) []string {
 
 	parts := strings.Split(artists, separator)
 
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
+	for i := range parts {
+		parts[i] = strings.TrimSpace(parts[i])
 	}
 
 	return parts

@@ -8,6 +8,7 @@ import { Events } from "@wailsio/runtime";
 import { differenceInMilliseconds } from "date-fns";
 import { Provider } from "@services/internal/lib/player";
 import { persist } from "zustand/middleware";
+import { usePanels } from "./panels";
 import type { Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
 import { renewTrackServerUrl, shuffleArray, tryCatch } from "@/lib/utils";
@@ -456,6 +457,7 @@ export const usePlayer = create<Player>()(
       },
 
       addToQueue: async (src, pos, shuffle = false, clear) => {
+        const openPanel = usePanels.getState().open;
         const { queue: currentQueue, current, next } = get();
 
         let songList: Array<Track> = [];
@@ -482,6 +484,7 @@ export const usePlayer = create<Player>()(
         });
 
         if (!current || clear === "all") next();
+        openPanel("queue");
       },
 
       clearQueue: () => set({ queue: [] }),

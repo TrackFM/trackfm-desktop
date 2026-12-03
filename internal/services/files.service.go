@@ -187,7 +187,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 	go func() {
 		tasks.wg.Wait()
 		f.app.Event.Emit("metadata:folder:end", id)
-		f.notifications.CreateNotification("scan", "Scan Finished", fmt.Sprintf("Scanning of folder %s ended", folderPath))
+		f.notifications.CreateNotification("scan", "Scan Finished", fmt.Sprintf("Scan of folder %s ended", folderPath))
 	}()
 
 	if err != nil {
@@ -224,7 +224,6 @@ func (f *FilesProvider) Rescan(id string) error {
 }
 
 func (f *FilesProvider) RemoveLocalFolder(srcId string) error {
-
 	if err := f.settings.RemoveSource(srcId); err != nil {
 		return err
 	}
@@ -237,7 +236,7 @@ func (f *FilesProvider) RemoveLocalFolder(srcId string) error {
 		return err
 	}
 
-	if err := f.db.RemoveArtistsFromSource(f.ctx, srcId); err != nil {
+	if err := f.db.RemoveArtists(f.ctx); err != nil {
 		return err
 	}
 

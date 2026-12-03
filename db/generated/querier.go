@@ -30,7 +30,7 @@ type Querier interface {
 	ReadNotification(ctx context.Context, id string) error
 	RemoveAlbumsFromSource(ctx context.Context, srcid string) error
 	RemoveAllNotifications(ctx context.Context) error
-	RemoveArtistsFromSource(ctx context.Context, srcid string) error
+	RemoveArtists(ctx context.Context) error
 	RemoveNotificationsById(ctx context.Context, id string) error
 	RemoveTracksFromSource(ctx context.Context, srcid string) error
 	SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error)

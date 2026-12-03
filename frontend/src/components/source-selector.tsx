@@ -72,7 +72,7 @@ export default function SourceSelector({
           }}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent alignItemWithTrigger={false} align="start">
         <SelectGroup>
           <SelectLabel>Sources</SelectLabel>
           {sources.map((s) => (

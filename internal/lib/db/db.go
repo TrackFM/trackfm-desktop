@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 	"os"
 	"path/filepath"
@@ -15,16 +16,9 @@ func Init(dbSchema []byte) *sql.DB {
 		panic(err)
 	}
 
-	dbString := filepath.Join(configDir, "trackfm", "trackfm.db")
+	dbString := fmt.Sprintf("file:%s%s", filepath.Join(configDir, "trackfm", "trackfm.db"), "?_pragma=foreign_keys(1)&_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)")
 	db, err := sql.Open("sqlite", dbString)
 	if err != nil {
-		log.Fatal(err)
-	}
-	if _, err := db.Exec("PRAGMA foreign_keys = ON;"); err != nil {
-		log.Fatal(err)
-	}
-
-	if _, err := db.Exec("PRAGMA journal_mode = WAL;"); err != nil {
 		log.Fatal(err)
 	}
 

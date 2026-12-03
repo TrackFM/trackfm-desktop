@@ -103,7 +103,7 @@ function SourcesSettings() {
 
   return (
     <ScrollArea className="flex-1 min-h-0">
-      <div className="pr-3 pb-3 h-full flex flex-col gap-4">
+      <div className="pr-3 pb-3 min-h-full flex flex-col gap-4">
         <div className="flex justify-between items-center">
           <div className="flex flex-col gap-2">
             <h3 className="text-xl font-semibold">Sources</h3>
@@ -122,7 +122,7 @@ function SourcesSettings() {
             ))}
           </div>
         ) : (
-          <div className=" flex flex-col gap-3 items-center justify-center opacity-70">
+          <div className="flex-1 flex flex-col gap-3 items-center justify-center opacity-70">
             <DatabaseX />
             <p>No sources configured</p>
           </div>

@@ -16,7 +16,7 @@ import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { GetArtistAlbums } from "@services/internal/services/player";
 import { Provider } from "@services/internal/lib/player";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import type { Artist, Track } from "@services/internal/lib/player";
 import { usePlayer } from "@/stores/player";
@@ -164,7 +164,7 @@ function RouteComponent() {
         ))}
       </div>
 
-      <pre>{JSON.stringify(album, null, 2)}</pre>
+      {/* <pre>{JSON.stringify(album, null, 2)}</pre> */}
     </>
   );
 }
@@ -413,7 +413,21 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
 
                 <td>{t.title}</td>
 
-                <td>{t.artists?.map((a) => a.name).join(", ")}</td>
+                <td>
+                  {t.artists?.map((a, i) => (
+                    <Fragment key={a.id}>
+                      {i > 0 && ", "}
+                      <Link
+                        to="/artists/$artistId"
+                        params={{ artistId: a.mbzid || a.id }}
+                        className="hover:underline"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {a.name}
+                      </Link>
+                    </Fragment>
+                  ))}
+                </td>
 
                 <td className="text-right pr-4 whitespace-nowrap">
                   {formatTime(t.duration / 1000)}

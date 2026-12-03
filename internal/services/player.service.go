@@ -186,9 +186,7 @@ func (p *Player) GetAlbums(shuffle bool) []playerLib.Album {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 	}
 
-	for _, a := range jellyfinAlbums {
-		albums = append(albums, a)
-	}
+	albums = append(albums, jellyfinAlbums...)
 
 	if shuffle {
 		rand.Shuffle(len(albums), func(i, j int) {
@@ -255,7 +253,7 @@ func (p *Player) GetArtist(artistId string) playerLib.Artist {
 func (p *Player) GetAlbumTracks(sourceId, albumId string) ([]playerLib.Track, error) {
 	switch p.getSourceProvider(sourceId) {
 	case playerLib.Files:
-		tracks, err := p.db.GetAlbumTracks(p.ctx, generated.GetAlbumTracksParams{AlbumID: albumId, AlbumMbzReleaseGroup: &albumId})
+		tracks, err := p.db.GetAlbumTracks(p.ctx, generated.GetAlbumTracksParams{SrcID: sourceId, AlbumID: albumId})
 		if err != nil {
 			return nil, err
 		}
@@ -336,9 +334,7 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 	}
 
-	for _, a := range jellyfinAlbums {
-		albums = append(albums, a)
-	}
+	albums = append(albums, jellyfinAlbums...)
 
 	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
 		return strings.Compare(*b.ReleaseDate, *a.ReleaseDate)
@@ -358,9 +354,7 @@ func (p *Player) GetRecentlyAdded() []playerLib.Album {
 		albums = append(albums, playerLib.AlbumFromRow(p.GetUrl(), true, a))
 	}
 
-	for _, a := range jellyfinAlbums {
-		albums = append(albums, a)
-	}
+	albums = append(albums, jellyfinAlbums...)
 
 	slices.SortStableFunc(albums, func(a, b playerLib.Album) int {
 		return b.AddedAt.Compare(a.AddedAt)

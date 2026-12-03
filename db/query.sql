@@ -19,7 +19,6 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
-    srcId = excluded.srcId,
     mbzid = COALESCE(
         NULLIF(excluded.mbzid, ''),
         artists.mbzid
@@ -169,12 +168,23 @@ WHERE
 SELECT * FROM tracks WHERE id = ?;
 
 -- name: GetAlbumTracks :many
-SELECT *
-FROM track_with_details
+SELECT t.*
+FROM track_with_details t
 WHERE
-    album_id = ?
-    OR album_mbz_release_group = ?
-ORDER BY disc_no, track_no;
+    t.srcId = sqlc.arg (src_id)
+    AND t.album_id = (
+        SELECT a.id
+        FROM albums a
+        WHERE
+            a.srcId = sqlc.arg (src_id)
+            AND (
+                a.id = sqlc.arg (album_id)
+                OR a.mbz_release_group_id = sqlc.arg (album_id)
+            )
+        ORDER BY a.added_at, a.id
+        LIMIT 1
+    )
+ORDER BY t.disc_no, t.track_no;
 
 -- name: GetArtistById :many
 SELECT * FROM artists WHERE id = ? OR mbzid = ?;
@@ -274,8 +284,21 @@ DELETE FROM tracks WHERE srcId = ?;
 -- name: RemoveAlbumsFromSource :exec
 DELETE FROM albums WHERE srcId = ?;
 
--- name: RemoveArtistsFromSource :exec
-DELETE FROM artists WHERE srcId = ?;
+-- name: RemoveArtists :exec
+DELETE FROM artists
+WHERE
+    NOT EXISTS (
+        SELECT 1
+        FROM album_artists aa
+        WHERE
+            aa.artist_id = artists.id
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM track_artists ta
+        WHERE
+            ta.artist_id = artists.id
+    );
 
 -- name: RemoveNotificationsById :exec
 DELETE FROM notifications WHERE id = ?;

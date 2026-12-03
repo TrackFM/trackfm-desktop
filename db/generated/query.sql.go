@@ -126,21 +126,32 @@ func (q *Queries) GetAlbumById(ctx context.Context, arg GetAlbumByIdParams) ([]A
 }
 
 const getAlbumTracks = `-- name: GetAlbumTracks :many
-SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, play_count, last_played_at, album_title, album_mbzid, album_mbz_release_group, album_thumbnail_url, album_saved_thumbnail, artists
-FROM track_with_details
+SELECT t.id, t.srcid, t.mbzid, t.path, t.title, t.album_id, t.disc_no, t.track_no, t.duration_ms, t.bitrate, t.sample_rate, t.channels, t.format, t.lyrics, t.synced_lyrics, t.play_count, t.last_played_at, t.album_title, t.album_mbzid, t.album_mbz_release_group, t.album_thumbnail_url, t.album_saved_thumbnail, t.artists
+FROM track_with_details t
 WHERE
-    album_id = ?
-    OR album_mbz_release_group = ?
-ORDER BY disc_no, track_no
+    t.srcId = ?1
+    AND t.album_id = (
+        SELECT a.id
+        FROM albums a
+        WHERE
+            a.srcId = ?1
+            AND (
+                a.id = ?2
+                OR a.mbz_release_group_id = ?2
+            )
+        ORDER BY a.added_at, a.id
+        LIMIT 1
+    )
+ORDER BY t.disc_no, t.track_no
 `
 
 type GetAlbumTracksParams struct {
-	AlbumID              string  `json:"album_id"`
-	AlbumMbzReleaseGroup *string `json:"album_mbz_release_group"`
+	SrcID   string `json:"src_id"`
+	AlbumID string `json:"album_id"`
 }
 
 func (q *Queries) GetAlbumTracks(ctx context.Context, arg GetAlbumTracksParams) ([]TrackWithDetail, error) {
-	rows, err := q.db.QueryContext(ctx, getAlbumTracks, arg.AlbumID, arg.AlbumMbzReleaseGroup)
+	rows, err := q.db.QueryContext(ctx, getAlbumTracks, arg.SrcID, arg.AlbumID)
 	if err != nil {
 		return nil, err
 	}
@@ -656,12 +667,25 @@ func (q *Queries) RemoveAllNotifications(ctx context.Context) error {
 	return err
 }
 
-const removeArtistsFromSource = `-- name: RemoveArtistsFromSource :exec
-DELETE FROM artists WHERE srcId = ?
+const removeArtists = `-- name: RemoveArtists :exec
+DELETE FROM artists
+WHERE
+    NOT EXISTS (
+        SELECT 1
+        FROM album_artists aa
+        WHERE
+            aa.artist_id = artists.id
+    )
+    AND NOT EXISTS (
+        SELECT 1
+        FROM track_artists ta
+        WHERE
+            ta.artist_id = artists.id
+    )
 `
 
-func (q *Queries) RemoveArtistsFromSource(ctx context.Context, srcid string) error {
-	_, err := q.db.ExecContext(ctx, removeArtistsFromSource, srcid)
+func (q *Queries) RemoveArtists(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, removeArtists)
 	return err
 }
 
@@ -840,7 +864,6 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 ON CONFLICT (name) DO
 UPDATE
 SET
-    srcId = excluded.srcId,
     mbzid = COALESCE(
         NULLIF(excluded.mbzid, ''),
         artists.mbzid

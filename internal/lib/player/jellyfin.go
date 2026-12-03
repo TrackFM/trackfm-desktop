@@ -4,7 +4,6 @@ import (
 	"strings"
 	"trackfm/internal/utils"
 
-	"github.com/sj14/jellyfin-go/api"
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
@@ -119,7 +118,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		}
 
 		for _, s := range src.MediaStreams {
-			if s.GetType() != api.MEDIASTREAMTYPE_AUDIO {
+			if s.GetType() != jellyfin.MEDIASTREAMTYPE_AUDIO {
 				continue
 			}
 

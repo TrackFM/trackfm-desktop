@@ -10,6 +10,7 @@ import { AlbumItem } from "@/components/album-item";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
 import SourceIcon from "@/components/icons/source-icon";
 import { useSettings } from "@/stores/settings";
+import { Separator } from "@/components/ui/separator";
 
 export const Route = createFileRoute("/artists/$artistId")({
   validateSearch: z.object({
@@ -32,20 +33,18 @@ function RouteComponent() {
   if (!artist) return null;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="relative shrink-0 -mt-15 overflow-y-clip -mx-3">
-        <div className="max-h-140 w-full min-h-80 aspect-video mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]">
-          <div
-            className="h-full bg-cover bg-position-[center_15%]"
-            style={{
-              backgroundImage: `url(${artist.savedFanart || artist.fanartUrl})`,
-            }}
-          />
-        </div>
+        <div
+          className="max-h-140 w-full min-h-80 aspect-video bg-cover bg-position-[center_15%] mask-[linear-gradient(to_bottom,black_10%,rgb(0_0_0/0.8)_40%,rgb(0_0_0/0.35)_70%,rgb(0_0_0/0.1)_88%,transparent_100%)]"
+          style={{
+            backgroundImage: `url(${artist.savedFanart || artist.fanartUrl})`,
+          }}
+        />
         <div className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-4">
           <div className="relative h-16 w-40 sm:h-24 sm:w-64 lg:h-32 lg:w-80">
             <Image
-              className="size-full object-contain object-bottom"
+              className="size-full object-contain object-bottom rounded-none"
               placeholderClassname="bg-transparent"
               src={artist.savedLogo || (artist.logoUrl as string)}
               alt={artist.name || ""}
