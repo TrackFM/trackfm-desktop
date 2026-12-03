@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from "react";
+import { useEffect } from "react";
 import { useShallow } from "zustand/shallow";
 import { LogoFull } from "./brand/logo";
 import Loader from "./icons/loader";
@@ -8,10 +8,6 @@ import { useTasks } from "@/stores/tasks";
 import { usePlayer } from "@/stores/player";
 import { authClient } from "@/lib/auth-client";
 import { useSession } from "@/stores/session";
-
-const DevPanel = import.meta.env.DEV
-  ? lazy(() => import("@/components/dev/dev-panel"))
-  : () => null;
 
 export default function AppContext({ children }: PropsWithChildren) {
   const isSettingsLoaded = useSettings((state) => state.loaded);
@@ -23,12 +19,7 @@ export default function AppContext({ children }: PropsWithChildren) {
     <AppSettings>
       <AppSession>
         <AppTasks>
-          <AppPlayer>
-            {isLoaded ? children : <AppLoading />}
-            <Suspense fallback={null}>
-              <DevPanel />
-            </Suspense>
-          </AppPlayer>
+          <AppPlayer>{isLoaded ? children : <AppLoading />}</AppPlayer>
         </AppTasks>
       </AppSession>
     </AppSettings>

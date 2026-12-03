@@ -20,7 +20,3 @@ export function GetAuthToken(): $CancellablePromise<string> {
 export function HandleAuthCallback(url: url$0.URL | null): $CancellablePromise<void> {
     return $Call.ByID(10648828, url);
 }
-
-export function InitiateAuth(): $CancellablePromise<void> {
-    return $Call.ByID(63665398);
-}

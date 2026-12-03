@@ -3,6 +3,8 @@ package services
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -20,13 +22,16 @@ func RegisterAuthServiceEvents() {
 type AuthService struct {
 	app     *application.App
 	secrets *SecretsService
-	state   string
+
+	state        string
+	codeVerifier string
 }
 
 func NewAuthService(app *application.App, secrets *SecretsService) *AuthService {
 	return &AuthService{
 		app,
 		secrets,
+		"",
 		"",
 	}
 }
@@ -36,9 +41,11 @@ func (a *AuthService) GenerateAuthUrl() (string, error) {
 	osName := a.app.Env.Info().OS
 
 	state := rand.Text()
+	verifier, challenge := newCode()
 
 	redirectQuery := url.Values{}
 	redirectQuery.Set("state", state)
+	redirectQuery.Set("codeChallenge", challenge)
 	redirectQuery.Set("device", hostname)
 	redirectQuery.Set("os", osName)
 
@@ -66,25 +73,14 @@ func (a *AuthService) GenerateAuthUrl() (string, error) {
 	u.RawQuery = q.Encode()
 
 	a.state = state
+	a.codeVerifier = verifier
 
 	return u.String(), nil
 }
 
-func (a *AuthService) InitiateAuth() error {
-	url, err := a.GenerateAuthUrl()
-	if err != nil {
-		return err
-	}
-
-	if err := a.app.Browser.OpenURL(url); err != nil {
-		return errors.New("failed to open login page")
-	}
-
-	return nil
-}
-
 type exchangePayload struct {
-	Code string `json:"code"`
+	Code         string `json:"code"`
+	CodeVerifier string `json:"codeVerifier"`
 }
 
 type authTokenResponse struct {
@@ -95,13 +91,17 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 	codeQuery := url.Query().Get("code")
 	stateQuery := url.Query().Get("state")
 
-	if stateQuery != a.state {
+	if a.state == "" || stateQuery != a.state {
 		return errors.New("state missmatch, retry please")
 	}
 
 	payload := &exchangePayload{
 		codeQuery,
+		a.codeVerifier,
 	}
+
+	a.state = ""
+	a.codeVerifier = ""
 
 	data, err := json.Marshal(payload)
 	if err != nil {
@@ -111,6 +111,11 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 	resp, err := http.Post("https://dev.douru.fr/api/auth/desktop/exchange-code", "application/json", bytes.NewBuffer(data))
 	if err != nil {
 		return errors.New("failed to contact trackfm api")
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return errors.New("failed to exchange auth code, retry please")
 	}
 
 	body := new(authTokenResponse)
@@ -131,4 +136,13 @@ func (a *AuthService) GetAuthToken() string {
 	token, _ := a.secrets.GetSecret("auth:token")
 
 	return token
+}
+
+func newCode() (string, string) {
+	b := make([]byte, 32)
+	rand.Read(b)
+	verifier := base64.RawURLEncoding.EncodeToString(b)
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+	return verifier, challenge
 }

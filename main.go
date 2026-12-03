@@ -58,7 +58,6 @@ func init() {
 
 func main() {
 	trackfmApp := &App{
-		env: AppEnv,
 		ctx: context.Background(),
 	}
 
