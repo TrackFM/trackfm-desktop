@@ -84,7 +84,7 @@ export default function NavPanel() {
                   variant="ghost"
                   size="lg"
                   className="w-full justify-start data-[status=active]:bg-primary data-[status=active]:hover:bg-primary"
-                  render={<Link to="/songs" />}
+                  render={<Link to="/tracks" />}
                   press="scale"
                 >
                   <SixteenthNotes />

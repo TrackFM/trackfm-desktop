@@ -632,6 +632,57 @@ func (q *Queries) GetTrackLyrics(ctx context.Context, id string) (GetTrackLyrics
 	return i, err
 }
 
+const getTracks = `-- name: GetTracks :many
+SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, play_count, last_played_at, album_title, album_mbzid, album_mbz_release_group, album_thumbnail_url, album_saved_thumbnail, artists FROM track_with_details
+`
+
+func (q *Queries) GetTracks(ctx context.Context) ([]TrackWithDetail, error) {
+	rows, err := q.db.QueryContext(ctx, getTracks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []TrackWithDetail
+	for rows.Next() {
+		var i TrackWithDetail
+		if err := rows.Scan(
+			&i.ID,
+			&i.Srcid,
+			&i.Mbzid,
+			&i.Path,
+			&i.Title,
+			&i.AlbumID,
+			&i.DiscNo,
+			&i.TrackNo,
+			&i.DurationMs,
+			&i.Bitrate,
+			&i.SampleRate,
+			&i.Channels,
+			&i.Format,
+			&i.Lyrics,
+			&i.SyncedLyrics,
+			&i.PlayCount,
+			&i.LastPlayedAt,
+			&i.AlbumTitle,
+			&i.AlbumMbzid,
+			&i.AlbumMbzReleaseGroup,
+			&i.AlbumThumbnailUrl,
+			&i.AlbumSavedThumbnail,
+			&i.Artists,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const readAllNotifications = `-- name: ReadAllNotifications :exec
 UPDATE notifications SET is_read = 1
 `

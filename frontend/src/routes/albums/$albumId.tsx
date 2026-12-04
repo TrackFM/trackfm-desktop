@@ -365,7 +365,7 @@ function TracksTable({ sourceId, albumId }: TracksTableProps) {
     })),
   );
 
-  const { data, isPending } = useTracksQuery(sourceId, albumId);
+  const { data = [], isPending } = useTracksQuery(sourceId, albumId);
 
   useEffect(() => {
     if (!trackId) {
@@ -448,7 +448,7 @@ function TracksTableSkeleton() {
         {Array.from({ length: 12 }).map((_, i) => (
           <tr
             key={i}
-            className="h-11 [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md [&>td]:px-2 [&>td]:py-2.5"
+            className="h-11 [&>td]:first-child:rounded-l-md [&>td]:last-child:rounded-r-md [&>td]:px-2 [&>td]:py-2.5"
           >
             <td className="w-12">
               <Skeleton className="h-6 w-5" />
@@ -481,7 +481,7 @@ function AlbumInfo({ sourceId, className }: AlbumInfoProps) {
   const { albumId } = Route.useParams();
 
   const { data: album, isPending: isPendingAlbum } = useAlbumQuery(albumId);
-  const { data: tracks, isPending: isPendingTracks } = useTracksQuery(
+  const { data: tracks = [], isPending: isPendingTracks } = useTracksQuery(
     sourceId,
     albumId,
   );
@@ -504,7 +504,7 @@ function AlbumInfo({ sourceId, className }: AlbumInfoProps) {
           <Skeleton className="h-4 w-14" />
         </span>
       )}
-      {!isPendingTracks && tracks && (
+      {!isPendingTracks && (
         <span>
           {tracks.length} track{tracks.length > 1 ? "s" : ""} •{" "}
           {formatTime(tracks.reduce((a, b) => a + b.duration, 0) / 1000)}

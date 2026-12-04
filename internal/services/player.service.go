@@ -409,6 +409,24 @@ func (p *Player) GetArtists() []playerLib.Artist {
 	return playerLib.GroupArtistsByMbzid(p.settings.settingsData.PreferedMusicSource, artists)
 }
 
+func (p *Player) GetAllTracks() []playerLib.Track {
+	fsTracks, _ := p.db.GetTracks(p.ctx)
+
+	jellyfinTracks := p.jellfyin.GetJellyfinServersTracks()
+
+	tracks := make([]playerLib.Track, 0, len(fsTracks)+len(jellyfinTracks))
+
+	tracks = append(tracks, playerLib.TrackFromRow(p.GetUrl(), fsTracks)...)
+
+	tracks = append(tracks, jellyfinTracks...)
+
+	slices.SortFunc(tracks, func(i, j playerLib.Track) int {
+		return strings.Compare(i.Title, j.Title)
+	})
+
+	return tracks
+}
+
 func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLib.Album {
 	fmt.Println(artistMbzId)
 	if artistMbzId == "" {

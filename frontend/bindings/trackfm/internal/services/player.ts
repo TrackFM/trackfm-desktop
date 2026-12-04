@@ -27,6 +27,12 @@ export function GetAlbums(shuffle: boolean): $CancellablePromise<player$0.Album[
     });
 }
 
+export function GetAllTracks(): $CancellablePromise<player$0.Track[]> {
+    return $Call.ByID(137807364).then(($result: any) => {
+        return $$createType2($result);
+    });
+}
+
 export function GetArtist(artistId: string): $CancellablePromise<player$0.Artist> {
     return $Call.ByID(3120435738, artistId).then(($result: any) => {
         return $$createType4($result);

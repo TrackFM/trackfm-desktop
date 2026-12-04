@@ -82,6 +82,12 @@ export function GetJellyfinServerStatus(serverId: string): $CancellablePromise<b
     return $Call.ByID(1812093868, serverId);
 }
 
+export function GetJellyfinServerTracks(serverId: string): $CancellablePromise<player$0.Track[]> {
+    return $Call.ByID(3395966374, serverId).then(($result: any) => {
+        return $$createType1($result);
+    });
+}
+
 export function GetJellyfinServersAlbum(albumId: string): $CancellablePromise<player$0.Album[]> {
     return $Call.ByID(3539572922, albumId).then(($result: any) => {
         return $$createType7($result);
@@ -127,6 +133,12 @@ export function GetJellyfinServersRecentAlbums(): $CancellablePromise<player$0.A
 export function GetJellyfinServersRecentlyAddedAlbums(): $CancellablePromise<player$0.Album[]> {
     return $Call.ByID(1105265227).then(($result: any) => {
         return $$createType7($result);
+    });
+}
+
+export function GetJellyfinServersTracks(): $CancellablePromise<player$0.Track[]> {
+    return $Call.ByID(1648847395).then(($result: any) => {
+        return $$createType1($result);
     });
 }
 

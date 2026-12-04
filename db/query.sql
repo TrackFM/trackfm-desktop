@@ -167,6 +167,9 @@ WHERE
 -- name: GetTrackById :one
 SELECT * FROM tracks WHERE id = ?;
 
+-- name: GetTracks :many
+SELECT * FROM track_with_details;
+
 -- name: GetAlbumTracks :many
 SELECT t.*
 FROM track_with_details t

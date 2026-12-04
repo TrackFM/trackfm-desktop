@@ -12,6 +12,7 @@ import { usePanels } from "./panels";
 import type { Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
 import { renewTrackServerUrl, shuffleArray, tryCatch } from "@/lib/utils";
+import { toast } from "@/components/ui/toast";
 
 export type lyricsType = "plain" | "synced";
 
@@ -324,7 +325,15 @@ export const usePlayer = create<Player>()(
         element.onpause = () => onpausehandler(store);
         element.onended = () => onendedhandler(store);
         element.onwaiting = () => onwaitinghandler(store);
-        element.onerror = () => set({ state: "paused" });
+        element.onerror = () => {
+          const { current } = get();
+          set({ state: "paused" });
+
+          toast.add({
+            type: "error",
+            description: `Playback failed${current?.source.type === Provider.Jellyfin ? ", check jellyfin source." : ""}`,
+          });
+        };
         element.onvolumechange = () =>
           set({ volume: Number(element.volume.toFixed(1)) });
         element.ontimeupdate = () => ontimeupdatehandler(store);

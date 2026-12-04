@@ -10,7 +10,7 @@ import { AlbumItem } from "@/components/album-item";
 import { useScrollParent } from "@/hooks/use-scroll-parent";
 import SourceIcon from "@/components/icons/source-icon";
 import { useSettings } from "@/stores/settings";
-import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/artists/$artistId")({
   validateSearch: z.object({
@@ -26,7 +26,6 @@ function RouteComponent() {
     queryFn: () => GetArtist(artistId),
     queryKey: ["artist", artistId],
   });
-  console.log(artistId, artist?.source);
 
   const musicSources = useSettings((state) => state.settings.sources);
 
@@ -71,10 +70,10 @@ function RouteComponent() {
 
       <div className="flex gap-2 items-center">
         {artist.source?.map((s) => (
-          <div className="rounded-lg h-7 bg-secondary flex items-center gap-1.5 px-2.5 text-sm">
+          <Badge variant="secondary" className="h-7 text-sm rounded-md">
             <SourceIcon type={s.type} className="size-4" />
             {musicSources?.find((ms) => ms.id === s.id)?.name}
-          </div>
+          </Badge>
         ))}
       </div>
 
@@ -92,11 +91,7 @@ interface AlbumsGridProps {
 function AlbumsGrid({ artistMbzid }: AlbumsGridProps) {
   const { containerRef, scrollParent } = useScrollParent();
 
-  const {
-    data: albums,
-    isLoading,
-    error,
-  } = useQuery({
+  const { data: albums = [], error } = useQuery({
     queryKey: ["albums", artistMbzid],
     queryFn: () => GetArtistAlbums(artistMbzid, ""),
   });
@@ -107,7 +102,7 @@ function AlbumsGrid({ artistMbzid }: AlbumsGridProps) {
       <div ref={containerRef}>
         {error && <div>Erreur lors du chargement des albums</div>}
 
-        {albums && scrollParent && (
+        {scrollParent && (
           <VirtuosoGrid
             customScrollParent={scrollParent}
             totalCount={albums.length}
