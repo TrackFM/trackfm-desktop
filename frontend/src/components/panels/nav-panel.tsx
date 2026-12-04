@@ -27,11 +27,12 @@ export default function NavPanel() {
     })),
   );
 
-  const { largeCover, song, toggleLargeCover } = usePlayer(
+  const { largeCover, song, toggleLargeCover, toggleFullscreen } = usePlayer(
     useShallow((state) => ({
       song: state.current,
       toggleLargeCover: state.toggleLargeCover,
       largeCover: state.largeCover,
+      toggleFullscreen: state.toggleFullscreen,
     })),
   );
 
@@ -110,11 +111,12 @@ export default function NavPanel() {
           <div className="relative flex-1 group/image">
             <Image
               className={cn(
-                "h-62 transition-[margin-bottom] duration-200 bg-secondary",
+                "h-62 transition-[margin-bottom] duration-200 bg-secondary hover:cursor-pointer",
                 !largeCover && "-mb-64",
               )}
               src={song?.savedImage || song?.image || ""}
               alt={song?.title || "Cover"}
+              onClick={toggleFullscreen}
             >
               <Music2 className="opacity-70 size-10" />
             </Image>

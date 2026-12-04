@@ -223,7 +223,8 @@ SELECT t.*
 FROM track_with_details AS t
 WHERE
     t.play_count > 0
-ORDER BY t.play_count DESC, t.last_played_at DESC;
+ORDER BY t.play_count DESC, t.last_played_at DESC
+LIMIT 50;
 
 -- name: GetRecentlyAdded :many
 SELECT * FROM album_with_artists ORDER BY added_at DESC;

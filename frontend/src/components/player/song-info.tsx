@@ -16,11 +16,12 @@ export default function SongInfo() {
       togglePanel: state.togglePanel,
     })),
   );
-  const { song, toggleLargeCover, largeCover } = usePlayer(
+  const { song, toggleLargeCover, largeCover, toggleFullscreen } = usePlayer(
     useShallow((state) => ({
       song: state.current,
       toggleLargeCover: state.toggleLargeCover,
       largeCover: state.largeCover,
+      toggleFullscreen: state.toggleFullscreen,
     })),
   );
 
@@ -37,9 +38,10 @@ export default function SongInfo() {
         )}
       >
         <Image
-          className="size-16 relative"
+          className="size-16 relative hover:cursor-pointer"
           src={song?.savedImage || song?.image || ""}
           alt={song?.title || "Cover"}
+          onClick={toggleFullscreen}
         >
           <Music2 className="opacity-70 size-5" />
         </Image>
@@ -52,7 +54,8 @@ export default function SongInfo() {
                   variant="secondary"
                   size="icon-xs"
                   className="absolute top-1 right-1 group-hover/image:opacity-100  disabled:opacity-0 disabled:group-hover/image:opacity-50 transition-opacity duration-200 opacity-0"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     if (!navPanel?.open && !largeCover) togglePanel("nav");
                     toggleLargeCover();
                   }}
@@ -68,7 +71,10 @@ export default function SongInfo() {
                   variant="secondary"
                   size="icon-xs"
                   className="absolute top-1 left-1 group-hover/image:opacity-100 transition-opacity duration-200 opacity-0"
-                  onClick={() => togglePanel("song")}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    togglePanel("song");
+                  }}
                 >
                   <Info />
                 </Button>

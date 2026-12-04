@@ -83,8 +83,12 @@ export default function UserProfile() {
             <p className="text-xs text-muted-foreground">
               {session.user.email}
             </p>
-            <Button size="xs" className="mt-2">
-              Edit Account <ArrowUpRight />
+            <Button
+              size="xs"
+              className="mt-2"
+              onClick={() => Browser.OpenURL("https://dev.douru.fr")}
+            >
+              My Account <ArrowUpRight />
             </Button>
           </div>
         </div>

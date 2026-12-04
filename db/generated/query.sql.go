@@ -389,6 +389,7 @@ FROM track_with_details AS t
 WHERE
     t.play_count > 0
 ORDER BY t.play_count DESC, t.last_played_at DESC
+LIMIT 50
 `
 
 func (q *Queries) GetMostPlayedTracks(ctx context.Context) ([]TrackWithDetail, error) {
