@@ -16,7 +16,7 @@ INSERT INTO
         saved_fanart
     )
 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (name) DO
+ON CONFLICT (srcId, name) DO
 UPDATE
 SET
     mbzid = COALESCE(

@@ -83,7 +83,7 @@ function RouteComponent() {
                 <td className="px-3 py-2">
                   <div className="flex min-w-0 items-center gap-3">
                     <Image
-                      src={track.savedImage ?? track.image}
+                      src={track.savedImage || track.image}
                       alt=""
                       className="size-10 shrink-0 rounded-md"
                     >

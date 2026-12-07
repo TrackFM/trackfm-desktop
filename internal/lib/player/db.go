@@ -7,38 +7,78 @@ import (
 
 	"trackfm/db/generated"
 	"trackfm/internal/utils"
+
+	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
-func parseArtist(playerBaseUrl string, raw artistDB) Artist {
+type JellyfinServer struct {
+	Url   string
+	Token string
+}
+
+type SourceResolver struct {
+	PlayerUrl string
+	Jellyfin  map[string]JellyfinServer
+}
+
+func (r SourceResolver) Source(srcId, path, trackId string) Source {
+	srv, isJellyfin := r.Jellyfin[srcId]
+
+	if !isJellyfin {
+		s := Source{Id: srcId, Type: Files}
+		if path != "" {
+			s.Uri = &path
+		}
+		if trackId != "" {
+			s.Url = fmt.Sprintf("%s/audio/%s", r.PlayerUrl, trackId)
+		}
+		return s
+	}
+
+	s := Source{Id: srcId, Type: Jellyfin, ServerId: &srcId}
+	if path == "" {
+		return s
+	}
+
+	item := jellyfin.NewBaseItemDto()
+	item.SetServerId(srcId)
+	item.SetId(path[strings.LastIndex(path, "/")+1:])
+
+	uri := utils.ItemUri(srv.Url, *item)
+	s.Uri = &uri
+	if trackId != "" {
+		s.Url = utils.ItemUrl(srv.Url, srv.Token, *item)
+	}
+	return s
+}
+
+func parseArtist(r SourceResolver, raw artistDB) Artist {
 	return Artist{
 		Source: []Source{
-			{
-				Id:   raw.SrcId,
-				Type: Files,
-			},
+			r.Source(raw.SrcId, "", ""),
 		},
 		Id:           raw.Id,
 		MbzId:        raw.MbzId,
 		Name:         raw.Name,
 		PrimaryUrl:   raw.PrimaryUrl,
-		SavedPrimary: utils.ImgFromCache(playerBaseUrl, raw.SavedPrimary),
+		SavedPrimary: utils.ImgFromCache(r.PlayerUrl, raw.SavedPrimary),
 		LogoUrl:      raw.LogoUrl,
-		SavedLogo:    utils.ImgFromCache(playerBaseUrl, raw.SavedLogo),
+		SavedLogo:    utils.ImgFromCache(r.PlayerUrl, raw.SavedLogo),
 		FanartUrl:    raw.FanartUrl,
-		SavedFanart:  utils.ImgFromCache(playerBaseUrl, raw.SavedFanart),
+		SavedFanart:  utils.ImgFromCache(r.PlayerUrl, raw.SavedFanart),
 	}
 }
 
-func parseArtists(playerBaseUrl string, raw []artistDB) []Artist {
+func parseArtists(r SourceResolver, raw []artistDB) []Artist {
 	artists := make([]Artist, 0, len(raw))
 	for _, a := range raw {
-		artists = append(artists, parseArtist(playerBaseUrl, a))
+		artists = append(artists, parseArtist(r, a))
 	}
 
 	return artists
 }
 
-func parseArtistsJSON(playerBaseUrl, raw string) []Artist {
+func parseArtistsJSON(r SourceResolver, raw string) []Artist {
 	if raw == "" {
 		return nil
 	}
@@ -49,56 +89,47 @@ func parseArtistsJSON(playerBaseUrl, raw string) []Artist {
 		return nil
 	}
 
-	return parseArtists(playerBaseUrl, artists)
+	return parseArtists(r, artists)
 }
 
-func AlbumFromRow(playerBaseUrl string, thumbnail bool, row generated.AlbumWithArtist) Album {
+func AlbumFromRow(r SourceResolver, thumbnail bool, row generated.AlbumWithArtist) Album {
 	img := row.SavedCover
 	if thumbnail {
 		img = row.SavedThumbnail
 	}
 
-	cover := ""
-	if img != nil && *img != "" {
-		cover = utils.PlayerImage(playerBaseUrl, *img)
-	}
-
 	return Album{
 		Source: []Source{
-			{
-				Id:   row.Srcid,
-				Type: Files,
-				Uri:  &row.Path,
-			},
+			r.Source(row.Srcid, row.Path, ""),
 		},
 
 		Id:                row.ID,
 		MbzId:             row.Mbzid,
 		MbzReleaseGroupId: row.MbzReleaseGroupID,
 		Title:             row.Title,
-		Artists:           parseArtistsJSON(playerBaseUrl, row.Artists),
+		Artists:           parseArtistsJSON(r, row.Artists),
 		ReleaseDate:       row.ReleasedDate,
 		AddedAt:           row.AddedAt,
 		PlayCount:         row.PlayCount,
 		Image:             row.CoverUrl,
-		SavedImage:        &cover,
+		SavedImage:        utils.ImgFromCache(r.PlayerUrl, img),
 	}
 }
 
-func AlbumsFromRows(playerBaseUrl string, rows []generated.AlbumWithArtist) []Album {
+func AlbumsFromRows(r SourceResolver, rows []generated.AlbumWithArtist) []Album {
 	albums := make([]Album, 0, len(rows))
 
 	for _, row := range rows {
-		albums = append(albums, AlbumFromRow(playerBaseUrl, true, row))
+		albums = append(albums, AlbumFromRow(r, true, row))
 	}
 
 	return albums
 }
 
-func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) SearchItem {
+func ItemToSearchItem(r SourceResolver, row generated.SearchItemsRow) SearchItem {
 	image := row.ImageUrl
 	if !strings.Contains(row.ImageUrl, "/") {
-		image = utils.PlayerImage(playerBaseUrl, row.ImageUrl)
+		image = utils.PlayerImage(r.PlayerUrl, row.ImageUrl)
 	}
 
 	var itemType SearchItemType
@@ -113,8 +144,7 @@ func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) Search
 
 	return SearchItem{
 		Source: Source{
-			Type: Files,
-			// Uri: , only if track
+			// TODO
 		},
 		Type:        itemType,
 		Id:          row.ItemID,
@@ -125,45 +155,32 @@ func ItemToSearchItem(playerBaseUrl string, row generated.SearchItemsRow) Search
 	}
 }
 
-func TrackFromRow(playerBaseUrl string, rows []generated.TrackWithDetail) []Track {
+func TrackFromRow(r SourceResolver, rows []generated.TrackWithDetail) []Track {
 	allTracks := make([]Track, 0, len(rows))
 
-	for _, r := range rows {
-		thumbnail := new(string)
-		if r.AlbumSavedThumbnail != nil && *r.AlbumSavedThumbnail != "" {
-			url := utils.PlayerImage(playerBaseUrl, *r.AlbumSavedThumbnail)
-			thumbnail = &url
-		}
-
-		// TODO: get url for jellyfin source
-
+	for _, row := range rows {
 		allTracks = append(allTracks, Track{
-			Source: Source{
-				Id:   r.Srcid,
-				Type: Files,
-				Url:  fmt.Sprintf("%s/audio/%s", playerBaseUrl, r.ID),
-				Uri:  &r.Path,
-			},
-			Id:                   r.ID,
-			MbzId:                r.Mbzid,
-			Title:                r.Title,
-			AlbumId:              r.AlbumID,
-			AlbumTitle:           r.AlbumTitle,
-			AlbumMbzReleaseGroup: *r.AlbumMbzReleaseGroup,
-			Duration:             r.DurationMs,
-			Artists:              parseArtistsJSON(playerBaseUrl, r.Artists),
-			DiscNo:               r.DiscNo,
-			TrackNo:              r.TrackNo,
+			Source:               r.Source(row.Srcid, row.Path, row.ID),
+			Id:                   row.ID,
+			MbzId:                row.Mbzid,
+			Title:                row.Title,
+			AlbumId:              row.AlbumID,
+			AlbumTitle:           row.AlbumTitle,
+			AlbumMbzReleaseGroup: *row.AlbumMbzReleaseGroup,
+			Duration:             row.DurationMs,
+			Artists:              parseArtistsJSON(r, row.Artists),
+			DiscNo:               row.DiscNo,
+			TrackNo:              row.TrackNo,
 
-			PlayCount:  r.PlayCount,
-			Image:      r.AlbumThumbnailUrl,
-			SavedImage: thumbnail,
+			PlayCount:  row.PlayCount,
+			Image:      row.AlbumThumbnailUrl,
+			SavedImage: utils.ImgFromCache(r.PlayerUrl, row.AlbumSavedThumbnail),
 
 			Specs: &TrackSpec{
-				BitRate:    r.Bitrate,
-				SampleRate: r.SampleRate,
-				Channels:   r.Channels,
-				Format:     r.Format,
+				BitRate:    row.Bitrate,
+				SampleRate: row.SampleRate,
+				Channels:   row.Channels,
+				Format:     row.Format,
 			},
 		})
 	}
@@ -171,40 +188,19 @@ func TrackFromRow(playerBaseUrl string, rows []generated.TrackWithDetail) []Trac
 	return allTracks
 }
 
-func ArtistFromRow(playerBaseUrl string, row generated.Artist) Artist {
-	primary := new(string)
-	if row.SavedPrimary != nil && *row.SavedPrimary != "" {
-		url := utils.PlayerImage(playerBaseUrl, *row.SavedPrimary)
-		primary = &url
-	}
-
-	logo := new(string)
-	if row.SavedLogo != nil && *row.SavedLogo != "" {
-		url := utils.PlayerImage(playerBaseUrl, *row.SavedLogo)
-		logo = &url
-	}
-
-	banner := new(string)
-	if row.SavedFanart != nil && *row.SavedFanart != "" {
-		url := utils.PlayerImage(playerBaseUrl, *row.SavedFanart)
-		banner = &url
-	}
-
+func ArtistFromRow(r SourceResolver, row generated.Artist) Artist {
 	return Artist{
 		Source: []Source{
-			{
-				Id:   row.Srcid,
-				Type: Files,
-			},
+			r.Source(row.Srcid, "", ""),
 		},
 		Id:           row.ID,
 		MbzId:        row.Mbzid,
 		Name:         row.Name,
 		PrimaryUrl:   row.PrimaryUrl,
-		SavedPrimary: primary,
+		SavedPrimary: utils.ImgFromCache(r.PlayerUrl, row.SavedPrimary),
 		LogoUrl:      row.LogoUrl,
-		SavedLogo:    logo,
+		SavedLogo:    utils.ImgFromCache(r.PlayerUrl, row.SavedLogo),
 		FanartUrl:    row.FanartUrl,
-		SavedFanart:  banner,
+		SavedFanart:  utils.ImgFromCache(r.PlayerUrl, row.SavedFanart),
 	}
 }

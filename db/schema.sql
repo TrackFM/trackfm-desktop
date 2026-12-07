@@ -2,13 +2,14 @@ CREATE TABLE IF NOT EXISTS artists (
     id TEXT PRIMARY KEY,
     srcId TEXT NOT NULL,
     mbzid TEXT DEFAULT NULL,
-    name TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
     primary_url TEXT NOT NULL DEFAULT '/album/default.png',
     saved_primary TEXT DEFAULT NULL,
     logo_url TEXT DEFAULT NULL,
     saved_logo TEXT DEFAULT NULL,
     fanart_url TEXT DEFAULT NULL,
-    saved_fanart TEXT DEFAULT NULL
+    saved_fanart TEXT DEFAULT NULL,
+    UNIQUE (srcId, name)
 );
 
 CREATE TABLE IF NOT EXISTS albums (

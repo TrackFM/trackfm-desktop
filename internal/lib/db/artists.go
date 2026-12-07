@@ -29,11 +29,21 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*library.A
 			if a.Images.PrimaryUrl != "" {
 				params.PrimaryUrl = a.Images.PrimaryUrl
 			}
-			params.SavedPrimary = &a.Images.SavedPrimaryUrl
-			params.LogoUrl = &a.Images.LogoUrl
-			params.SavedLogo = &a.Images.SavedLogoUrl
-			params.FanartUrl = &a.Images.FanartUrl
-			params.SavedFanart = &a.Images.SavedFanartUrl
+			if a.Images.SavedPrimaryUrl != "" {
+				params.SavedPrimary = &a.Images.SavedPrimaryUrl
+			}
+			if a.Images.LogoUrl != "" {
+				params.LogoUrl = &a.Images.LogoUrl
+			}
+			if a.Images.SavedLogoUrl != "" {
+				params.LogoUrl = &a.Images.SavedLogoUrl
+			}
+			if a.Images.FanartUrl != "" {
+				params.LogoUrl = &a.Images.FanartUrl
+			}
+			if a.Images.SavedFanartUrl != "" {
+				params.SavedFanart = &a.Images.SavedFanartUrl
+			}
 		}
 
 		id, err := db.UpsertArtist(ctx, params)
