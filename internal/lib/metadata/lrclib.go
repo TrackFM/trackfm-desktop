@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"trackfm/internal/lib/library"
 	"trackfm/internal/utils"
 )
 
@@ -19,7 +20,7 @@ var LrclibUrl = &url.URL{
 	Path:   "/api",
 }
 
-func getLyrics(albumName string, track AlbumTrack) (*TrackLyrics, error) {
+func GetLyrics(albumName string, track library.AlbumTrack) (*library.TrackLyrics, error) {
 	if len(track.Artists) == 0 {
 		return nil, fmt.Errorf("track has no artists")
 	}
@@ -54,7 +55,7 @@ func getLyrics(albumName string, track AlbumTrack) (*TrackLyrics, error) {
 		return nil, err
 	}
 
-	return &TrackLyrics{
+	return &library.TrackLyrics{
 		Plain:  &lyrics.PlainLyrics,
 		Synced: &lyrics.SyncedLyrics,
 	}, nil

@@ -1,8 +1,7 @@
 import { Settings2 } from "lucide-react";
 import { Browser } from "@wailsio/runtime";
 import { useCallback, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { GetLyrics } from "@services/internal/services/player";
+import { useLyricsQuery } from "@/queries/tracks";
 import { useShallow } from "zustand/shallow";
 import {
   DropdownMenu,
@@ -46,10 +45,7 @@ export default function LyricsOptions({
     })),
   );
 
-  const { data: lyrics } = useQuery({
-    queryFn: () => GetLyrics(song?.source.id as string, song?.id as string),
-    queryKey: ["lyrics", song?.id],
-  });
+  const { data: lyrics } = useLyricsQuery(song?.source.id, song?.id);
 
   const hasPlain =
     (lyrics?.plainLyrics && lyrics.plainLyrics.length > 0) ?? false;

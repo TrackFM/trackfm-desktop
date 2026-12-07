@@ -19,6 +19,11 @@ export const AuthSuccess = "auth:success";
 export const FilesDropped = "files:dropped";
 
 /**
+ * Name of the custom event "indexing:jellyfin:ended".
+ */
+export const IndexingJellyfinEnded = "indexing:jellyfin:ended";
+
+/**
  * Name of the custom event "metadata:album:identified".
  */
 export const MetadataAlbumIdentified = "metadata:album:identified";

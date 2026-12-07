@@ -1,4 +1,4 @@
-import { CircleAlert, Hourglass, ListPlus } from "lucide-react";
+import { CircleAlert, Hourglass, ListPlus, Logs } from "lucide-react";
 import { Panel } from "../ui/panel";
 import Loader from "../icons/loader";
 import { ScrollArea } from "../ui/scroll-area";
@@ -47,13 +47,13 @@ function Task({ group }: TaskTriggerPops) {
   const queued = group.queued;
   const errored = group.errored;
 
-  const isRunning = running.length > 0;
+  const isRunning = running.length > 0 || queued.length > 0;
   const isErrored = errored.length > 0 && !isRunning;
 
   return (
     <AccordionItem value={group.id} className="bg-secondary rounded-xl px-2">
       <AccordionTrigger className="gap-2 items-center w-full">
-        {isRunning && <Loader className="size-4 shrink-0" />}
+        {isRunning && <Logs className="size-4 shrink-0" />}
         {isErrored && (
           <CircleAlert className="size-4 text-destructive shrink-0" />
         )}
@@ -61,7 +61,7 @@ function Task({ group }: TaskTriggerPops) {
         <span className="truncate">{group.label}</span>
       </AccordionTrigger>
       <AccordionContent>
-        <ScrollArea className="h-65">
+        <ScrollArea className="**:data-[slot=scroll-area-viewport]:max-h-60">
           <div className="space-y-1.5 pr-2">
             {running.map((r) => (
               <div key={r.id} className="flex items-center gap-1.5">

@@ -3,20 +3,25 @@ package db
 import (
 	"context"
 	"trackfm/db/generated"
-	"trackfm/internal/lib/metadata"
+	"trackfm/internal/lib/library"
 	"trackfm/internal/utils"
 )
 
-func UpsertAlbum(db *generated.Queries, ctx context.Context, data *metadata.AlbumData) (string, error) {
+func UpsertAlbum(db *generated.Queries, ctx context.Context, data *library.AlbumData) (string, error) {
 	artists, err := upsertArtists(db, ctx, data.Artists)
 	if err != nil {
 		return "", err
 	}
 
+	pk := utils.UuidV7()
+	if data.Id != "" {
+		pk = data.Id
+	}
+
 	id, err := db.UpsertAlbum(ctx, generated.UpsertAlbumParams{
-		ID:                utils.UuidV7(),
+		ID:                pk,
 		Srcid:             data.SrcId,
-		Mbzid:             &data.Id,
+		Mbzid:             &data.Mbzid,
 		MbzReleaseGroupID: &data.ReleaseGroupId,
 		Path:              data.Path,
 		Title:             data.Name,

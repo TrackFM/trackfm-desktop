@@ -3,21 +3,26 @@ package db
 import (
 	"context"
 	"trackfm/db/generated"
-	"trackfm/internal/lib/metadata"
+	"trackfm/internal/lib/library"
 	"trackfm/internal/utils"
 )
 
-func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, data []*metadata.AlbumTrack) error {
+func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, data []*library.AlbumTrack) error {
 	for _, t := range data {
 		artists, err := upsertArtists(db, ctx, t.Artists)
 		if err != nil {
 			return err
 		}
 
+		pk := utils.UuidV7()
+		if t.Id != "" {
+			pk = t.Id
+		}
+
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
-			ID:           utils.UuidV7(),
+			ID:           pk,
 			Srcid:        t.SrcId,
-			Mbzid:        &t.Id,
+			Mbzid:        &t.Mbzid,
 			Path:         t.Path,
 			AlbumID:      albumId,
 			Title:        t.Title,
@@ -31,7 +36,6 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, da
 			Lyrics:       t.Lyrics.Plain,
 			SyncedLyrics: t.Lyrics.Synced,
 		})
-
 		if err != nil {
 			return err
 		}

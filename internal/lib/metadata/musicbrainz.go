@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"time"
+	"trackfm/internal/lib/library"
 	"trackfm/internal/utils"
 )
 
@@ -102,7 +103,7 @@ func ParseTags(tags map[string]any) (*MusicBrainzTags, error) {
 	return data, nil
 }
 
-func GetAlbumData(albumId string) (*AlbumData, error) {
+func GetAlbumData(albumId string) (*library.AlbumData, error) {
 	pathElt := []string{"release", albumId}
 	queries := map[string]string{
 		"fmt": "json",
@@ -117,7 +118,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	}
 
 	//TODO: check if any cover art else take from releasegroupid here in this fn or separate
-	albumData := new(AlbumData)
+	albumData := new(library.AlbumData)
 
 	albumData.Id = data.Id
 	albumData.ReleaseGroupId = data.ReleaseGroup.Id
@@ -133,12 +134,12 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 				trackNumber = i + 1
 			}
 
-			track := AlbumTrack{
+			track := library.AlbumTrack{
 				Id: t.Recording.Id, Disc: m.Position, Number: trackNumber, Title: t.Recording.Title, Duration: t.Length,
 			}
 
 			for _, a := range t.Recording.ArtistCredit {
-				track.Artists = append(track.Artists, &Artist{Id: a.Artist.Id, Name: a.Artist.Name})
+				track.Artists = append(track.Artists, &library.Artist{Id: a.Artist.Id, Name: a.Artist.Name})
 			}
 
 			albumData.Tracks = append(albumData.Tracks, &track)
@@ -146,7 +147,7 @@ func GetAlbumData(albumId string) (*AlbumData, error) {
 	}
 
 	for _, a := range data.ArtistCredit {
-		albumData.Artists = append(albumData.Artists, &Artist{Id: a.Artist.Id, Name: a.Name})
+		albumData.Artists = append(albumData.Artists, &library.Artist{Id: a.Artist.Id, Name: a.Name})
 	}
 
 	return albumData, nil
@@ -185,7 +186,7 @@ func GetAlbumIds(album, artist string, trackCount int) (string, string, error) {
 	return "", "", errors.New("no album matched")
 }
 
-func GetArtistData(mbzid string) (*Artist, error) {
+func GetArtistData(mbzid string) (*library.Artist, error) {
 	pathElt := []string{"artist", mbzid}
 	queries := map[string]string{
 		"fmt": "json",
@@ -199,7 +200,7 @@ func GetArtistData(mbzid string) (*Artist, error) {
 		return nil, err
 	}
 
-	artist := new(Artist)
+	artist := new(library.Artist)
 	artist.Id = mbzid
 	artist.Name = data.Name
 

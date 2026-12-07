@@ -135,6 +135,8 @@ func TrackFromRow(playerBaseUrl string, rows []generated.TrackWithDetail) []Trac
 			thumbnail = &url
 		}
 
+		// TODO: get url for jellyfin source
+
 		allTracks = append(allTracks, Track{
 			Source: Source{
 				Id:   r.Srcid,

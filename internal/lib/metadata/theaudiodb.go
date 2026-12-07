@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"trackfm/internal/lib/library"
 	"trackfm/internal/utils"
 )
 
@@ -24,7 +25,7 @@ type audioDBArtistResponse struct {
 	} `json:"artists"`
 }
 
-func GetArtistImages(mbzid string) *ImageDataArtist {
+func GetArtistImages(mbzid string) *library.ImageDataArtist {
 	if strings.TrimSpace(mbzid) == "" {
 		return nil
 	}
@@ -59,7 +60,7 @@ func GetArtistImages(mbzid string) *ImageDataArtist {
 	}
 
 	artist := data.Artists[0]
-	return &ImageDataArtist{
+	return &library.ImageDataArtist{
 		PrimaryUrl: artist.Thumb,
 		LogoUrl:    artist.Logo,
 		FanartUrl:  artist.Fanart,

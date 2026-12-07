@@ -49,6 +49,8 @@ type TaskGroup struct {
 	running map[string]*Task
 	queued  []*Task
 
+	closed bool
+
 	taskQueued chan struct{}
 	taskEnded  chan TaskStatus
 
@@ -61,6 +63,7 @@ type TaskService struct {
 	app *application.App
 
 	tasks map[string]*TaskGroup
+	mu    sync.Mutex
 
 	ctx context.Context
 }
@@ -92,7 +95,9 @@ func (t *TaskService) NewTaskGroup(id, label string, concurrent int) *TaskGroup 
 		ctx: t.ctx,
 	}
 
+	t.mu.Lock()
 	t.tasks[group.Id] = group
+	t.mu.Unlock()
 
 	t.app.Event.Emit("task:group:create", GroupEventData{
 		Id:    group.Id,
@@ -104,6 +109,10 @@ func (t *TaskService) NewTaskGroup(id, label string, concurrent int) *TaskGroup 
 
 func (t *TaskService) QueueTask(group *TaskGroup, task *Task) {
 	group.mu.Lock()
+	if group.closed {
+		group.mu.Unlock()
+		return
+	}
 	group.queued = append(group.queued, task)
 	group.wg.Add(1)
 	group.mu.Unlock()
@@ -120,8 +129,25 @@ func (t *TaskService) QueueTask(group *TaskGroup, task *Task) {
 	group.taskQueued <- struct{}{}
 }
 
+func (t *TaskService) Close(group *TaskGroup) {
+	group.mu.Lock()
+	if group.closed {
+		group.mu.Unlock()
+		return
+	}
+	group.closed = true
+	group.mu.Unlock()
+
+	select {
+	case group.taskQueued <- struct{}{}:
+	default:
+	}
+}
+
 func (t *TaskService) Start(group *TaskGroup) {
 	go func() {
+		defer t.removeTaskGroup(group)
+
 		for {
 			select {
 			case endedTask := <-group.taskEnded:
@@ -150,19 +176,19 @@ func (t *TaskService) Start(group *TaskGroup) {
 				delete(group.running, endedTask.Id)
 				group.mu.Unlock()
 
-				if len(group.queued) == 0 && len(group.running) == 0 {
-					t.app.Event.Emit("task:group:ended", GroupEventData{
-						Id:    group.Id,
-						Label: group.Label,
-					})
-				} else {
-					t.NextTask(group)
-				}
-
 			case <-group.taskQueued:
-				t.NextTask(group)
 
 			case <-t.ctx.Done():
+				return
+			}
+
+			t.NextTask(group)
+
+			if group.closed && len(group.queued) == 0 && len(group.running) == 0 {
+				t.app.Event.Emit("task:group:ended", GroupEventData{
+					Id:    group.Id,
+					Label: group.Label,
+				})
 				return
 			}
 		}
@@ -182,7 +208,11 @@ func (t *TaskService) NextTask(group *TaskGroup) {
 	}
 
 	nextTask := group.queued[0]
+	group.queued[0] = nil
 	group.queued = group.queued[1:]
+	if len(group.queued) == 0 {
+		group.queued = nil
+	}
 
 	group.running[nextTask.Id] = nextTask
 
@@ -193,6 +223,13 @@ func (t *TaskService) NextTask(group *TaskGroup) {
 		Label: nextTask.Label,
 	})
 
+}
+
+func (t *TaskGroup) isDone() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	return t.closed && len(t.queued) == 0 && len(t.running) == 0
 }
 
 func (t *TaskGroup) Run(ctx context.Context, task *Task) {
@@ -216,5 +253,17 @@ func (t *TaskGroup) Run(ctx context.Context, task *Task) {
 }
 
 func (t *TaskService) getTaskGroup(id string) *TaskGroup {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
 	return t.tasks[id]
+}
+
+func (t *TaskService) removeTaskGroup(group *TaskGroup) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	if t.tasks[group.Id] == group {
+		delete(t.tasks, group.Id)
+	}
 }

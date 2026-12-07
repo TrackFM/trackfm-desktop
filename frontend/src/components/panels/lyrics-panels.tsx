@@ -1,5 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
-import { GetLyrics } from "@services/internal/services/player";
+import { useLyricsQuery } from "@/queries/tracks";
 import { Ghost } from "lucide-react";
 import { useShallow } from "zustand/shallow";
 import { Panel } from "../ui/panel";
@@ -19,10 +18,7 @@ export default function LyricsPanel() {
 
   const open = usePanels((state) => state.panels.lyrics?.open);
 
-  const { data: songLyrics, isPending } = useQuery({
-    queryFn: () => GetLyrics(song?.source.id as string, song?.id as string),
-    queryKey: ["lyrics", song?.id],
-  });
+  const { data: songLyrics, isPending } = useLyricsQuery(song?.source.id, song?.id);
 
   return (
     <Panel name="lyrics" group="right" side="right" shortcut="Control+L">

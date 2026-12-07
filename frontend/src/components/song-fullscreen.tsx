@@ -1,6 +1,5 @@
 import { useShallow } from "zustand/shallow";
-import { useQuery } from "@tanstack/react-query";
-import { GetLyrics } from "@services/internal/services/player";
+import { useLyricsQuery } from "@/queries/tracks";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Minimize2, Music2 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -27,10 +26,7 @@ export default function SongFullscreen() {
 
   const imgSrc = song?.savedImage || song?.image;
 
-  const { data: songLyrics, isPending } = useQuery({
-    queryFn: () => GetLyrics(song?.source.id as string, song?.id as string),
-    queryKey: ["lyrics", song?.id],
-  });
+  const { data: songLyrics, isPending } = useLyricsQuery(song?.source.id, song?.id);
 
   return (
     <div

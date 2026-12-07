@@ -12,11 +12,11 @@ import (
 	"sync"
 	"trackfm/db/generated"
 	"trackfm/internal/lib/db"
-	"trackfm/internal/lib/metadata"
+	"trackfm/internal/lib/library"
 	"trackfm/internal/lib/player"
+	"trackfm/internal/lib/sources/files"
 	"trackfm/internal/utils"
 
-	"github.com/google/uuid"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -162,10 +162,10 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 		utils.SortAudioFiles(audioFiles)
 
 		task := &Task{
-			Id:    uuid.NewString(),
+			Id:    utils.UuidV7(),
 			Label: path.Base(p),
 			Fn: func() error {
-				album := metadata.IdentifyAlbumFolder(id, p, audioFiles, metadata.IdentifyOptions{
+				album := files.IdentifyAlbumFolder(id, p, audioFiles, files.IdentifyOptions{
 					Separator:   f.settings.settingsData.Metadata.Separator,
 					CacheDir:    f.settings.cacheDir,
 					CacheImages: f.settings.settingsData.Metadata.CacheImages,
@@ -184,6 +184,8 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 		return nil
 	})
 
+	f.task.Close(tasks)
+
 	go func() {
 		tasks.wg.Wait()
 		f.app.Event.Emit("metadata:folder:end", id)
@@ -200,7 +202,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 	return err
 }
 
-func (f *FilesProvider) saveAlbumToDb(data *metadata.AlbumData) error {
+func (f *FilesProvider) saveAlbumToDb(data *library.AlbumData) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 

@@ -39,7 +39,7 @@ func JellyfinDefaultHeader(token string) map[string]string {
 		return fallback
 	}
 
-	return map[string]string{"Authorization": fmt.Sprintf(`MediaBrowser Client="TrackFM", Device="%s", DeviceId="01a0ed5a-e5af-76ef-bc79-86e8571b20e4", Version="dev", Token="%s`, hostname, token)}
+	return map[string]string{"Authorization": fmt.Sprintf(`MediaBrowser Client="TrackFM", Device="%s", DeviceId="01a0ed5a-e5af-76ef-bc79-86e8571b20e4", Version="dev", Token="%s"`, hostname, token)}
 }
 
 func BuildUrl(baseUrl *url.URL, pathElt []string, queries map[string]string) *url.URL {
