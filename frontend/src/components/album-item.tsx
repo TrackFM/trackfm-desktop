@@ -2,7 +2,6 @@ import { ChevronLast, CornerUpRight, Music2, Pause, Play } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Fragment, memo } from "react";
 import { format } from "date-fns";
-import { Provider } from "@services/internal/lib/player";
 import { useShallow } from "zustand/shallow";
 import MusicPlaying from "./music-playing";
 import Image from "./ui/image";
@@ -167,7 +166,7 @@ export const AlbumItem = memo(function AlbumLink({
           </Button>
         )}
 
-        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 backdrop-blur-[2.5px] rounded-2xl">
+        <div className="absolute flex flex-col justify-between p-3 inset-0 bg-background/60 opacity-0 group-hover/album-item:opacity-100 transition-opacity duration-200 group-hover/album-item:backdrop-blur-[2.5px] rounded-2xl">
           <SourceBadge source={album.source as Array<Source>} />
 
           {infoOnHover && (

@@ -920,10 +920,10 @@ SET
         NULLIF(excluded.mbzid, ''),
         artists.mbzid
     ),
-    primary_url = CASE
-        WHEN excluded.primary_url = '/album/default.png' THEN artists.primary_url
-        ELSE excluded.primary_url
-    END,
+    primary_url = COALESCE(
+        excluded.primary_url,
+        artists.primary_url
+    ),
     saved_primary = COALESCE(
         excluded.saved_primary,
         artists.saved_primary
@@ -951,7 +951,7 @@ type UpsertArtistParams struct {
 	Srcid        string  `json:"srcid"`
 	Mbzid        *string `json:"mbzid"`
 	Name         string  `json:"name"`
-	PrimaryUrl   string  `json:"primary_url"`
+	PrimaryUrl   *string `json:"primary_url"`
 	SavedPrimary *string `json:"saved_primary"`
 	LogoUrl      *string `json:"logo_url"`
 	SavedLogo    *string `json:"saved_logo"`

@@ -29,6 +29,11 @@ export function Panel({ name, side, group, shortcut, children }: PanelProps) {
   const panel = panels[name];
   const open = panel?.open ?? false;
 
+  const [mounted, setMounted] = useState(open);
+
+  if (open && !mounted) setMounted(true);
+  if (!open && mounted && switching) setMounted(false);
+
   useEffect(() => registerPanel(name, group), [name, group, registerPanel]);
 
   useHotkey(shortcut ?? ",", () => togglePanel(name), {
@@ -39,7 +44,6 @@ export function Panel({ name, side, group, shortcut, children }: PanelProps) {
     <aside
       data-panel={name}
       data-state={open ? "open" : "closed"}
-      aria-hidden={!open}
       inert={!open}
       className={cn(
         "relative h-full shrink-0",
@@ -59,8 +63,11 @@ export function Panel({ name, side, group, shortcut, children }: PanelProps) {
                 side === "left" ? "-translate-x-full" : "translate-x-full",
               ],
         )}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && !open) setMounted(false);
+        }}
       >
-        {children}
+        {mounted && children}
       </div>
     </aside>
   );

@@ -1,5 +1,5 @@
+import { useState } from "react";
 import { useShallow } from "zustand/shallow";
-import { useLyricsQuery } from "@/queries/tracks";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Minimize2, Music2 } from "lucide-react";
 import { Button } from "./ui/button";
@@ -8,6 +8,7 @@ import { Lyrics } from "./lyrics";
 import LyricsOptions from "./lyrics-options";
 import { TooltipText } from "./ui/tooltip";
 import type { Track } from "@services/internal/lib/player";
+import { useLyricsQuery } from "@/queries/tracks";
 import { usePlayer } from "@/stores/player";
 import { cn } from "@/lib/utils";
 
@@ -22,21 +23,29 @@ export default function SongFullscreen() {
     })),
   );
 
+  const [mounted, setMounted] = useState(fullscreen);
+  if (fullscreen && !mounted) setMounted(true);
+
   useHotkey("Escape", () => toggleFullscreen(), { enabled: fullscreen });
 
   const imgSrc = song?.savedImage || song?.image;
 
   const { data: songLyrics, isPending } = useLyricsQuery(song?.source.id, song?.id);
 
+  if (!mounted) return null;
+
   return (
     <div
       className={cn(
         "absolute inset-0 z-30 bg-cover flex flex-col bg-center bg-no-repeat p-4",
-        "transition-[translate,visibility] duration-500 ease-in-out",
+        "duration-500 ease-in-out",
         fullscreen
-          ? "translate-y-0 visible"
-          : "translate-y-full invisible pointer-events-none",
+          ? "animate-in slide-in-from-bottom"
+          : "animate-out slide-out-to-bottom fill-mode-forwards pointer-events-none",
       )}
+      onAnimationEnd={(e) => {
+        if (e.target === e.currentTarget && !fullscreen) setMounted(false);
+      }}
       style={{
         backgroundImage: `url(${imgSrc})`,
       }}

@@ -111,7 +111,7 @@ func AlbumFromRow(r SourceResolver, thumbnail bool, row generated.AlbumWithArtis
 		ReleaseDate:       row.ReleasedDate,
 		AddedAt:           row.AddedAt,
 		PlayCount:         row.PlayCount,
-		Image:             row.CoverUrl,
+		Image:             row.ThumbnailUrl,
 		SavedImage:        utils.ImgFromCache(r.PlayerUrl, img),
 	}
 }
@@ -196,7 +196,7 @@ func ArtistFromRow(r SourceResolver, row generated.Artist) Artist {
 		Id:           row.ID,
 		MbzId:        row.Mbzid,
 		Name:         row.Name,
-		PrimaryUrl:   row.PrimaryUrl,
+		PrimaryUrl:   utils.Deref(row.PrimaryUrl),
 		SavedPrimary: utils.ImgFromCache(r.PlayerUrl, row.SavedPrimary),
 		LogoUrl:      row.LogoUrl,
 		SavedLogo:    utils.ImgFromCache(r.PlayerUrl, row.SavedLogo),

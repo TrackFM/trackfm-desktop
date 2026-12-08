@@ -18,16 +18,15 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*library.A
 		}
 
 		params := generated.UpsertArtistParams{
-			ID:         pk,
-			Srcid:      a.SrcId,
-			Mbzid:      &a.Mbzid,
-			Name:       a.Name,
-			PrimaryUrl: "/album/default.png",
+			ID:    pk,
+			Srcid: a.SrcId,
+			Mbzid: &a.Mbzid,
+			Name:  a.Name,
 		}
 
 		if a.Images != nil {
 			if a.Images.PrimaryUrl != "" {
-				params.PrimaryUrl = a.Images.PrimaryUrl
+				params.PrimaryUrl = &a.Images.PrimaryUrl
 			}
 			if a.Images.SavedPrimaryUrl != "" {
 				params.SavedPrimary = &a.Images.SavedPrimaryUrl
@@ -36,10 +35,10 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*library.A
 				params.LogoUrl = &a.Images.LogoUrl
 			}
 			if a.Images.SavedLogoUrl != "" {
-				params.LogoUrl = &a.Images.SavedLogoUrl
+				params.SavedLogo = &a.Images.SavedLogoUrl
 			}
 			if a.Images.FanartUrl != "" {
-				params.LogoUrl = &a.Images.FanartUrl
+				params.FanartUrl = &a.Images.FanartUrl
 			}
 			if a.Images.SavedFanartUrl != "" {
 				params.SavedFanart = &a.Images.SavedFanartUrl

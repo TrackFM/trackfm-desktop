@@ -50,7 +50,7 @@ type Artist struct {
 	Srcid        string  `json:"srcid"`
 	Mbzid        *string `json:"mbzid"`
 	Name         string  `json:"name"`
-	PrimaryUrl   string  `json:"primary_url"`
+	PrimaryUrl   *string `json:"primary_url"`
 	SavedPrimary *string `json:"saved_primary"`
 	LogoUrl      *string `json:"logo_url"`
 	SavedLogo    *string `json:"saved_logo"`

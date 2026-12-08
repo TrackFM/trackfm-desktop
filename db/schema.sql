@@ -3,7 +3,7 @@ CREATE TABLE IF NOT EXISTS artists (
     srcId TEXT NOT NULL,
     mbzid TEXT DEFAULT NULL,
     name TEXT NOT NULL,
-    primary_url TEXT NOT NULL DEFAULT '/album/default.png',
+    primary_url TEXT DEFAULT NULL,
     saved_primary TEXT DEFAULT NULL,
     logo_url TEXT DEFAULT NULL,
     saved_logo TEXT DEFAULT NULL,
