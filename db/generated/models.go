@@ -15,8 +15,8 @@ type Album struct {
 	MbzReleaseGroupID *string   `json:"mbz_release_group_id"`
 	Path              string    `json:"path"`
 	Title             string    `json:"title"`
-	ThumbnailUrl      string    `json:"thumbnail_url"`
-	CoverUrl          string    `json:"cover_url"`
+	ThumbnailUrl      *string   `json:"thumbnail_url"`
+	CoverUrl          *string   `json:"cover_url"`
 	SavedThumbnail    *string   `json:"saved_thumbnail"`
 	SavedCover        *string   `json:"saved_cover"`
 	ReleasedDate      *string   `json:"released_date"`
@@ -35,8 +35,8 @@ type AlbumWithArtist struct {
 	MbzReleaseGroupID *string   `json:"mbz_release_group_id"`
 	Path              string    `json:"path"`
 	Title             string    `json:"title"`
-	ThumbnailUrl      string    `json:"thumbnail_url"`
-	CoverUrl          string    `json:"cover_url"`
+	ThumbnailUrl      *string   `json:"thumbnail_url"`
+	CoverUrl          *string   `json:"cover_url"`
 	SavedThumbnail    *string   `json:"saved_thumbnail"`
 	SavedCover        *string   `json:"saved_cover"`
 	ReleasedDate      *string   `json:"released_date"`
@@ -68,11 +68,15 @@ type Notification struct {
 }
 
 type SearchIndex struct {
-	ItemType    string `json:"item_type"`
-	ItemID      string `json:"item_id"`
-	Title       string `json:"title"`
-	ImageUrl    string `json:"image_url"`
-	ArtistNames string `json:"artist_names"`
+	ItemType       string `json:"item_type"`
+	ItemID         string `json:"item_id"`
+	SrcID          string `json:"src_id"`
+	AlbumID        string `json:"album_id"`
+	MbzID          string `json:"mbz_id"`
+	ReleaseGroupID string `json:"release_group_id"`
+	Title          string `json:"title"`
+	ImageUrl       string `json:"image_url"`
+	ArtistNames    string `json:"artist_names"`
 }
 
 type Track struct {
@@ -121,7 +125,7 @@ type TrackWithDetail struct {
 	AlbumTitle           string     `json:"album_title"`
 	AlbumMbzid           *string    `json:"album_mbzid"`
 	AlbumMbzReleaseGroup *string    `json:"album_mbz_release_group"`
-	AlbumThumbnailUrl    string     `json:"album_thumbnail_url"`
+	AlbumThumbnailUrl    *string    `json:"album_thumbnail_url"`
 	AlbumSavedThumbnail  *string    `json:"album_saved_thumbnail"`
 	Artists              string     `json:"artists"`
 }

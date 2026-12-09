@@ -389,14 +389,14 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 	}
 	query := strings.Join(parts, " ")
 
-	fsItems, _ := p.db.SearchItems(p.ctx, query)
+	fsItems, _ := p.db.SearchItems(p.ctx, query, 100)
 
 	resolver := p.resolver()
 	for _, i := range fsItems {
 		items = append(items, playerLib.ItemToSearchItem(resolver, i))
 	}
 
-	return items
+	return playerLib.GroupSearchItems(p.settings.settingsData.PreferedMusicSource, items)
 }
 
 func (p *Player) GetSourceStats(id string) *playerLib.SourceStats {

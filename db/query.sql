@@ -83,10 +83,22 @@ SET
     mbzid = excluded.mbzid,
     mbz_release_group_id = excluded.mbz_release_group_id,
     title = excluded.title,
-    thumbnail_url = excluded.thumbnail_url,
-    cover_url = excluded.cover_url,
-    saved_thumbnail = excluded.saved_thumbnail,
-    saved_cover = excluded.saved_cover,
+    thumbnail_url = COALESCE(
+        excluded.thumbnail_url,
+        albums.thumbnail_url
+    ),
+    cover_url = COALESCE(
+        excluded.cover_url,
+        albums.cover_url
+    ),
+    saved_thumbnail = COALESCE(
+        excluded.saved_thumbnail,
+        albums.saved_thumbnail
+    ),
+    saved_cover = COALESCE(
+        excluded.saved_cover,
+        albums.saved_cover
+    ),
     released_date = excluded.released_date RETURNING id;
 
 -- name: UpsertTrack :one
@@ -194,16 +206,6 @@ SELECT * FROM artists WHERE id = ? OR mbzid = ?;
 
 -- name: GetTrackLyrics :one
 SELECT lyrics, synced_lyrics FROM tracks WHERE id = ?;
-
--- name: SearchItems :many
-SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id
-FROM search_index si
-    LEFT JOIN tracks t ON si.item_type = 'track'
-    AND t.id = si.item_id
-WHERE
-    si.title MATCH sqlc.arg (query)
-ORDER BY si.rank
-LIMIT 50;
 
 -- name: GetNewReleases :many
 SELECT *

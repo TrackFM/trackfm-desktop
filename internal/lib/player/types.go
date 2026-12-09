@@ -89,7 +89,7 @@ const (
 )
 
 type SearchItem struct {
-	Source Source `json:"source"`
+	Source []Source `json:"source"`
 
 	Id   string         `json:"id"`
 	Type SearchItemType `json:"type"`
@@ -99,6 +99,9 @@ type SearchItem struct {
 
 	ArtistNames *string `json:"artist_names,omitempty"`
 	AlbumID     *string `json:"album_id,omitempty"`
+
+	MbzId           *string `json:"mbzid,omitempty"`
+	MbzReleaseGroup *string `json:"mbz_release_group,omitempty"`
 }
 
 type SourceStats struct {

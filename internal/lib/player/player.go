@@ -84,3 +84,50 @@ func GroupArtistsByMbzid(preferedSourceId string, data []Artist) []Artist {
 
 	return grouped
 }
+
+func isPreferredSearchItem(i SearchItem, preferedSourceId string) bool {
+	for _, s := range i.Source {
+		if s.Id == preferedSourceId {
+			return true
+		}
+	}
+	return false
+}
+
+func GroupSearchItems(preferedSourceId string, data []SearchItem) []SearchItem {
+	grouped := make([]SearchItem, 0, len(data))
+	indexByID := make(map[string]int)
+
+	for _, item := range data {
+		key := item.MbzId
+		if item.Type == AlbumItem {
+			key = item.MbzReleaseGroup
+		}
+
+		if key == nil || *key == "" {
+			grouped = append(grouped, item)
+			continue
+		}
+
+		id := string(item.Type) + ":" + *key
+		idx, exists := indexByID[id]
+		if !exists {
+			indexByID[id] = len(grouped)
+			grouped = append(grouped, item)
+			continue
+		}
+
+		if isPreferredSearchItem(item, preferedSourceId) && !isPreferredSearchItem(grouped[idx], preferedSourceId) {
+			sources := make([]Source, 0, len(item.Source)+len(grouped[idx].Source))
+			sources = append(sources, item.Source...)
+			sources = append(sources, grouped[idx].Source...)
+
+			item.Source = sources
+			grouped[idx] = item
+		} else {
+			grouped[idx].Source = append(grouped[idx].Source, item.Source...)
+		}
+	}
+
+	return grouped
+}

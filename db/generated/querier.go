@@ -34,7 +34,6 @@ type Querier interface {
 	RemoveArtists(ctx context.Context) error
 	RemoveNotificationsById(ctx context.Context, id string) error
 	RemoveTracksFromSource(ctx context.Context, srcid string) error
-	SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error)
 	UpdatePlayCount(ctx context.Context, id string) error
 	UpsertAlbum(ctx context.Context, arg UpsertAlbumParams) (string, error)
 	UpsertArtist(ctx context.Context, arg UpsertArtistParams) (string, error)

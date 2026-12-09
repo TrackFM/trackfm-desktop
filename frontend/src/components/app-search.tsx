@@ -30,6 +30,7 @@ import Image from "./ui/image";
 import { Kbd } from "./ui/kbd";
 import { Button } from "./ui/button";
 import { Skeleton } from "./ui/skeleton";
+import { SourceBadge } from "./album-item";
 import type { SearchItem } from "@services/internal/lib/player";
 import { useDebounce } from "@/hooks/use-debounce";
 import { tryCatch } from "@/lib/utils";
@@ -272,10 +273,7 @@ function CommandSearchMusic({
                 onSelect();
                 navigate({
                   to: "/artists/$artistId",
-                  params: { artistId: item.id },
-                  search: {
-                    sourceId: item.source.serverId,
-                  },
+                  params: { artistId: item.mbzid || item.id },
                 });
               }}
               item={item}
@@ -311,6 +309,7 @@ interface CommandItemResultProps {
 }
 
 function CommandItemResult({ item, onSelect }: CommandItemResultProps) {
+  console.log(item.image_url);
   return (
     <CommandItem
       value={`${item.type}:${item.id}:${item.title}`}

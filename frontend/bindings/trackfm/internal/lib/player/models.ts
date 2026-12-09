@@ -173,18 +173,20 @@ export enum Provider {
 };
 
 export class SearchItem {
-    "source": Source;
+    "source": Source[];
     "id": string;
     "type": SearchItemType;
     "title": string;
     "image_url": string;
     "artist_names"?: string | null;
     "album_id"?: string | null;
+    "mbzid"?: string | null;
+    "mbz_release_group"?: string | null;
 
     /** Creates a new SearchItem instance. */
     constructor($$source: Partial<SearchItem> = {}) {
         if (!("source" in $$source)) {
-            this["source"] = (new Source());
+            this["source"] = [];
         }
         if (!("id" in $$source)) {
             this["id"] = "";
@@ -206,7 +208,7 @@ export class SearchItem {
      * Creates a new SearchItem instance from a string or object.
      */
     static createFrom($$source: any = {}): SearchItem {
-        const $$createField0_0 = $$createType0;
+        const $$createField0_0 = $$createType1;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("source" in $$parsedSource) {
             $$parsedSource["source"] = $$createField0_0($$parsedSource["source"]);

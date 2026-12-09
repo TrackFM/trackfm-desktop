@@ -135,8 +135,12 @@ func (s *SettingsService) GetSettings() (*SettingsData, error) {
 	return settings, nil
 }
 
-func (s *SettingsService) SetSettings(new SettingsData) error {
-	data, err := json.Marshal(new)
+func (s *SettingsService) SetSettings(settings SettingsData) error {
+	if settings.PreferedMusicSource == "" && len(settings.Sources) == 1 {
+		settings.PreferedMusicSource = settings.Sources[0].Id
+	}
+
+	data, err := json.Marshal(settings)
 	if err != nil {
 		return err
 	}
@@ -145,12 +149,9 @@ func (s *SettingsService) SetSettings(new SettingsData) error {
 		return err
 	}
 
-	s.settingsData = &new
-	if s.settingsData.PreferedMusicSource == "" && len(s.settingsData.Sources) == 1 {
-		s.settingsData.PreferedMusicSource = s.settingsData.Sources[0].Id
-	}
+	s.settingsData = &settings
 
-	s.app.Event.Emit("settings:updated", new)
+	s.app.Event.Emit("settings:updated", settings)
 	return nil
 }
 

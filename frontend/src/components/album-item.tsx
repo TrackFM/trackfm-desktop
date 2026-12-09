@@ -466,7 +466,7 @@ interface SourceBadgeProps {
   source: Array<Source> | Source;
 }
 
-function SourceBadge({ source }: SourceBadgeProps) {
+export function SourceBadge({ source }: SourceBadgeProps) {
   const configured = useSettings((state) => state.settings.sources);
   const list = Array.isArray(source) ? source : [source];
 

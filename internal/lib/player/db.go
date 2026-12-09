@@ -111,7 +111,7 @@ func AlbumFromRow(r SourceResolver, thumbnail bool, row generated.AlbumWithArtis
 		ReleaseDate:       row.ReleasedDate,
 		AddedAt:           row.AddedAt,
 		PlayCount:         row.PlayCount,
-		Image:             row.ThumbnailUrl,
+		Image:             *row.ThumbnailUrl,
 		SavedImage:        utils.ImgFromCache(r.PlayerUrl, img),
 	}
 }
@@ -126,25 +126,27 @@ func AlbumsFromRows(r SourceResolver, rows []generated.AlbumWithArtist) []Album 
 	return albums
 }
 
-func ItemToSearchItem(r SourceResolver, row generated.SearchItemsRow) SearchItem {
-	image := row.ImageUrl
-	if !strings.Contains(row.ImageUrl, "/") {
-		image = utils.PlayerImage(r.PlayerUrl, row.ImageUrl)
+func ItemToSearchItem(r SourceResolver, row generated.SearchRow) SearchItem {
+	image := row.ImageURL
+	if image != "" && !strings.Contains(image, "/") {
+		image = utils.PlayerImage(r.PlayerUrl, image)
 	}
 
 	var itemType SearchItemType
+	trackId := ""
 	switch row.ItemType {
 	case "album":
 		itemType = AlbumItem
 	case "track":
 		itemType = TrackItem
+		trackId = row.ItemID
 	case "artist":
 		itemType = ArtistItem
 	}
 
 	return SearchItem{
-		Source: Source{
-			// TODO
+		Source: []Source{
+			r.Source(row.SrcID, "", trackId),
 		},
 		Type:        itemType,
 		Id:          row.ItemID,
@@ -152,6 +154,9 @@ func ItemToSearchItem(r SourceResolver, row generated.SearchItemsRow) SearchItem
 		ImageUrl:    image,
 		ArtistNames: &row.ArtistNames,
 		AlbumID:     row.AlbumID,
+
+		MbzId:           row.MbzID,
+		MbzReleaseGroup: row.ReleaseGroupID,
 	}
 }
 
@@ -173,7 +178,7 @@ func TrackFromRow(r SourceResolver, rows []generated.TrackWithDetail) []Track {
 			TrackNo:              row.TrackNo,
 
 			PlayCount:  row.PlayCount,
-			Image:      row.AlbumThumbnailUrl,
+			Image:      *row.AlbumThumbnailUrl,
 			SavedImage: utils.ImgFromCache(r.PlayerUrl, row.AlbumSavedThumbnail),
 
 			Specs: &TrackSpec{

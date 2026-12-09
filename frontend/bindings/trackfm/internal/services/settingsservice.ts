@@ -29,8 +29,8 @@ export function SelectFolder(title: string): $CancellablePromise<$models.SelectF
     });
 }
 
-export function SetSettings($new: $models.SettingsData): $CancellablePromise<void> {
-    return $Call.ByID(2964084161, $new);
+export function SetSettings(settings: $models.SettingsData): $CancellablePromise<void> {
+    return $Call.ByID(2964084161, settings);
 }
 
 // Private type creation functions

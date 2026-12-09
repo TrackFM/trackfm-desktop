@@ -764,56 +764,6 @@ func (q *Queries) RemoveTracksFromSource(ctx context.Context, srcid string) erro
 	return err
 }
 
-const searchItems = `-- name: SearchItems :many
-SELECT si.item_type, si.item_id, si.title, si.image_url, si.artist_names, t.album_id AS album_id
-FROM search_index si
-    LEFT JOIN tracks t ON si.item_type = 'track'
-    AND t.id = si.item_id
-WHERE
-    si.title MATCH ?1
-ORDER BY si.rank
-LIMIT 50
-`
-
-type SearchItemsRow struct {
-	ItemType    string  `json:"item_type"`
-	ItemID      string  `json:"item_id"`
-	Title       string  `json:"title"`
-	ImageUrl    string  `json:"image_url"`
-	ArtistNames string  `json:"artist_names"`
-	AlbumID     *string `json:"album_id"`
-}
-
-func (q *Queries) SearchItems(ctx context.Context, query string) ([]SearchItemsRow, error) {
-	rows, err := q.db.QueryContext(ctx, searchItems, query)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []SearchItemsRow
-	for rows.Next() {
-		var i SearchItemsRow
-		if err := rows.Scan(
-			&i.ItemType,
-			&i.ItemID,
-			&i.Title,
-			&i.ImageUrl,
-			&i.ArtistNames,
-			&i.AlbumID,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const updatePlayCount = `-- name: UpdatePlayCount :exec
 UPDATE tracks
 SET
@@ -863,10 +813,22 @@ SET
     mbzid = excluded.mbzid,
     mbz_release_group_id = excluded.mbz_release_group_id,
     title = excluded.title,
-    thumbnail_url = excluded.thumbnail_url,
-    cover_url = excluded.cover_url,
-    saved_thumbnail = excluded.saved_thumbnail,
-    saved_cover = excluded.saved_cover,
+    thumbnail_url = COALESCE(
+        excluded.thumbnail_url,
+        albums.thumbnail_url
+    ),
+    cover_url = COALESCE(
+        excluded.cover_url,
+        albums.cover_url
+    ),
+    saved_thumbnail = COALESCE(
+        excluded.saved_thumbnail,
+        albums.saved_thumbnail
+    ),
+    saved_cover = COALESCE(
+        excluded.saved_cover,
+        albums.saved_cover
+    ),
     released_date = excluded.released_date RETURNING id
 `
 
@@ -877,8 +839,8 @@ type UpsertAlbumParams struct {
 	MbzReleaseGroupID *string `json:"mbz_release_group_id"`
 	Path              string  `json:"path"`
 	Title             string  `json:"title"`
-	ThumbnailUrl      string  `json:"thumbnail_url"`
-	CoverUrl          string  `json:"cover_url"`
+	ThumbnailUrl      *string `json:"thumbnail_url"`
+	CoverUrl          *string `json:"cover_url"`
 	SavedThumbnail    *string `json:"saved_thumbnail"`
 	SavedCover        *string `json:"saved_cover"`
 	ReleasedDate      *string `json:"released_date"`
