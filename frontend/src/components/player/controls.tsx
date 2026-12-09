@@ -20,7 +20,9 @@ import { useSettings } from "@/stores/settings";
 
 export default function PlayerControls() {
   const showBuffered = useSettings((state) => state.settings.showBuffered);
+
   const {
+    element,
     state,
     toggle,
     progress,
@@ -28,10 +30,10 @@ export default function PlayerControls() {
     previous,
     seek,
     duration,
-    buffered,
     isQueueEmpty,
   } = usePlayer(
     useShallow((state) => ({
+      element: state.playerElement,
       state: state.state,
       toggle: state.toggle,
       progress: state.progress,
@@ -40,7 +42,6 @@ export default function PlayerControls() {
       seek: state.seek,
       next: state.next,
       previous: state.previous,
-      buffered: state.buffered,
       isQueueEmpty: state.queue.length === 0,
     })),
   );
@@ -52,8 +53,8 @@ export default function PlayerControls() {
   useHotkey("Space", toggle);
 
   const bufferedPercentage = showBuffered
-    ? buffered && buffered.length > 0 && duration && duration > 0
-      ? (buffered.end(buffered.length - 1) / duration) * 100
+    ? element && element.buffered.length > 0 && duration && duration > 0
+      ? (element.buffered.end(element.buffered.length - 1) / duration) * 100
       : 0
     : 0;
 

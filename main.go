@@ -127,6 +127,11 @@ func main() {
 		EnableFileDrop:   true,
 	})
 
+	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
+		window.Hide()
+		e.Cancel()
+	})
+
 	window.OnWindowEvent(events.Common.WindowFilesDropped, func(event *application.WindowEvent) {
 		files := event.Context().DroppedFiles()
 		details := event.Context().DropTargetDetails()
@@ -149,6 +154,10 @@ func main() {
 	systray := app.SystemTray.New()
 	systray.SetIcon(icon)
 	systray.SetLabel("TrackFM")
+	systray.OnClick(func() {
+		window.Show()
+		window.Focus()
+	})
 	menu := app.NewMenu()
 	menu.Add("Play").OnClick(func(ctx *application.Context) {})
 	menu.Add("Pause").OnClick(func(ctx *application.Context) {})

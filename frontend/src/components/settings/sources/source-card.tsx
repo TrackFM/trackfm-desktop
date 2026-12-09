@@ -8,6 +8,7 @@ import {
 import {
   GetJellyfinServerStatus,
   RemoveJellyfinServer,
+  SyncJellyfin,
 } from "@services/internal/services/jellyfinprovider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Browser, Events } from "@wailsio/runtime";
@@ -178,6 +179,10 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
       }),
   });
 
+  const { mutate: syncJellyfin } = useMutation({
+    mutationFn: () => SyncJellyfin(source.id, source.name),
+  });
+
   const open = async () => {
     switch (source.provider) {
       case Provider.Files:
@@ -213,9 +218,9 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
             </DropdownMenuItem>
           )}
           {isJellyfin && (
-            <DropdownMenuItem onClick={refresh}>
+            <DropdownMenuItem onClick={() => syncJellyfin()}>
               <RotateCw />
-              Refresh
+              Resync
             </DropdownMenuItem>
           )}
         </DropdownMenuGroup>

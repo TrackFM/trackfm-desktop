@@ -1,7 +1,7 @@
 import { useShallow } from "zustand/shallow";
 import { Virtuoso } from "react-virtuoso";
 import { ListMusic, Music2, PauseIcon, Play } from "lucide-react";
-import React from "react";
+import React, { Fragment } from "react";
 import { Link } from "@tanstack/react-router";
 import Image from "../ui/image";
 import { Panel } from "../ui/panel";
@@ -105,7 +105,7 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
 
   return (
     <div className="flex gap-2 items-center">
-      <span className="font-mono flex justify-center w-10 tabular-nums">
+      <span className="font-mono flex justify-center w-10 tabular-nums text-sm opacity-70">
         {typeof pos === "number" ? pos + 1 : pos}
       </span>
       <div className="relative group/cover">
@@ -137,21 +137,23 @@ function QueueEntry({ track, pos }: QueueEntryProps) {
           >
             <h4 className="truncate">{track.title}</h4>
           </Link>
-          <Link
-            to="/artists/$artistId"
-            className="hover:underline"
-            params={{
-              artistId:
-                track.artists?.[0]?.mbzid || track.artists?.[0]?.id || "",
-            }}
-          >
-            <p className="truncate text-xs opacity-70">
-              {track.artists?.map((a) => a.name).join(", ")}
-            </p>
-          </Link>
+          <p className="opacity-70 text-sm truncate">
+            {track.artists.map((a, i) => (
+              <Fragment key={a.id}>
+                {i > 0 && ", "}
+                <Link
+                  to="/artists/$artistId"
+                  params={{ artistId: a.mbzid || a.id }}
+                  className="hover:underline"
+                >
+                  {a.name}
+                </Link>
+              </Fragment>
+            ))}
+          </p>
         </div>
 
-        <span className="text-sm">
+        <span className="text-sm opacity-70">
           {track.duration ? formatTime(track.duration / 1000) : "--:--"}
         </span>
       </div>

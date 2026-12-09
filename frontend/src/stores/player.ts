@@ -37,7 +37,6 @@ interface Player {
   state?: PlaybackState;
   duration?: number;
   progress?: number;
-  buffered?: TimeRanges;
   volume: number;
   muted?: boolean;
   current?: Track;
@@ -74,6 +73,31 @@ interface Player {
   toggleFullscreen: () => void;
   setLyricsType: (type: lyricsType) => void;
   setLyricsTimestamp: (show: boolean) => void;
+}
+
+function loadState(set: StoreApi<Player>["setState"]) {
+  const state = window.localStorage.getItem("player-state") as string;
+
+  set({ ...(JSON.parse(state) as Partial<Player>) });
+}
+
+function saveState(get: StoreApi<Player>["getState"]) {
+  const state = get();
+
+  window.localStorage.setItem(
+    "player-state",
+    JSON.stringify({
+      volume: state.volume,
+      largeCover: state.largeCover,
+      lyrics: state.lyrics,
+      queue: state.queue,
+      previousQueue: state.previousQueue,
+      current: state.current,
+      progress: state.progress,
+      muted: state.muted,
+      playerServerUrl: state.playerServerUrl,
+    }),
+  );
 }
 
 function isCurrentTimeBuffered(element: HTMLAudioElement) {
@@ -146,7 +170,6 @@ function ontimeupdatehandler(store: StoreApi<Player>) {
 
   set({
     progress: playerElement.currentTime,
-    buffered: playerElement.buffered,
     ...(playbackState !== state && { state: playbackState }),
   });
 
@@ -300,8 +323,27 @@ export const usePlayer = create<Player>()(
       fullscreen: false,
 
       load: async () => {
+        loadState(set);
+
         const url = await GetUrl();
         const { current, queue, previousQueue } = get();
+
+        if (current) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            album: current.albumTitle,
+            artist: current.artists?.map((a) => a.name).join(", "),
+            title: current.title,
+            artwork: [
+              {
+                src: current.image,
+                sizes: "250x250",
+                type: "image/jpeg",
+              },
+            ],
+          });
+        }
+
+        Events.On(Events.Types.Common.WindowClosing, () => saveState(get));
 
         set({
           playerServerUrl: url,
@@ -429,7 +471,6 @@ export const usePlayer = create<Player>()(
         set({
           previousQueue: previousQueue.slice(0, -1),
           queue: current ? [current, ...queue] : queue,
-          buffered: undefined,
         });
 
         play(previous);
@@ -451,7 +492,6 @@ export const usePlayer = create<Player>()(
             ...(current ? [current] : []),
             ...skipped,
           ],
-          buffered: undefined,
         });
 
         play(next);
@@ -570,6 +610,7 @@ export const usePlayer = create<Player>()(
       },
     }),
     {
+      // TODO: save on close
       name: "player-state",
       partialize: (state) => ({
         volume: state.volume,

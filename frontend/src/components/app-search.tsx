@@ -292,10 +292,7 @@ function CommandSearchMusic({
                 navigate({
                   to: "/albums/$albumId",
                   params: { albumId: item.album_id as string },
-                  search: {
-                    sourceId: item.source.serverId,
-                    trackId: item.id,
-                  },
+                  search: { trackId: item.id },
                 });
                 onSelect();
               }}
