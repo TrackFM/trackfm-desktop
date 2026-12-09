@@ -633,11 +633,16 @@ func (q *Queries) GetTrackLyrics(ctx context.Context, id string) (GetTrackLyrics
 }
 
 const getTracks = `-- name: GetTracks :many
-SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, play_count, last_played_at, album_title, album_mbzid, album_mbz_release_group, album_thumbnail_url, album_saved_thumbnail, artists FROM track_with_details
+SELECT id, srcid, mbzid, path, title, album_id, disc_no, track_no, duration_ms, bitrate, sample_rate, channels, format, lyrics, synced_lyrics, play_count, last_played_at, album_title, album_mbzid, album_mbz_release_group, album_thumbnail_url, album_saved_thumbnail, artists FROM track_with_details LIMIT ? OFFSET ?
 `
 
-func (q *Queries) GetTracks(ctx context.Context) ([]TrackWithDetail, error) {
-	rows, err := q.db.QueryContext(ctx, getTracks)
+type GetTracksParams struct {
+	Limit  int64 `json:"limit"`
+	Offset int64 `json:"offset"`
+}
+
+func (q *Queries) GetTracks(ctx context.Context, arg GetTracksParams) ([]TrackWithDetail, error) {
+	rows, err := q.db.QueryContext(ctx, getTracks, arg.Limit, arg.Offset)
 	if err != nil {
 		return nil, err
 	}

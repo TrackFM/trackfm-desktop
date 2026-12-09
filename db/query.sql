@@ -168,7 +168,7 @@ WHERE
 SELECT * FROM tracks WHERE id = ?;
 
 -- name: GetTracks :many
-SELECT * FROM track_with_details;
+SELECT * FROM track_with_details LIMIT ? OFFSET ?;
 
 -- name: GetAlbumTracks :many
 SELECT t.*

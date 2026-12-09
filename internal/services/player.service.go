@@ -348,8 +348,8 @@ func (p *Player) GetArtists() []playerLib.Artist {
 	return playerLib.GroupArtistsByMbzid(p.settings.settingsData.PreferedMusicSource, artists)
 }
 
-func (p *Player) GetAllTracks() []playerLib.Track {
-	tracks, err := p.db.GetTracks(p.ctx)
+func (p *Player) GetAllTracks(limit, offset int64) []playerLib.Track {
+	tracks, err := p.db.GetTracks(p.ctx, generated.GetTracksParams{Limit: limit, Offset: offset})
 	if err != nil {
 		return nil
 	}

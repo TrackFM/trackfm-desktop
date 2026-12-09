@@ -63,7 +63,7 @@ function RouteComponent() {
         {scrollParent && (
           <TableVirtuoso
             customScrollParent={scrollParent}
-            overscan={560}
+            overscan={250}
             data={tracks}
             computeItemKey={(_, t) => t.id}
             components={components}

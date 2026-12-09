@@ -26,7 +26,7 @@ type Querier interface {
 	GetSourceTracksCount(ctx context.Context, srcid string) (int64, error)
 	GetTrackById(ctx context.Context, id string) (Track, error)
 	GetTrackLyrics(ctx context.Context, id string) (GetTrackLyricsRow, error)
-	GetTracks(ctx context.Context) ([]TrackWithDetail, error)
+	GetTracks(ctx context.Context, arg GetTracksParams) ([]TrackWithDetail, error)
 	ReadAllNotifications(ctx context.Context) error
 	ReadNotification(ctx context.Context, id string) error
 	RemoveAlbumsFromSource(ctx context.Context, srcid string) error
