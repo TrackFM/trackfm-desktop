@@ -225,13 +225,6 @@ func (t *TaskService) NextTask(group *TaskGroup) {
 
 }
 
-func (t *TaskGroup) isDone() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	return t.closed && len(t.queued) == 0 && len(t.running) == 0
-}
-
 func (t *TaskGroup) Run(ctx context.Context, task *Task) {
 	defer t.wg.Done()
 
@@ -250,13 +243,6 @@ func (t *TaskGroup) Run(ctx context.Context, task *Task) {
 			Err:   err,
 		}
 	}
-}
-
-func (t *TaskService) getTaskGroup(id string) *TaskGroup {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	return t.tasks[id]
 }
 
 func (t *TaskService) removeTaskGroup(group *TaskGroup) {

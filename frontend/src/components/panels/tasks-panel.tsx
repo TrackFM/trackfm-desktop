@@ -69,7 +69,13 @@ function Task({ group }: TaskTriggerPops) {
                 <span className="truncate">{r.label}</span>
               </div>
             ))}
-            {errored.map((e) => e.label)}
+            {/* TODO better display for errors */}
+            {errored.map((e) => (
+              <div className="text-sm text-destructive">
+                <p>{e.label}</p>
+                <p>{e.err}</p>
+              </div>
+            ))}
             {queued.map((q) => (
               <div key={q.id} className="flex items-center gap-1.5">
                 <Hourglass className="size-4 shrink-0 opacity-70" />

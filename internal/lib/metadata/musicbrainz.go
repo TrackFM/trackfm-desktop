@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"slices"
 	"strconv"
 	"time"
 	"trackfm/internal/lib/library"
@@ -75,34 +74,6 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 	return body, nil
 }
 
-func ParseTags(tags map[string]any) (*MusicBrainzTags, error) {
-	data := new(MusicBrainzTags)
-
-	desiredTags := []MBZTags{trackId, releaseGroupId, albumId, artistId}
-
-	for k, v := range tags {
-		if slices.Contains(desiredTags, MBZTags(k)) {
-			value, ok := v.(string)
-			if !ok {
-				return nil, errors.New("tag value is not a string")
-			}
-
-			switch k {
-			case string(trackId):
-				data.TrackId = value
-			case string(releaseGroupId):
-				data.ReleaseGroupId = value
-			case string(albumId):
-				data.AlbumId = value
-			case string(artistId):
-				data.ArtistId = value
-			}
-		}
-	}
-
-	return data, nil
-}
-
 func GetAlbumData(albumId string) (*library.AlbumData, error) {
 	pathElt := []string{"release", albumId}
 	queries := map[string]string{
@@ -120,7 +91,7 @@ func GetAlbumData(albumId string) (*library.AlbumData, error) {
 	//TODO: check if any cover art else take from releasegroupid here in this fn or separate
 	albumData := new(library.AlbumData)
 
-	albumData.Id = data.Id
+	albumData.Mbzid = data.Id
 	albumData.ReleaseGroupId = data.ReleaseGroup.Id
 	albumData.Date = data.Date
 	albumData.Name = data.Title
@@ -135,11 +106,11 @@ func GetAlbumData(albumId string) (*library.AlbumData, error) {
 			}
 
 			track := library.AlbumTrack{
-				Id: t.Recording.Id, Disc: m.Position, Number: trackNumber, Title: t.Recording.Title, Duration: t.Length,
+				Mbzid: t.Recording.Id, Disc: m.Position, Number: trackNumber, Title: t.Recording.Title, Duration: t.Length,
 			}
 
 			for _, a := range t.Recording.ArtistCredit {
-				track.Artists = append(track.Artists, &library.Artist{Id: a.Artist.Id, Name: a.Artist.Name})
+				track.Artists = append(track.Artists, &library.Artist{Mbzid: a.Artist.Id, Name: a.Artist.Name})
 			}
 
 			albumData.Tracks = append(albumData.Tracks, &track)
@@ -147,7 +118,7 @@ func GetAlbumData(albumId string) (*library.AlbumData, error) {
 	}
 
 	for _, a := range data.ArtistCredit {
-		albumData.Artists = append(albumData.Artists, &library.Artist{Id: a.Artist.Id, Name: a.Name})
+		albumData.Artists = append(albumData.Artists, &library.Artist{Mbzid: a.Artist.Id, Name: a.Name})
 	}
 
 	return albumData, nil
@@ -201,7 +172,7 @@ func GetArtistData(mbzid string) (*library.Artist, error) {
 	}
 
 	artist := new(library.Artist)
-	artist.Id = mbzid
+	artist.Mbzid = mbzid
 	artist.Name = data.Name
 
 	artist.Images = GetArtistImages(mbzid)

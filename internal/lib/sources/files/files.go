@@ -23,12 +23,17 @@ type IdentifyOptions struct {
 // IdentifyAlbumFolder reads audio tags and enriches the album with MusicBrainz metadata and artwork.
 func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options IdentifyOptions) *library.AlbumData {
 	var tags tagsLib.Tags
-	var err error
+	tagsFound := false
 	albumIdTable := map[string]int{}
 
 	separator := options.Separator
 
-	var album *library.AlbumData
+	album := &library.AlbumData{
+		SrcId:       srcId,
+		Path:        path,
+		TracksCount: len(audioFiles),
+		Images:      &library.ImageDataAlbum{},
+	}
 	rawTracks := make([]*library.AlbumTrack, 0, len(audioFiles))
 
 	for i, t := range audioFiles {
@@ -41,11 +46,12 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 			Path:   trackPath,
 		}
 
-		tags, err = tagsLib.ReadTags(trackPath)
+		trackTags, err := tagsLib.ReadTags(trackPath)
 		if err != nil {
 			rawTracks = append(rawTracks, track)
 			continue
 		}
+		tags = trackTags
 
 		track.Duration = tags.Duration()
 		track.Specs = library.TrackSpec{
@@ -55,14 +61,9 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 			Format:     tags.Format(),
 		}
 
-		if album == nil {
-			album = &library.AlbumData{
-				SrcId:       srcId,
-				Path:        path,
-				TracksCount: len(audioFiles),
-				Name:        tags.Album(),
-				Images:      &library.ImageDataAlbum{},
-			}
+		if !tagsFound {
+			tagsFound = true
+			album.Name = tags.Album()
 
 			if tags.AlbumArtists() != "" {
 				for _, a := range utils.ParseAlbumArtists(tags.AlbumArtists(), separator) {
@@ -70,8 +71,6 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 				}
 			} else if tags.Artist() != "" {
 				album.Artists = []*library.Artist{{SrcId: srcId, Name: tags.Artist()}}
-			} else {
-				album.Artists = []*library.Artist{{SrcId: srcId, Name: "Unknown Artist"}}
 			}
 
 			if year := tags.ReleaseDate(); year != "" {
@@ -103,10 +102,9 @@ func IdentifyAlbumFolder(srcId, path string, audioFiles []fs.DirEntry, options I
 		}
 	}
 
-	// TODO: if val on album tracks fetch from these
-	// else if not & val on release group fetch from these
-	// else text search from tags
-	// if no result add raw
+	if len(album.Artists) == 0 {
+		album.Artists = []*library.Artist{{SrcId: srcId, Name: "Unknown Artist"}}
+	}
 
 	albumIdsInc := slices.Collect(maps.Values(albumIdTable))
 	albumId := ""
@@ -166,12 +164,11 @@ func mbzIdToAlbum(mbzid, srcId string, rawTracks []*library.AlbumTrack, album *l
 
 			for _, t := range albumData.Tracks {
 				if track.Disc == t.Disc && track.Number == t.Number {
-					track.Mbzid = t.Id
+					track.Mbzid = t.Mbzid
 					track.Duration = t.Duration
 					track.Artists = t.Artists
 					for _, artist := range track.Artists {
 						artist.SrcId = srcId
-						artist.Mbzid = artist.Id
 					}
 
 					break
@@ -190,17 +187,15 @@ func mbzIdToAlbum(mbzid, srcId string, rawTracks []*library.AlbumTrack, album *l
 		album.Artists = albumData.Artists
 		for _, artist := range album.Artists {
 			artist.SrcId = srcId
-			artist.Mbzid = artist.Id
-			artistData, err := metadata.GetArtistData(artist.Id)
+			artistData, err := metadata.GetArtistData(artist.Mbzid)
 			if err != nil {
 				continue
 			}
 
-			artist.Mbzid = artistData.Id
 			artist.Name = artistData.Name
 			artist.Images = artistData.Images
 
-			handleArtistPictures(artistData.Id, artist.Images, options)
+			handleArtistPictures(artist.Mbzid, artist.Images, options)
 		}
 		album.Date = albumData.Date
 
