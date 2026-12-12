@@ -17,35 +17,22 @@ func upsertArtists(db *generated.Queries, ctx context.Context, data []*library.A
 			pk = a.Id
 		}
 
-		params := generated.UpsertArtistParams{
-			ID:    pk,
-			Srcid: a.SrcId,
-			Mbzid: &a.Mbzid,
-			Name:  a.Name,
+		if a.Images == nil {
+			a.Images = &library.ImageDataArtist{}
 		}
 
-		if a.Images != nil {
-			if a.Images.PrimaryUrl != "" {
-				params.PrimaryUrl = &a.Images.PrimaryUrl
-			}
-			if a.Images.SavedPrimaryUrl != "" {
-				params.SavedPrimary = &a.Images.SavedPrimaryUrl
-			}
-			if a.Images.LogoUrl != "" {
-				params.LogoUrl = &a.Images.LogoUrl
-			}
-			if a.Images.SavedLogoUrl != "" {
-				params.SavedLogo = &a.Images.SavedLogoUrl
-			}
-			if a.Images.FanartUrl != "" {
-				params.FanartUrl = &a.Images.FanartUrl
-			}
-			if a.Images.SavedFanartUrl != "" {
-				params.SavedFanart = &a.Images.SavedFanartUrl
-			}
-		}
-
-		id, err := db.UpsertArtist(ctx, params)
+		id, err := db.UpsertArtist(ctx, generated.UpsertArtistParams{
+			ID:           pk,
+			Srcid:        a.SrcId,
+			Mbzid:        utils.NilPtr(a.Mbzid),
+			Name:         a.Name,
+			PrimaryUrl:   utils.NilPtr(a.Images.PrimaryUrl),
+			SavedPrimary: utils.NilPtr(a.Images.SavedPrimaryUrl),
+			LogoUrl:      utils.NilPtr(a.Images.LogoUrl),
+			SavedLogo:    utils.NilPtr(a.Images.SavedLogoUrl),
+			FanartUrl:    utils.NilPtr(a.Images.FanartUrl),
+			SavedFanart:  utils.NilPtr(a.Images.SavedFanartUrl),
+		})
 		if err != nil {
 			return artists, err
 		}

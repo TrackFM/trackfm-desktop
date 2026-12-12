@@ -22,7 +22,7 @@ func UpsertTracks(db *generated.Queries, ctx context.Context, albumId string, da
 		id, err := db.UpsertTrack(ctx, generated.UpsertTrackParams{
 			ID:           pk,
 			Srcid:        t.SrcId,
-			Mbzid:        &t.Mbzid,
+			Mbzid:        utils.NilPtr(t.Mbzid),
 			Path:         t.Path,
 			AlbumID:      albumId,
 			Title:        t.Title,

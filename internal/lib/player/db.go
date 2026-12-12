@@ -2,7 +2,6 @@ package player
 
 import (
 	"encoding/json"
-	"fmt"
 	"strings"
 
 	"trackfm/db/generated"
@@ -30,7 +29,7 @@ func (r SourceResolver) Source(srcId, path, trackId string) Source {
 			s.Uri = &path
 		}
 		if trackId != "" {
-			s.Url = fmt.Sprintf("%s/audio/%s", r.PlayerUrl, trackId)
+			s.Url = utils.PlayerUrl(r.PlayerUrl, trackId)
 		}
 		return s
 	}
@@ -47,7 +46,7 @@ func (r SourceResolver) Source(srcId, path, trackId string) Source {
 	uri := utils.ItemUri(srv.Url, *item)
 	s.Uri = &uri
 	if trackId != "" {
-		s.Url = utils.ItemUrl(srv.Url, srv.Token, *item)
+		s.Url = utils.PlayerUrl(r.PlayerUrl, trackId)
 	}
 	return s
 }
@@ -111,7 +110,7 @@ func AlbumFromRow(r SourceResolver, thumbnail bool, row generated.AlbumWithArtis
 		ReleaseDate:       row.ReleasedDate,
 		AddedAt:           row.AddedAt,
 		PlayCount:         row.PlayCount,
-		Image:             *row.ThumbnailUrl,
+		Image:             row.ThumbnailUrl,
 		SavedImage:        utils.ImgFromCache(r.PlayerUrl, img),
 	}
 }
@@ -178,7 +177,7 @@ func TrackFromRow(r SourceResolver, rows []generated.TrackWithDetail) []Track {
 			TrackNo:              row.TrackNo,
 
 			PlayCount:  row.PlayCount,
-			Image:      *row.AlbumThumbnailUrl,
+			Image:      row.AlbumThumbnailUrl,
 			SavedImage: utils.ImgFromCache(r.PlayerUrl, row.AlbumSavedThumbnail),
 
 			Specs: &TrackSpec{

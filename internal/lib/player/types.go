@@ -60,8 +60,8 @@ type Track struct {
 	DiscNo               int64      `json:"disc"`
 	TrackNo              int64      `json:"pos"`
 	Artists              []Artist   `json:"artists"`
-	Image                string     `json:"image"`
 	PlayCount            int64      `json:"playCount"`
+	Image                *string    `json:"image,omitempty"`
 	SavedImage           *string    `json:"savedImage,omitempty"`
 	Specs                *TrackSpec `json:"specs,omitempty"`
 }
@@ -76,7 +76,7 @@ type Album struct {
 	ReleaseDate       *string   `json:"releaseDate,omitempty"`
 	AddedAt           time.Time `json:"addedAt"`
 	PlayCount         int64     `json:"playCount"`
-	Image             string    `json:"image"`
+	Image             *string   `json:"image,omitempty"`
 	SavedImage        *string   `json:"savedImage,omitempty"`
 }
 

@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -427,6 +428,44 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 
 	tracks.Items = res.Items
 	return tracks, nil
+}
+
+func (j *JellyfinProvider) getAudioStream(ctx context.Context, serverId, trackId, rangeHdr, ifRange string) (*http.Response, error) {
+	client, err := j.getClient(serverId)
+	if err != nil {
+		return nil, err
+	}
+
+	baseUrl, err := client.api.GetConfig().ServerURL(0, map[string]string{})
+	if err != nil {
+		return nil, err
+	}
+
+	item := jellyfin.NewBaseItemDto()
+	item.SetId(trackId)
+
+	url := utils.ItemUrl(baseUrl, client.token, *item)
+	httpClient := &http.Client{}
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	for k, v := range client.api.GetConfig().DefaultHeader {
+		req.Header.Set(k, v)
+	}
+
+	req.Header.Set("Accept-Encoding", "identity")
+	if rangeHdr != "" {
+		req.Header.Set("Range", rangeHdr)
+	}
+
+	if ifRange != "" {
+		req.Header.Set("If-Range", ifRange)
+	}
+
+	return httpClient.Do(req)
 }
 
 func (j *JellyfinProvider) GetJellyfinServersMostPlayedTracks() []player.JellyfinItems {

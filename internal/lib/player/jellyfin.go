@@ -6,7 +6,7 @@ import (
 	jellyfin "github.com/sj14/jellyfin-go/api"
 )
 
-func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Track {
+func JellyfinDataToTrack(playerUrl, serverUrl, token string, data jellyfin.BaseItemDto) Track {
 	src := []Source{
 		{
 			Id:       data.GetServerId(),
@@ -58,6 +58,7 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 
 	uri := utils.ItemUri(serverUrl, data)
 	mbzreleasegroupId := utils.JellyfinProviderId(data, "MusicBrainzRelease")
+	image := utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500)
 
 	return Track{
 		Id:                   data.GetId(),
@@ -72,12 +73,12 @@ func JellyfinDataToTrack(serverUrl, token string, data jellyfin.BaseItemDto) Tra
 		Artists:              artists,
 		PlayCount:            utils.JellyfinPlayCount(data),
 		Specs:                specs,
-		Image:                utils.JellyfinImageUrl(serverUrl, data.GetAlbumId(), "Primary", data.GetAlbumPrimaryImageTag(), 0, 500),
+		Image:                &image,
 		Source: Source{
 			Id:       data.GetServerId(),
 			Type:     Jellyfin,
 			ServerId: data.ServerId.Get(),
-			Url:      utils.ItemUrl(serverUrl, token, data),
+			Url:      utils.PlayerUrl(playerUrl, data.GetId()),
 			Uri:      &uri,
 		},
 	}

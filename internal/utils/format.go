@@ -44,6 +44,14 @@ func Deref[T any](ptr *T) T {
 	return *ptr
 }
 
+func NilPtr[T comparable](v T) *T {
+	var zero T
+	if v == zero {
+		return nil
+	}
+	return &v
+}
+
 func JellyfinProviderId(d jellyfin.BaseItemDto, key string) *string {
 	if v := d.ProviderIds[key]; v != nil && *v != "" {
 		id := *v

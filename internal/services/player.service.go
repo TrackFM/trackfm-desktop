@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"fmt"
+	"io"
 	"math/rand/v2"
 	"net"
 	"net/http"
@@ -153,6 +154,30 @@ func (p *Player) audioHandler(w http.ResponseWriter, r *http.Request) {
 	track, err := p.db.GetTrackById(p.ctx, trackId)
 	if err != nil {
 		http.NotFound(w, r)
+		return
+	}
+
+	if strings.Contains(track.Path, "jellyfin://") {
+		serverId, _, _ := utils.ParseJellyfinPath(track.Path)
+
+		resp, err := p.jellfyin.getAudioStream(r.Context(), serverId, trackId, r.Header.Get("Range"), r.Header.Get("If-Range"))
+		if err != nil {
+			http.Error(w, "upstream unavailable", http.StatusBadGateway)
+			return
+		}
+		defer resp.Body.Close()
+		headers := []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Last-Modified", "ETag"}
+
+		for _, h := range headers {
+			if v := resp.Header.Get(h); v != "" {
+				w.Header().Set(h, v)
+			}
+		}
+		w.WriteHeader(resp.StatusCode)
+
+		if r.Method != http.MethodHead {
+			io.Copy(w, resp.Body)
+		}
 		return
 	}
 
@@ -318,7 +343,7 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 
 	for _, a := range jellyfinTracks {
 		for _, i := range a.Items {
-			tracks = append(tracks, playerLib.JellyfinDataToTrack(a.BaseUrl, a.Token, i))
+			tracks = append(tracks, playerLib.JellyfinDataToTrack(p.GetUrl(), a.BaseUrl, a.Token, i))
 		}
 	}
 

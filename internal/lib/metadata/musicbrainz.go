@@ -44,7 +44,7 @@ func getDataFromMbz[T any](method string, url *url.URL, retry int) (*T, error) {
 
 		response, err = client.Do(req)
 		if err != nil {
-			fmt.Printf("Request Error:  %d/%d: %v\n", attempt, retry, err)
+			fmt.Printf("Request Error: %d/%d: %v\n", attempt, retry, err)
 			continue
 		}
 

@@ -7,7 +7,6 @@ import { create } from "zustand";
 import { Events } from "@wailsio/runtime";
 import { differenceInMilliseconds } from "date-fns";
 import { Provider } from "@services/internal/lib/player";
-import { persist } from "zustand/middleware";
 import { usePanels } from "./panels";
 import type { Track } from "@services/internal/lib/player";
 import type { StoreApi } from "zustand";
@@ -115,14 +114,10 @@ function isCurrentTimeBuffered(element: HTMLAudioElement) {
 function onloadedmetadatahandler(store: StoreApi<Player>) {
   const { getState: get, setState: set } = store;
 
-  const { playerElement, current, jellyfin } = get();
+  const { playerElement, current } = get();
   if (!playerElement || !current) return;
 
   set({ duration: playerElement.duration });
-
-  if (current.source.type !== Provider.Jellyfin) return;
-
-  set({ jellyfin: { ...jellyfin, sessionId: crypto.randomUUID() } });
 }
 
 function onplayhandler(store: StoreApi<Player>) {
@@ -238,6 +233,8 @@ function onendedhandler(store: StoreApi<Player>) {
       sessionId: jellyfin.sessionId,
       progress: playerElement.duration,
     });
+
+    set({ jellyfin: { ...jellyfin, started: false } });
   }
 
   next();
@@ -402,15 +399,50 @@ export const usePlayer = create<Player>()((set, get, store) => ({
     const request = ++playbackRequest;
 
     if (song) {
-      playerElement.src = song.source.url;
+      const previousSession = {
+        current,
+        sessionId: jellyfin.sessionId,
+        started: jellyfin.started,
+        progress: playerElement.currentTime,
+      };
+
+      const nextJellyfin = {
+        ...jellyfin,
+        sessionId:
+          song.source.type === Provider.Jellyfin ? crypto.randomUUID() : "",
+        started: false,
+        lastJellyfinProgressReport: new Date(),
+      };
+      set({ jellyfin: nextJellyfin });
+
+      playerElement.pause();
+
+      if (
+        previousSession.current?.source.type === Provider.Jellyfin &&
+        previousSession.started
+      ) {
+        Events.Emit("player:jellyfin-stop", {
+          serverId: previousSession.current.source.serverId as string,
+          id: previousSession.current.id,
+          sessionId: previousSession.sessionId,
+          progress: previousSession.progress,
+        });
+      }
+
+      playerElement.removeAttribute("src");
+      playerElement.load();
 
       set({
         current: song,
         progress: 0,
         state: "loading",
-        jellyfin: { ...jellyfin, started: false },
+        jellyfin: nextJellyfin,
         duration: song.duration > 0 ? song.duration / 1000 : undefined,
       });
+
+      playerElement.preload = "auto";
+      playerElement.src = song.source.url;
+      playerElement.load();
 
       if (song.source.type === Provider.Files) PlayTrack(song.id);
 
