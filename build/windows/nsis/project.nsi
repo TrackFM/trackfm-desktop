@@ -72,7 +72,11 @@ ManifestDPIAware true
 #!finalize 'signtool --file "%1"'
 
 Name "${INFO_PRODUCTNAME}"
-OutFile "..\..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the installer's file.
+; after
+!ifndef APP_VERSION
+  !define APP_VERSION "dev"
+!endif
+OutFile "..\..\..\bin\${INFO_PROJECTNAME}-${APP_VERSION}-${ARCH}-installer.exe"
 !if "${WAILS_INSTALL_SCOPE}" == "user"
     InstallDir "$LOCALAPPDATA\Programs\${INFO_PRODUCTNAME}"
 !else

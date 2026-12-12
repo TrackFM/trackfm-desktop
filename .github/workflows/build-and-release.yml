@@ -1,0 +1,89 @@
+name: Build and Release
+
+on:
+    workflow_dispatch:
+    push:
+        tags: ["*"]
+
+jobs:
+    build:
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - os: ubuntu-latest
+                      task: linux:package
+                    - os: windows-latest
+                      task: windows:package
+                    - os: macos-latest
+                      task: darwin:package:dmg
+        runs-on: ${{ matrix.os }}
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-go@v7
+              with:
+                  go-version: 1.26
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version: 1.4.5
+
+            - name: Linux deps
+              if: runner.os == 'Linux'
+              run: |
+                  sudo apt update
+                  sudo apt install -y build-essential pkg-config file \
+                    libgtk-4-dev libwebkitgtk-6.0-dev libfuse2t64
+
+            - name: Install NSIS
+              if: runner.os == 'Windows'
+              uses: negrutiu/nsis-install@v3
+
+            - name: Install wails
+              run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+
+            - name: Package app
+              run: wails3 task ${{ matrix.task }} VERSION=${GITHUB_REF_NAME#v}
+
+            - uses: actions/upload-artifact@v7
+              with:
+                  name: app-${{ matrix.os }}
+                  path: |
+                      bin/*.deb
+                      bin/*.rpm
+                      bin/*.AppImage
+                      bin/*.dmg
+                      bin/*.exe
+
+    release:
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Generate changelog
+              id: git-cliff
+              uses: orhun/git-cliff-action@v4
+              with:
+                  config: cliff.toml
+                  args: --latest --strip header
+              env:
+                  OUTPUT: CHANGELOG.md
+                  GITHUB_REPO: ${{ github.repository }}
+
+            - uses: actions/download-artifact@v8
+              with:
+                  path: bin
+                  merge-multiple: true
+
+            - uses: softprops/action-gh-release@v3
+              with:
+                  files: bin/*
+                  body: ${{ steps.git-cliff.outputs.content }}
+                  generate_release_notes: true
+                  prerelease: ${{ contains(github.ref_name, '-alpha') || contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}

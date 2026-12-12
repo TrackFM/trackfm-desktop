@@ -52,7 +52,7 @@ export default function VolumeControls() {
           min={0}
           max={1}
           step={0.1}
-          value={muted ? 0 : volume}
+          value={volume}
           onValueChange={(value) => setVolume(value as number)}
           onWheel={(e) => {
             if (e.deltaY < 0) setVolume(volume + 0.1);
