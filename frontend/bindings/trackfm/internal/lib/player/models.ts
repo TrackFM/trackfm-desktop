@@ -22,7 +22,7 @@ export class Album {
     "releaseDate"?: string | null;
     "addedAt": string;
     "playCount": number;
-    "image": string;
+    "image"?: string | null;
     "savedImage"?: string | null;
 
     /** Creates a new Album instance. */
@@ -44,9 +44,6 @@ export class Album {
         }
         if (!("playCount" in $$source)) {
             this["playCount"] = 0;
-        }
-        if (!("image" in $$source)) {
-            this["image"] = "";
         }
 
         Object.assign(this, $$source);
@@ -291,13 +288,13 @@ export class Track {
     "title": string;
     "albumId": string;
     "albumTitle": string;
-    "mbzReleaseGroup"?: string;
+    "mbzReleaseGroup"?: string | null;
     "duration": number;
     "disc": number;
     "pos": number;
     "artists": Artist[];
-    "image": string;
     "playCount": number;
+    "image"?: string | null;
     "savedImage"?: string | null;
     "specs"?: TrackSpec | null;
 
@@ -329,9 +326,6 @@ export class Track {
         }
         if (!("artists" in $$source)) {
             this["artists"] = [];
-        }
-        if (!("image" in $$source)) {
-            this["image"] = "";
         }
         if (!("playCount" in $$source)) {
             this["playCount"] = 0;

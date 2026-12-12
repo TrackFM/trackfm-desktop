@@ -11,6 +11,7 @@ export default function Player() {
 
   useEffect(() => {
     setPlayer(playerRef.current);
+
     return () => setPlayer(null);
   }, [setPlayer]);
 

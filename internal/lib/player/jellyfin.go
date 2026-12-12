@@ -66,7 +66,7 @@ func JellyfinDataToTrack(playerUrl, serverUrl, token string, data jellyfin.BaseI
 		Title:                data.GetName(),
 		AlbumId:              data.GetAlbumId(),
 		AlbumTitle:           data.GetAlbum(),
-		AlbumMbzReleaseGroup: utils.Deref(mbzreleasegroupId),
+		AlbumMbzReleaseGroup: mbzreleasegroupId,
 		DiscNo:               int64(data.GetParentIndexNumber()),
 		TrackNo:              int64(data.GetIndexNumber()),
 		Duration:             data.GetRunTimeTicks() / 10_000,

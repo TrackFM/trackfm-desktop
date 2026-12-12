@@ -170,7 +170,7 @@ func TrackFromRow(r SourceResolver, rows []generated.TrackWithDetail) []Track {
 			Title:                row.Title,
 			AlbumId:              row.AlbumID,
 			AlbumTitle:           row.AlbumTitle,
-			AlbumMbzReleaseGroup: *row.AlbumMbzReleaseGroup,
+			AlbumMbzReleaseGroup: row.AlbumMbzReleaseGroup,
 			Duration:             row.DurationMs,
 			Artists:              parseArtistsJSON(r, row.Artists),
 			DiscNo:               row.DiscNo,

@@ -94,8 +94,6 @@ export async function tryCatch<TData, TError = Error>(
 }
 
 export function renewTrackServerUrl(track: Track, base: string): Track {
-  if (track.source.type !== Provider.Files) return track;
-
   const savedImage = track.savedImage?.split("/image/")[1];
 
   return {

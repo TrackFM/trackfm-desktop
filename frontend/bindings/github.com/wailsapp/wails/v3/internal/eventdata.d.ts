@@ -12,6 +12,8 @@ import type * as services$0 from "../../../../../trackfm/internal/services/model
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "app:can-shutdown": void;
+            "app:will-shutdown": void;
             "auth:success": boolean;
             "files:dropped": services$0.FileDropsEventData;
             "indexing:jellyfin:ended": string;

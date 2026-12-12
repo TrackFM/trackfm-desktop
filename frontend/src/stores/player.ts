@@ -74,10 +74,15 @@ interface Player {
   setLyricsTimestamp: (show: boolean) => void;
 }
 
-function loadState(set: StoreApi<Player>["setState"]) {
-  const state = window.localStorage.getItem("player-state") as string;
-
-  set({ ...(JSON.parse(state) as Partial<Player>) });
+function MediaNavigator(song: Track): MediaMetadata {
+  return new MediaMetadata({
+    album: song.albumTitle,
+    artist: song.artists?.map((a) => a.name).join(", "),
+    title: song.title,
+    artwork: song.image
+      ? [{ src: song.image, sizes: "250x250", type: "image/jpeg" }]
+      : undefined,
+  });
 }
 
 function saveState(get: StoreApi<Player>["getState"]) {
@@ -97,6 +102,8 @@ function saveState(get: StoreApi<Player>["getState"]) {
       playerServerUrl: state.playerServerUrl,
     }),
   );
+
+  Events.Emit("app:can-shutdown");
 }
 
 function isCurrentTimeBuffered(element: HTMLAudioElement) {
@@ -109,6 +116,36 @@ function isCurrentTimeBuffered(element: HTMLAudioElement) {
   }
 
   return false;
+}
+
+function loadTrackData(
+  store: StoreApi<Player>,
+  element: HTMLAudioElement,
+  current: Track,
+  progress?: number,
+) {
+  const { setState: set } = store;
+
+  if (
+    element.src === current.source.url &&
+    element.readyState >= HTMLMediaElement.HAVE_METADATA
+  ) {
+    return;
+  }
+
+  element.preload = "metadata";
+  element.src = current.source.url;
+  element.load();
+
+  set({ duration: current.duration / 1000 });
+
+  if (progress !== undefined) {
+    const applyProgress = () => {
+      element.currentTime = progress;
+      element.removeEventListener("loadedmetadata", applyProgress);
+    };
+    element.addEventListener("loadedmetadata", applyProgress);
+  }
 }
 
 function onloadedmetadatahandler(store: StoreApi<Player>) {
@@ -226,7 +263,7 @@ function onendedhandler(store: StoreApi<Player>) {
 
   set({ state: "ended" });
 
-  if (current.source.type === Provider.Jellyfin) {
+  if (current.source.type === Provider.Jellyfin && jellyfin.started) {
     Events.Emit("player:jellyfin-stop", {
       serverId: current.source.serverId as string,
       id: current.id,
@@ -318,36 +355,42 @@ export const usePlayer = create<Player>()((set, get, store) => ({
   fullscreen: false,
 
   load: async () => {
-    loadState(set);
-
-    const url = await GetUrl();
-    const { current, queue, previousQueue } = get();
-
-    if (current) {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        album: current.albumTitle,
-        artist: current.artists?.map((a) => a.name).join(", "),
-        title: current.title,
-        artwork: [
-          {
-            src: current.image,
-            sizes: "250x250",
-            type: "image/jpeg",
-          },
-        ],
-      });
+    const raw = window.localStorage.getItem("player-state");
+    let stored: Partial<Player> | undefined;
+    try {
+      stored = raw ? (JSON.parse(raw) as Partial<Player>) : undefined;
+    } catch {
+      stored = undefined;
     }
 
-    Events.On(Events.Types.Common.WindowClosing, () => saveState(get));
+    const url = await GetUrl();
+
+    const current = stored?.current
+      ? renewTrackServerUrl(stored.current, url)
+      : undefined;
+    const queue = (stored?.queue ?? []).map((t) => renewTrackServerUrl(t, url));
+    const previousQueue = (stored?.previousQueue ?? []).map((t) =>
+      renewTrackServerUrl(t, url),
+    );
+
+    Events.On("app:will-shutdown", () => saveState(get));
 
     set({
+      ...stored,
       playerServerUrl: url,
-      ...(current && { current: renewTrackServerUrl(current, url) }),
-      queue: queue.map((track) => renewTrackServerUrl(track, url)),
-      previousQueue: previousQueue.map((track) =>
-        renewTrackServerUrl(track, url),
-      ),
+      current,
+      queue,
+      previousQueue,
     });
+
+    if (current) {
+      navigator.mediaSession.metadata = MediaNavigator(current);
+    }
+
+    const { playerElement, progress } = get();
+    if (playerElement && current) {
+      loadTrackData(store, playerElement, current, progress);
+    }
   },
 
   setPlayerElement: (element) => {
@@ -380,16 +423,8 @@ export const usePlayer = create<Player>()((set, get, store) => ({
 
     element.volume = volume;
     element.muted = muted ? muted : false;
-    if (current) {
-      element.preload = "metadata";
-      element.src = current?.source.url;
 
-      set({ duration: current.duration / 1000 });
-
-      if (progress !== undefined) {
-        element.currentTime = progress;
-      }
-    }
+    if (current) loadTrackData(store, element, current, progress);
   },
 
   play: (song) => {
@@ -413,7 +448,6 @@ export const usePlayer = create<Player>()((set, get, store) => ({
         started: false,
         lastJellyfinProgressReport: new Date(),
       };
-      set({ jellyfin: nextJellyfin });
 
       playerElement.pause();
 
@@ -444,36 +478,37 @@ export const usePlayer = create<Player>()((set, get, store) => ({
       playerElement.src = song.source.url;
       playerElement.load();
 
-      if (song.source.type === Provider.Files) PlayTrack(song.id);
+      if (song.source.type === Provider.Files) {
+        PlayTrack(song.id);
+      }
 
-      navigator.mediaSession.metadata = new MediaMetadata({
-        album: song.albumTitle,
-        artist: song.artists?.map((a) => a.name).join(", "),
-        title: song.title,
-        artwork: [
-          {
-            src: song.image,
-            sizes: "250x250",
-            type: "image/jpeg",
+      navigator.mediaSession.metadata = MediaNavigator(song);
+    } else {
+      if (current?.source.type === Provider.Jellyfin && !jellyfin.sessionId) {
+        set({
+          jellyfin: {
+            ...jellyfin,
+            sessionId: crypto.randomUUID(),
+            started: false,
+            lastJellyfinProgressReport: new Date(),
           },
-        ],
+        });
+      }
+
+      set({
+        state:
+          playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
+          isCurrentTimeBuffered(playerElement)
+            ? "playing"
+            : "loading",
       });
     }
-
-    set({
-      state:
-        !song &&
-        (playerElement.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA ||
-          isCurrentTimeBuffered(playerElement))
-          ? "playing"
-          : "loading",
-    });
 
     playerElement.play().catch((error) => {
       if (request !== playbackRequest) return;
 
       set({ state: "paused" });
-      console.error(error);
+      console.error("Playback error:", error);
     });
   },
 
@@ -531,13 +566,19 @@ export const usePlayer = create<Player>()((set, get, store) => ({
     const { playerElement, play, pause, current, state } = get();
     if (!playerElement || !current) return;
 
-    if (state === "playing" || state === "loading") pause();
-    else play();
+    if (state === "playing" || state === "loading") {
+      pause();
+    } else if (state === "ended") {
+      playerElement.currentTime = 0;
+      set({ progress: 0 });
+      play();
+    } else {
+      play();
+    }
   },
 
   addToQueue: async (src, pos, shuffle = false, clear) => {
     const openPanel = usePanels.getState().open;
-    const { queue: currentQueue, current, next } = get();
 
     let songList: Array<Track> = [];
 
@@ -550,6 +591,8 @@ export const usePlayer = create<Player>()((set, get, store) => ({
     }
 
     if (songList.length === 0) return;
+
+    const { queue: currentQueue, current, next } = get();
 
     const toAdd = shuffle ? shuffleArray(songList) : songList;
     const baseQueue = clear ? [] : currentQueue;
@@ -567,8 +610,9 @@ export const usePlayer = create<Player>()((set, get, store) => ({
   },
 
   clearQueue: () => set({ queue: [] }),
+
   removeFromSource: (id: string) => {
-    const { queue, previousQueue, current, playerElement } = get();
+    const { queue, previousQueue, current, playerElement, next } = get();
 
     const removeCurrent = current?.source.id === id;
 
@@ -579,8 +623,10 @@ export const usePlayer = create<Player>()((set, get, store) => ({
       playerElement.load();
     }
 
+    const newQueue = queue.filter((t) => t.source.id !== id);
+
     set({
-      queue: queue.filter((t) => t.source.id !== id),
+      queue: newQueue,
       previousQueue: previousQueue.filter((t) => t.source.id !== id),
       ...(removeCurrent && {
         current: undefined,
@@ -589,6 +635,11 @@ export const usePlayer = create<Player>()((set, get, store) => ({
         state: undefined,
       }),
     });
+
+    if (removeCurrent) {
+      navigator.mediaSession.metadata = null;
+      if (newQueue.length > 0) next();
+    }
   },
 
   setVolume: (vol) => {

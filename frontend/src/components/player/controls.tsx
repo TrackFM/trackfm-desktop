@@ -25,6 +25,7 @@ export default function PlayerControls() {
     element,
     state,
     toggle,
+    song,
     progress,
     next,
     previous,
@@ -151,7 +152,7 @@ export default function PlayerControls() {
           }}
           className="flex-1"
           formatter={(value) => formatTime(value)}
-          disabled={state === "loading"}
+          disabled={state === "loading" || !song}
         />
         <Duration sliderValue={sliderValue} duration={duration} />
       </div>

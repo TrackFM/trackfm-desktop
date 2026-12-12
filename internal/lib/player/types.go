@@ -55,7 +55,7 @@ type Track struct {
 	Title                string     `json:"title"`
 	AlbumId              string     `json:"albumId"`
 	AlbumTitle           string     `json:"albumTitle"`
-	AlbumMbzReleaseGroup string     `json:"mbzReleaseGroup,omitempty"`
+	AlbumMbzReleaseGroup *string    `json:"mbzReleaseGroup,omitempty"`
 	Duration             int64      `json:"duration"`
 	DiscNo               int64      `json:"disc"`
 	TrackNo              int64      `json:"pos"`

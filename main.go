@@ -49,7 +49,12 @@ var icon []byte
 //go:embed db/schema.sql
 var dbSchema []byte
 
+var version string
+
 func init() {
+	application.RegisterEvent[application.Void]("app:can-shutdown")
+	application.RegisterEvent[application.Void]("app:will-shutdown")
+
 	services.RegisterSecretsEvents()
 	services.RegisterSettingsEvents()
 	services.RegisterFilesProviderEvents()
@@ -57,6 +62,8 @@ func init() {
 }
 
 func main() {
+	canQuit := false
+
 	trackfmApp := &App{
 		ctx: context.Background(),
 	}
@@ -67,14 +74,25 @@ func main() {
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
-		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
-		},
 		SingleInstance: &application.SingleInstanceOptions{
 			UniqueID:               "app.trackfm",
 			OnSecondInstanceLaunch: trackfmApp.OnSecondInstanceLaunch,
 		},
+		ShouldQuit: func() bool {
+			if canQuit {
+				return true
+			}
+
+			trackfmApp.core.Event.Emit("app:will-shutdown")
+			return false
+		},
 	})
+
+	unsub := app.Event.On("app:can-shutdown", func(event *application.CustomEvent) {
+		canQuit = true
+		app.Quit()
+	})
+	defer unsub()
 
 	trackfmApp.core = app
 	//init settings first to create config dir
