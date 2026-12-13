@@ -2,7 +2,7 @@ import { createAuthClient } from "better-auth/react";
 import { GetAuthToken } from "@services/internal/services/authservice";
 
 export const authClient = createAuthClient({
-  baseURL: "https://dev.douru.fr",
+  baseURL: "https://trackfm.app",
   fetchOptions: {
     credentials: "omit",
     auth: {

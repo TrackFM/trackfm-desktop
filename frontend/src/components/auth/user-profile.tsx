@@ -86,7 +86,7 @@ export default function UserProfile() {
             <Button
               size="xs"
               className="mt-2"
-              onClick={() => Browser.OpenURL("https://dev.douru.fr")}
+              onClick={() => Browser.OpenURL("https://trackfm.app")}
             >
               My Account <ArrowUpRight />
             </Button>

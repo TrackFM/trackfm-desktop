@@ -1,8 +1,6 @@
-import { Files, Ghost, Music2 } from "lucide-react";
-import { Provider } from "@services/internal/lib/player";
+import { Ghost, Music2 } from "lucide-react";
 import { Panel } from "../ui/panel";
 import Image from "../ui/image";
-import { JellyfinIcon } from "../icons/jellyfin-icon";
 import SourceIcon from "../icons/source-icon";
 import { usePlayer } from "@/stores/player";
 import { channelsLabel, toKbps } from "@/lib/utils";
@@ -19,7 +17,7 @@ export default function SongPanel() {
           <>
             <h1 className="text-lg font-semibold">Now Playing</h1>
             <Image
-              src={song?.savedImage || song?.image}
+              src={song?.savedImage ?? song?.image ?? ""}
               alt=""
               className="aspect-square size-auto w-full"
             >
