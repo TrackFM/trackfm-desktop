@@ -54,6 +54,7 @@ jobs:
             bin/*.rpm
             bin/*.AppImage
             bin/*.dmg
+            bin/*.exe
 
   release:
     needs: build
