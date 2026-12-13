@@ -4,7 +4,7 @@ import type { PropsWithChildren } from "react";
 import { cn } from "@/lib/utils";
 
 interface ImageProps extends PropsWithChildren {
-  src: string;
+  src?: string | null;
   alt: string;
   className?: string;
   imgClassname?: string;
