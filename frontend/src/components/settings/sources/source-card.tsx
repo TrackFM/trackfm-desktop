@@ -17,7 +17,8 @@ import {
   RevealInExplorer,
 } from "@services/internal/services/filesprovider";
 import { GetSourceStats } from "@services/internal/services/player";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import type { Dispatch, SetStateAction } from "react";
 import type { MusicSource } from "@services/internal/services";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,6 +36,16 @@ import { toast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import SourceIcon from "@/components/icons/source-icon";
 import { usePlayer } from "@/stores/player";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface SourceCardProps {
   source: MusicSource;
@@ -103,7 +114,7 @@ export default function SourceCard({ source }: SourceCardProps) {
         {isJellyfin ? (
           <span className="inline-flex items-center gap-1.5">
             {isPending ? (
-              <Loader className="size-3" aria-hidden="true" />
+              <Loader className="size-3" />
             ) : (
               <span
                 className={cn(
@@ -145,45 +156,16 @@ interface SourceActionsProps extends SourceCardProps {
 }
 
 function SourceActions({ source, refresh }: SourceActionsProps) {
-  const queryClient = useQueryClient();
-  const removeFromSource = usePlayer((state) => state.removeFromSource);
+  const [openDelete, setOpenDelete] = useState(false);
 
   const isLocalFolder = source.provider === Provider.Files;
   const isJellyfin = source.provider === Provider.Jellyfin;
-
-  const { mutate: removeFolder } = useMutation({
-    mutationFn: () => RemoveLocalFolder(source.id),
-    onSuccess: async () => {
-      removeFromSource(source.id);
-      await queryClient.invalidateQueries({ queryKey: ["album"] });
-    },
-    onError: (err) => console.error(err),
-  });
-
-  const { mutate: removeJellyfin } = useMutation({
-    mutationFn: () => RemoveJellyfinServer(source.id),
-    onSuccess: async () => {
-      removeFromSource(source.id);
-      toast.add({
-        type: "success",
-        title: "Successfully removed Jellyfin server",
-        description: `Server "${source.name}" has been removed`,
-      });
-      await queryClient.invalidateQueries({ queryKey: ["album"] });
-    },
-    onError: () =>
-      toast.add({
-        type: "error",
-        title: "Failed to remove Jellyfin server",
-        description: "Unable to remvoe Jellyfin server, please retry",
-      }),
-  });
 
   const { mutate: syncJellyfin } = useMutation({
     mutationFn: () => SyncJellyfin(source.id, source.name),
   });
 
-  const open = async () => {
+  const openSource = async () => {
     switch (source.provider) {
       case Provider.Files:
         await RevealInExplorer(source.url as string);
@@ -195,55 +177,153 @@ function SourceActions({ source, refresh }: SourceActionsProps) {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={`Actions for ${source.name}`}
-          >
-            <EllipsisVertical />
-          </Button>
-        }
-      />
-      <DropdownMenuContent className="w-44" align="end">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className="truncate" title={source.name}>
-            {source.name}
-          </DropdownMenuLabel>
-          {isLocalFolder && (
-            <DropdownMenuItem>
-              <RotateCw /> Rescan
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={`Actions for ${source.name}`}
+            >
+              <EllipsisVertical />
+            </Button>
+          }
+        />
+        <DropdownMenuContent className="w-44" align="end">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="truncate" title={source.name}>
+              {source.name}
+            </DropdownMenuLabel>
+            {isLocalFolder && (
+              <DropdownMenuItem>
+                <RotateCw /> Rescan
+              </DropdownMenuItem>
+            )}
+            {isJellyfin && (
+              <DropdownMenuItem onClick={() => syncJellyfin()}>
+                <RotateCw />
+                Resync
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem onClick={openSource}>
+              <SquareArrowOutUpRight />
+              Open
             </DropdownMenuItem>
-          )}
-          {isJellyfin && (
-            <DropdownMenuItem onClick={() => syncJellyfin()}>
-              <RotateCw />
-              Resync
+          </DropdownMenuGroup>
+
+          <DropdownMenuSeparator />
+
+          <DropdownMenuGroup>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => setOpenDelete(true)}
+            >
+              <Trash />
+              Remove
             </DropdownMenuItem>
-          )}
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem onClick={open}>
-            <SquareArrowOutUpRight />
-            Open
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DeleteDialog source={source} open={openDelete} setOpen={setOpenDelete} />
+    </>
+  );
+}
 
-        <DropdownMenuSeparator />
+interface DeleteDialogProps {
+  source: MusicSource;
+  open: boolean;
+  setOpen: Dispatch<SetStateAction<boolean>>;
+}
 
-        <DropdownMenuGroup>
-          <DropdownMenuItem
+function DeleteDialog({ source, open, setOpen }: DeleteDialogProps) {
+  const queryClient = useQueryClient();
+  const removeFromSource = usePlayer((state) => state.removeFromSource);
+
+  const isJellyfin = source.provider === Provider.Jellyfin;
+
+  const { mutate: removeFolder, isPending: isPendingFolder } = useMutation({
+    mutationFn: () => RemoveLocalFolder(source.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["album"] });
+      setOpen(false);
+      toast.add({
+        type: "success",
+        title: "Successfully removed Local files source",
+        description: `Source "${source.name}" has been removed`,
+      });
+      removeFromSource(source.id);
+    },
+    onError: () => {
+      setOpen(false);
+      toast.add({
+        type: "error",
+        title: "Failed to remove Local files source",
+        description: "Unable to remove Jellyfin server, please retry",
+      });
+    },
+  });
+
+  const { mutate: removeJellyfin, isPending: isPendingJellyfin } = useMutation({
+    mutationFn: () => RemoveJellyfinServer(source.id),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["album"] });
+      setOpen(false);
+      toast.add({
+        type: "success",
+        title: "Successfully removed Jellyfin server",
+        description: `Server "${source.name}" has been removed`,
+      });
+      removeFromSource(source.id);
+    },
+    onError: () => {
+      toast.add({
+        type: "error",
+        title: "Failed to remove Jellyfin server",
+        description: "Unable to remove Jellyfin server, please retry",
+      });
+      setOpen(false);
+    },
+  });
+
+  const isPending = isPendingFolder || isPendingJellyfin;
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (isPending) return;
+        setOpen(next);
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Are you sure ?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This action cannot be undone. This will delete the source and all
+            its data from TrackFM.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="py-2">
+          <AlertDialogCancel disabled={isPendingFolder || isPendingJellyfin}>
+            Cancel
+          </AlertDialogCancel>
+          <AlertDialogAction
             variant="destructive"
-            onClick={isJellyfin ? () => removeJellyfin() : () => removeFolder()}
+            onClick={(e) => {
+              e.preventDefault();
+              if (isJellyfin) removeJellyfin();
+              else removeFolder();
+            }}
           >
-            <Trash />
-            Remove
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            {isPending && <Loader className="size-3" />}
+            Delete
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
