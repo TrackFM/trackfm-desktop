@@ -79,7 +79,7 @@ function RouteComponent() {
 
       <AlbumsGrid artistMbzid={artist.mbzid || artist.id} />
 
-      <pre>{JSON.stringify(artist, null, 2)}</pre>
+      {/* <pre>{JSON.stringify(artist, null, 2)}</pre> */}
     </div>
   );
 }
