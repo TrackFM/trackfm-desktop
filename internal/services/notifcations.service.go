@@ -5,6 +5,7 @@ import (
 	"trackfm/db/generated"
 	"trackfm/internal/utils"
 
+	"github.com/gen2brain/beeep"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -20,6 +21,8 @@ func RegisterNotificationsEvents() {
 }
 
 func NewNotificationsService(app *application.App, db *generated.Queries, ctx context.Context) *NotificationsService {
+	beeep.AppName = app.Config().Name
+
 	return &NotificationsService{
 		app,
 		db,
@@ -35,6 +38,8 @@ func (n *NotificationsService) CreateNotification(notifType, title, description 
 		Title:       title,
 		Description: description,
 	})
+
+	beeep.Notify(title, description, n.app.Config().Icon)
 
 	if err != nil {
 		return err
