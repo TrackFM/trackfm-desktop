@@ -53,6 +53,7 @@ jobs:
           path: |
             bin/*.deb
             bin/*.rpm
+            bin/*.pkg.tar.zst
             bin/*.AppImage
             bin/*.dmg
             bin/*.exe
