@@ -1,7 +1,6 @@
 package services
 
 import (
-	"context"
 	"fmt"
 	"io"
 	"math/rand/v2"
@@ -36,54 +35,44 @@ func RegisterPlayerEvents() {
 	application.RegisterEvent[float64]("player:seek")
 	application.RegisterEvent[float64]("player:timeupdate")
 
-	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-start")
-	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-progress")
-	application.RegisterEvent[JellyfinPlaybackData]("player:jellyfin-stop")
+	application.RegisterEvent[JellyfinPlaybackData]("player:Jellyfin-start")
+	application.RegisterEvent[JellyfinPlaybackData]("player:Jellyfin-progress")
+	application.RegisterEvent[JellyfinPlaybackData]("player:Jellyfin-stop")
 }
 
 type Player struct {
-	app      *application.App
-	db       *generated.Queries
-	settings *SettingsService
-	jellfyin *JellyfinProvider
+	app *App
 
 	bind string
 	port string
-
-	ctx context.Context
 }
 
 // TODO: ws to control player on the frontend with events
-func NewPlayerService(app *application.App, db *generated.Queries, settingsService *SettingsService, jellyfinProvider *JellyfinProvider, ctx context.Context) *Player {
-	app.Event.On("player:jellyfin-progress", func(e *application.CustomEvent) {
+func NewPlayerService(app *App) *Player {
+	app.Core.Event.On("player:Jellyfin-progress", func(e *application.CustomEvent) {
 		data, ok := e.Data.(JellyfinPlaybackData)
 		if !ok {
 			return
 		}
 
-		go jellyfinProvider.ReportPlaybackProgress(data)
+		go app.Jellyfin.ReportPlaybackProgress(data)
 	})
 
-	app.Event.On("player:jellyfin-start", func(e *application.CustomEvent) {
+	app.Core.Event.On("player:Jellyfin-start", func(e *application.CustomEvent) {
 		data, ok := e.Data.(JellyfinPlaybackData)
 		if !ok {
 			return
 		}
 
-		go jellyfinProvider.ReportPlaybackStart(data)
+		go app.Jellyfin.ReportPlaybackStart(data)
 	})
 
-	// TODO: bind / port from settings if set
+	// TODO: bind / port from Settings if set
 	return &Player{
 		app,
-		db,
-		settingsService,
-		jellyfinProvider,
 
 		"127.0.0.1",
 		"",
-
-		ctx,
 	}
 }
 
@@ -97,13 +86,13 @@ func (p *Player) resolver() playerLib.SourceResolver {
 		Jellyfin:  map[string]playerLib.JellyfinServer{},
 	}
 
-	for _, s := range p.settings.settingsData.Sources {
+	for _, s := range p.app.Settings.settingsData.Sources {
 		if s.Provider != playerLib.Jellyfin {
 			continue
 		}
 
 		srv := playerLib.JellyfinServer{Url: s.Url}
-		if client, err := p.jellfyin.getClient(s.Id); err == nil {
+		if client, err := p.app.Jellyfin.getClient(s.Id); err == nil {
 			srv.Token = client.token
 		}
 		r.Jellyfin[s.Id] = srv
@@ -113,9 +102,9 @@ func (p *Player) resolver() playerLib.SourceResolver {
 }
 
 func (p *Player) Serve() {
-	settings, err := p.settings.GetSettings()
+	Settings, err := p.app.Settings.GetSettings()
 	if err != nil {
-		p.app.Logger.Error("failed to load settings")
+		p.app.Core.Logger.Error("failed to load Settings")
 		return
 	}
 
@@ -129,14 +118,14 @@ func (p *Player) Serve() {
 		r.Post("/next", func(w http.ResponseWriter, r *http.Request) {})
 	})
 
-	listenerHost := fmt.Sprintf("%s:%s", settings.Player.Bind, settings.Player.Port)
+	listenerHost := fmt.Sprintf("%s:%s", Settings.Player.Bind, Settings.Player.Port)
 
 	listener, err := net.Listen("tcp", listenerHost)
 	if err != nil {
 		panic(err)
 	}
 
-	p.bind = settings.Player.Bind
+	p.bind = Settings.Player.Bind
 	p.port = strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
 
 	if err := http.Serve(listener, r); err != nil {
@@ -151,16 +140,16 @@ func (p *Player) audioHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	track, err := p.db.GetTrackById(p.ctx, trackId)
+	track, err := p.app.DB.GetTrackById(p.app.Ctx, trackId)
 	if err != nil {
 		http.NotFound(w, r)
 		return
 	}
 
-	if strings.Contains(track.Path, "jellyfin://") {
+	if strings.Contains(track.Path, "Jellyfin://") {
 		serverId, _, _ := utils.ParseJellyfinPath(track.Path)
 
-		resp, err := p.jellfyin.getAudioStream(r.Context(), serverId, trackId, r.Header.Get("Range"), r.Header.Get("If-Range"))
+		resp, err := p.app.Jellyfin.getAudioStream(r.Context(), serverId, trackId, r.Header.Get("Range"), r.Header.Get("If-Range"))
 		if err != nil {
 			http.Error(w, "upstream unavailable", http.StatusBadGateway)
 			return
@@ -204,7 +193,7 @@ func (p *Player) imageHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	imagePath := filepath.Join(p.settings.cacheDir, "image", imageId)
+	imagePath := filepath.Join(p.app.Settings.cacheDir, "image", imageId)
 
 	stat, err := os.Stat(imagePath)
 	if err != nil {
@@ -223,7 +212,7 @@ func (p *Player) imageHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Player) GetAlbums(shuffle bool) ([]playerLib.Album, error) {
-	albums, err := p.db.GetAlbums(p.ctx)
+	albums, err := p.app.DB.GetAlbums(p.app.Ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -238,11 +227,11 @@ func (p *Player) GetAlbums(shuffle bool) ([]playerLib.Album, error) {
 		})
 	}
 
-	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), albums)), nil
+	return playerLib.GroupAlbumByReleaseGroup(p.app.Settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), albums)), nil
 }
 
 func (p *Player) getSourceProvider(sourceId string) playerLib.Provider {
-	for _, p := range p.settings.settingsData.Sources {
+	for _, p := range p.app.Settings.settingsData.Sources {
 		if p.Id == sourceId {
 			return p.Provider
 		}
@@ -252,7 +241,7 @@ func (p *Player) getSourceProvider(sourceId string) playerLib.Provider {
 }
 
 func (p *Player) GetAlbum(albumId string) playerLib.Album {
-	album, _ := p.db.GetAlbumById(p.ctx, generated.GetAlbumByIdParams{ID: albumId, MbzReleaseGroupID: &albumId})
+	album, _ := p.app.DB.GetAlbumById(p.app.Ctx, generated.GetAlbumByIdParams{ID: albumId, MbzReleaseGroupID: &albumId})
 
 	if len(album) == 0 {
 		return playerLib.Album{}
@@ -263,11 +252,11 @@ func (p *Player) GetAlbum(albumId string) playerLib.Album {
 		albums = append(albums, playerLib.AlbumFromRow(p.resolver(), true, row))
 	}
 
-	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, albums)[0]
+	return playerLib.GroupAlbumByReleaseGroup(p.app.Settings.settingsData.PreferedMusicSource, albums)[0]
 }
 
 func (p *Player) GetArtist(artistId string) playerLib.Artist {
-	artist, _ := p.db.GetArtistById(p.ctx, generated.GetArtistByIdParams{ID: artistId, Mbzid: &artistId})
+	artist, _ := p.app.DB.GetArtistById(p.app.Ctx, generated.GetArtistByIdParams{ID: artistId, Mbzid: &artistId})
 
 	if len(artist) == 0 {
 		return playerLib.Artist{}
@@ -278,11 +267,11 @@ func (p *Player) GetArtist(artistId string) playerLib.Artist {
 		artists = append(artists, playerLib.ArtistFromRow(p.resolver(), row))
 	}
 
-	return playerLib.GroupArtistsByMbzid(p.settings.settingsData.PreferedMusicSource, artists)[0]
+	return playerLib.GroupArtistsByMbzid(p.app.Settings.settingsData.PreferedMusicSource, artists)[0]
 }
 
 func (p *Player) GetAlbumTracks(sourceId, albumId string) ([]playerLib.Track, error) {
-	tracks, err := p.db.GetAlbumTracks(p.ctx, generated.GetAlbumTracksParams{SrcID: sourceId, AlbumID: albumId})
+	tracks, err := p.app.DB.GetAlbumTracks(p.app.Ctx, generated.GetAlbumTracksParams{SrcID: sourceId, AlbumID: albumId})
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +280,7 @@ func (p *Player) GetAlbumTracks(sourceId, albumId string) ([]playerLib.Track, er
 }
 
 func (p *Player) GetLyrics(sourceId, trackId string) (playerLib.TrackLyrics, error) {
-	lyrics, err := p.db.GetTrackLyrics(p.ctx, trackId)
+	lyrics, err := p.app.DB.GetTrackLyrics(p.app.Ctx, trackId)
 	if err != nil {
 		return playerLib.TrackLyrics{}, err
 	}
@@ -303,11 +292,11 @@ func (p *Player) GetLyrics(sourceId, trackId string) (playerLib.TrackLyrics, err
 }
 
 func (p *Player) PlayTrack(id string) error {
-	return p.db.UpdatePlayCount(p.ctx, id)
+	return p.app.DB.UpdatePlayCount(p.app.Ctx, id)
 }
 
 func (p *Player) GetRecentReleases() []playerLib.Album {
-	releases, err := p.db.GetNewReleases(p.ctx)
+	releases, err := p.app.DB.GetNewReleases(p.app.Ctx)
 	if err != nil {
 		return nil
 	}
@@ -316,11 +305,11 @@ func (p *Player) GetRecentReleases() []playerLib.Album {
 		return strings.Compare(*b.ReleasedDate, *a.ReleasedDate)
 	})
 
-	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), releases))
+	return playerLib.GroupAlbumByReleaseGroup(p.app.Settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), releases))
 }
 
 func (p *Player) GetRecentlyAdded() []playerLib.Album {
-	recents, err := p.db.GetRecentlyAdded(p.ctx)
+	recents, err := p.app.DB.GetRecentlyAdded(p.app.Ctx)
 	if err != nil {
 		return nil
 	}
@@ -329,19 +318,19 @@ func (p *Player) GetRecentlyAdded() []playerLib.Album {
 		return b.AddedAt.Compare(a.AddedAt)
 	})
 
-	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), recents))
+	return playerLib.GroupAlbumByReleaseGroup(p.app.Settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), recents))
 }
 
 func (p *Player) GetMostPlayedTracks() []playerLib.Track {
-	fsTracks, _ := p.db.GetMostPlayedTracks(p.ctx)
+	fsTracks, _ := p.app.DB.GetMostPlayedTracks(p.app.Ctx)
 
-	jellyfinTracks := p.jellfyin.GetJellyfinServersMostPlayedTracks()
+	JellyfinTracks := p.app.Jellyfin.GetJellyfinServersMostPlayedTracks()
 
-	tracks := make([]playerLib.Track, 0, len(fsTracks)+len(jellyfinTracks))
+	tracks := make([]playerLib.Track, 0, len(fsTracks)+len(JellyfinTracks))
 
 	tracks = append(tracks, playerLib.TrackFromRow(p.resolver(), fsTracks)...)
 
-	for _, a := range jellyfinTracks {
+	for _, a := range JellyfinTracks {
 		for _, i := range a.Items {
 			tracks = append(tracks, playerLib.JellyfinDataToTrack(p.GetUrl(), a.BaseUrl, a.Token, i))
 		}
@@ -355,7 +344,7 @@ func (p *Player) GetMostPlayedTracks() []playerLib.Track {
 }
 
 func (p *Player) GetArtists() []playerLib.Artist {
-	artistsDb, err := p.db.GetArtists(p.ctx)
+	artistsDb, err := p.app.DB.GetArtists(p.app.Ctx)
 	if err != nil {
 		return nil
 	}
@@ -370,11 +359,11 @@ func (p *Player) GetArtists() []playerLib.Artist {
 		return strings.Compare(i.Name, j.Name)
 	})
 
-	return playerLib.GroupArtistsByMbzid(p.settings.settingsData.PreferedMusicSource, artists)
+	return playerLib.GroupArtistsByMbzid(p.app.Settings.settingsData.PreferedMusicSource, artists)
 }
 
 func (p *Player) GetAllTracks(limit, offset int64) []playerLib.Track {
-	tracks, err := p.db.GetTracks(p.ctx, generated.GetTracksParams{Limit: limit, Offset: offset})
+	tracks, err := p.app.DB.GetTracks(p.app.Ctx, generated.GetTracksParams{Limit: limit, Offset: offset})
 	if err != nil {
 		return nil
 	}
@@ -391,12 +380,12 @@ func (p *Player) GetArtistAlbums(artistMbzId, excludedAlbumId string) []playerLi
 		return []playerLib.Album{}
 	}
 
-	albums, err := p.db.GetAlbumsFromArtist(p.ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistMbzId, ExcludeAlbumID: excludedAlbumId})
+	albums, err := p.app.DB.GetAlbumsFromArtist(p.app.Ctx, generated.GetAlbumsFromArtistParams{ArtistID: &artistMbzId, ExcludeAlbumID: excludedAlbumId})
 	if err != nil {
 		return nil
 	}
 
-	return playerLib.GroupAlbumByReleaseGroup(p.settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), albums))
+	return playerLib.GroupAlbumByReleaseGroup(p.app.Settings.settingsData.PreferedMusicSource, playerLib.AlbumsFromRows(p.resolver(), albums))
 }
 
 func (p *Player) SearchItems(search string) []playerLib.SearchItem {
@@ -414,24 +403,24 @@ func (p *Player) SearchItems(search string) []playerLib.SearchItem {
 	}
 	query := strings.Join(parts, " ")
 
-	fsItems, _ := p.db.SearchItems(p.ctx, query, 100)
+	fsItems, _ := p.app.DB.SearchItems(p.app.Ctx, query, 100)
 
 	resolver := p.resolver()
 	for _, i := range fsItems {
 		items = append(items, playerLib.ItemToSearchItem(resolver, i))
 	}
 
-	return playerLib.GroupSearchItems(p.settings.settingsData.PreferedMusicSource, items)
+	return playerLib.GroupSearchItems(p.app.Settings.settingsData.PreferedMusicSource, items)
 }
 
 func (p *Player) GetSourceStats(id string) *playerLib.SourceStats {
 	switch p.getSourceProvider(id) {
 	case playerLib.Jellyfin:
-		stats, _ := p.jellfyin.getJellyfinServerStats(id)
+		stats, _ := p.app.Jellyfin.getJellyfinServerStats(id)
 		return stats
 	case playerLib.Files:
-		tracksCount, _ := p.db.GetSourceTracksCount(p.ctx, id)
-		albumsCount, _ := p.db.GetSourceAlbumsCount(p.ctx, id)
+		tracksCount, _ := p.app.DB.GetSourceTracksCount(p.app.Ctx, id)
+		albumsCount, _ := p.app.DB.GetSourceAlbumsCount(p.app.Ctx, id)
 
 		return &playerLib.SourceStats{
 			Albums: int(albumsCount),
@@ -442,4 +431,4 @@ func (p *Player) GetSourceStats(id string) *playerLib.SourceStats {
 	}
 }
 
-// handle search across all sources, send event for player, save queue / current, report playback when jellyfin item
+// handle search across all sources, send event for player, save queue / current, report playback when Jellyfin item

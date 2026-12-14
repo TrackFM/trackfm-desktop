@@ -59,19 +59,19 @@ export const MetadataFolderStart = "metadata:folder:start";
 export const NotificationsNew = "notifications:new";
 
 /**
- * Name of the custom event "player:jellyfin-progress".
+ * Name of the custom event "player:Jellyfin-progress".
  */
-export const PlayerJellyfinProgress = "player:jellyfin-progress";
+export const PlayerJellyfinProgress = "player:Jellyfin-progress";
 
 /**
- * Name of the custom event "player:jellyfin-start".
+ * Name of the custom event "player:Jellyfin-start".
  */
-export const PlayerJellyfinStart = "player:jellyfin-start";
+export const PlayerJellyfinStart = "player:Jellyfin-start";
 
 /**
- * Name of the custom event "player:jellyfin-stop".
+ * Name of the custom event "player:Jellyfin-stop".
  */
-export const PlayerJellyfinStop = "player:jellyfin-stop";
+export const PlayerJellyfinStop = "player:Jellyfin-stop";
 
 /**
  * Name of the custom event "player:next".

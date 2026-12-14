@@ -11,17 +11,17 @@ func RegisterSecretsEvents() {
 }
 
 type SecretsService struct {
-	app *application.App
+	app *App
 }
 
-func NewSecretsService(app *application.App) *SecretsService {
+func NewSecretsService(app *App) *SecretsService {
 	return &SecretsService{
 		app,
 	}
 }
 
 func (s *SecretsService) GetSecret(key string) (string, error) {
-	secrets, err := keyring.Get(s.app.Config().Name, key)
+	secrets, err := keyring.Get(s.app.Core.Config().Name, key)
 	if err != nil {
 		return "", err
 	}
@@ -30,20 +30,20 @@ func (s *SecretsService) GetSecret(key string) (string, error) {
 }
 
 func (s *SecretsService) SetSecret(key, value string) error {
-	if err := keyring.Set(s.app.Config().Name, key, value); err != nil {
+	if err := keyring.Set(s.app.Core.Config().Name, key, value); err != nil {
 		return err
 	}
 
-	s.app.Event.Emit("secret:set", value)
+	s.app.Core.Event.Emit("secret:set", value)
 	return nil
 }
 
 func (s *SecretsService) DeleteSecret(key string) error {
-	if err := keyring.Delete(s.app.Config().Name, key); err != nil {
+	if err := keyring.Delete(s.app.Core.Config().Name, key); err != nil {
 		return err
 	}
 
-	s.app.Event.Emit("secret:deleted", key)
+	s.app.Core.Event.Emit("secret:deleted", key)
 	return nil
 
 }

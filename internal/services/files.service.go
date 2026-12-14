@@ -1,7 +1,6 @@
 package services
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -10,7 +9,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
-	"trackfm/db/generated"
 	"trackfm/internal/lib/db"
 	"trackfm/internal/lib/library"
 	"trackfm/internal/lib/player"
@@ -45,37 +43,27 @@ func RegisterFilesProviderEvents() {
 }
 
 type FilesProvider struct {
-	app           *application.App
-	db            *generated.Queries
-	task          *TaskService
-	settings      *SettingsService
-	notifications *NotificationsService
+	app *App
 
-	mu  sync.Mutex
-	ctx context.Context
+	mu sync.Mutex
 }
 
-func NewFilesProviderService(app *application.App, db *generated.Queries, taskService *TaskService, settingsService *SettingsService, notificationsService *NotificationsService, ctx context.Context) *FilesProvider {
+func NewFilesProviderService(app *App) *FilesProvider {
 	return &FilesProvider{
 		app,
-		db,
-		taskService,
-		settingsService,
-		notificationsService,
 
 		sync.Mutex{},
-		ctx,
 	}
 }
 
 func (f *FilesProvider) AddFolder(name, path string) error {
-	settings, err := f.settings.GetSettings()
+	Settings, err := f.app.Settings.GetSettings()
 	if err != nil {
 		return err
 	}
 
-	for i := 0; i < len(settings.Sources); i++ {
-		s := settings.Sources[i]
+	for i := 0; i < len(Settings.Sources); i++ {
+		s := Settings.Sources[i]
 		if s.Provider != player.Files {
 			continue
 		}
@@ -83,7 +71,7 @@ func (f *FilesProvider) AddFolder(name, path string) error {
 		case 0:
 			return errors.New("local folder already configured as a music source")
 		case 1:
-			settings.Sources = slices.Delete(settings.Sources, i, i+1)
+			Settings.Sources = slices.Delete(Settings.Sources, i, i+1)
 			i--
 		case -1:
 			return fmt.Errorf("path is already included with source %s", s.Name)
@@ -104,14 +92,14 @@ func (f *FilesProvider) AddFolder(name, path string) error {
 	}
 
 	srcId := utils.UuidV7()
-	settings.Sources = append(settings.Sources, MusicSource{
+	Settings.Sources = append(Settings.Sources, MusicSource{
 		Id:       srcId,
 		Name:     name,
 		Provider: player.Files,
 		Url:      path,
 	})
 
-	if err := f.settings.SetSettings(*settings); err != nil {
+	if err := f.app.Settings.SetSettings(*Settings); err != nil {
 		return err
 	}
 
@@ -121,10 +109,10 @@ func (f *FilesProvider) AddFolder(name, path string) error {
 }
 
 func (f *FilesProvider) ScanFolder(id, folderPath string) error {
-	f.app.Event.Emit("metadata:folder:start", id)
+	f.app.Core.Event.Emit("metadata:folder:start", id)
 
-	tasks := f.task.NewTaskGroup(id, fmt.Sprintf("Scanning folder %s", folderPath), 1)
-	f.task.Start(tasks)
+	Tasks := f.app.Task.NewTaskGroup(id, fmt.Sprintf("Scanning folder %s", folderPath), 1)
+	f.app.Task.Start(Tasks)
 
 	err := filepath.WalkDir(folderPath, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -141,7 +129,7 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 
 		entries, err := os.ReadDir(p)
 		if err != nil {
-			f.app.Event.Emit("metadata:folder:error", FolderScanErrorEventData{
+			f.app.Core.Event.Emit("metadata:folder:error", FolderScanErrorEventData{
 				Id:  id,
 				Err: err.Error(),
 			})
@@ -161,39 +149,39 @@ func (f *FilesProvider) ScanFolder(id, folderPath string) error {
 
 		utils.SortAudioFiles(audioFiles)
 
-		task := &Task{
+		Task := &Task{
 			Id:    utils.UuidV7(),
 			Label: path.Base(p),
 			Fn: func() error {
 				album := files.IdentifyAlbumFolder(id, p, audioFiles, files.IdentifyOptions{
-					Separator:   f.settings.settingsData.Metadata.Separator,
-					CacheDir:    f.settings.cacheDir,
-					CacheImages: f.settings.settingsData.Metadata.CacheImages,
+					Separator:   f.app.Settings.settingsData.Metadata.Separator,
+					CacheDir:    f.app.Settings.cacheDir,
+					CacheImages: f.app.Settings.settingsData.Metadata.CacheImages,
 				})
 
 				if err := f.saveAlbumToDb(album); err != nil {
 					return err
 				}
 
-				f.app.Event.Emit("metadata:album:identified")
+				f.app.Core.Event.Emit("metadata:album:identified")
 				return nil
 			},
 		}
-		f.task.QueueTask(tasks, task)
+		f.app.Task.QueueTask(Tasks, Task)
 
 		return nil
 	})
 
-	f.task.Close(tasks)
+	f.app.Task.Close(Tasks)
 
 	go func() {
-		tasks.wg.Wait()
-		f.app.Event.Emit("metadata:folder:end", id)
-		f.notifications.CreateNotification("scan", "Scan Finished", fmt.Sprintf("Scan of folder %s ended", folderPath))
+		Tasks.wg.Wait()
+		f.app.Core.Event.Emit("metadata:folder:end", id)
+		f.app.Notifications.CreateNotification("scan", "Scan Finished", fmt.Sprintf("Scan of folder %s ended", folderPath))
 	}()
 
 	if err != nil {
-		f.app.Event.Emit("metadata:folder:error", FolderScanErrorEventData{
+		f.app.Core.Event.Emit("metadata:folder:error", FolderScanErrorEventData{
 			Id:  id,
 			Err: err.Error(),
 		})
@@ -206,11 +194,11 @@ func (f *FilesProvider) saveAlbumToDb(data *library.AlbumData) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	id, err := db.UpsertAlbum(f.db, f.ctx, data)
+	id, err := db.UpsertAlbum(f.app.DB, f.app.Ctx, data)
 	if err != nil {
 		return err
 	}
-	if err := db.UpsertTracks(f.db, f.ctx, id, data.Tracks); err != nil {
+	if err := db.UpsertTracks(f.app.DB, f.app.Ctx, id, data.Tracks); err != nil {
 		return err
 	}
 
@@ -218,7 +206,7 @@ func (f *FilesProvider) saveAlbumToDb(data *library.AlbumData) error {
 }
 
 func (f *FilesProvider) RevealInExplorer(path string) error {
-	return f.app.Env.OpenFileManager(path, true)
+	return f.app.Core.Env.OpenFileManager(path, true)
 }
 
 func (f *FilesProvider) Rescan(id string) error {
@@ -226,19 +214,19 @@ func (f *FilesProvider) Rescan(id string) error {
 }
 
 func (f *FilesProvider) RemoveLocalFolder(srcId string) error {
-	if err := f.settings.RemoveSource(srcId); err != nil {
+	if err := f.app.Settings.RemoveSource(srcId); err != nil {
 		return err
 	}
 
-	if err := f.db.RemoveTracksFromSource(f.ctx, srcId); err != nil {
+	if err := f.app.DB.RemoveTracksFromSource(f.app.Ctx, srcId); err != nil {
 		return err
 	}
 
-	if err := f.db.RemoveAlbumsFromSource(f.ctx, srcId); err != nil {
+	if err := f.app.DB.RemoveAlbumsFromSource(f.app.Ctx, srcId); err != nil {
 		return err
 	}
 
-	if err := f.db.RemoveArtists(f.ctx); err != nil {
+	if err := f.app.DB.RemoveArtists(f.app.Ctx); err != nil {
 		return err
 	}
 

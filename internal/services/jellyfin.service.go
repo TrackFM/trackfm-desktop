@@ -7,7 +7,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"trackfm/db/generated"
 	"trackfm/internal/lib/db"
 	"trackfm/internal/lib/library"
 	"trackfm/internal/lib/player"
@@ -25,24 +24,18 @@ type jellyfinClient struct {
 }
 
 type JellyfinProvider struct {
-	app      *application.App
-	db       *generated.Queries
-	secrets  *SecretsService
-	task     *TaskService
-	settings *SettingsService
+	app *App
 
 	clientId string
 	clients  map[string]*jellyfinClient
-
-	ctx context.Context
 }
 
 func RegisterJellyfinProviderEvents() {
 	application.RegisterEvent[string]("indexing:jellyfin:ended")
 }
 
-func NewJellyfinService(app *application.App, db *generated.Queries, taskService *TaskService, secretsService *SecretsService, settingsService *SettingsService, ctx context.Context) *JellyfinProvider {
-	settings, err := settingsService.GetSettings()
+func NewJellyfinService(app *App) *JellyfinProvider {
+	Settings, err := app.Settings.GetSettings()
 	if err != nil {
 		panic(err)
 	}
@@ -50,9 +43,9 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 	clientId := utils.UuidV7()
 	clients := make(map[string]*jellyfinClient)
 
-	for _, u := range settings.Sources {
+	for _, u := range Settings.Sources {
 		if u.Provider == player.Jellyfin {
-			token, err := secretsService.GetSecret(u.KeyringKey)
+			token, err := app.Secrets.GetSecret(u.KeyringKey)
 			if err != nil {
 				continue
 			}
@@ -64,7 +57,7 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 
 			client := jellyfin.NewAPIClient(config)
 
-			user, _, err := client.UserAPI.GetCurrentUser(ctx).Execute()
+			user, _, err := client.UserAPI.GetCurrentUser(app.Ctx).Execute()
 			if err != nil {
 				continue
 			}
@@ -79,15 +72,9 @@ func NewJellyfinService(app *application.App, db *generated.Queries, taskService
 
 	return &JellyfinProvider{
 		app,
-		db,
-		secretsService,
-		taskService,
-		settingsService,
 
 		clientId,
 		clients,
-
-		ctx,
 	}
 }
 
@@ -110,11 +97,11 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 
 	client := jellyfin.NewAPIClient(config)
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
 	auth, _, err := client.AuthenticationAPI.
-		AuthenticateUserByName(ctx).
+		AuthenticateUserByName(Ctx).
 		AuthenticateUserByName(jellyfin.AuthenticateUserByName{
 			Username: *jellyfin.NewNullableString(&username),
 			Pw:       *jellyfin.NewNullableString(&password),
@@ -131,16 +118,16 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 	key := fmt.Sprintf("jellyfin:%s", auth.GetServerId())
 	token := auth.GetAccessToken()
 
-	if err := j.secrets.SetSecret(key, token); err != nil {
+	if err := j.app.Secrets.SetSecret(key, token); err != nil {
 		return err
 	}
 
-	settings, err := j.settings.GetSettings()
+	Settings, err := j.app.Settings.GetSettings()
 	if err != nil {
 		return err
 	}
 
-	settings.Sources = append(settings.Sources, MusicSource{
+	Settings.Sources = append(Settings.Sources, MusicSource{
 		Id:         auth.GetServerId(),
 		Provider:   player.Jellyfin,
 		Name:       name,
@@ -148,7 +135,7 @@ func (j *JellyfinProvider) AddJellyfinServer(name, url, username, password strin
 		Username:   username,
 		KeyringKey: key,
 	})
-	if err := j.settings.SetSettings(*settings); err != nil {
+	if err := j.app.Settings.SetSettings(*Settings); err != nil {
 		return err
 	}
 
@@ -170,27 +157,27 @@ func (j *JellyfinProvider) RemoveJellyfinServer(serverId string) error {
 
 	client, err := j.getClient(serverId)
 	if err == nil {
-		ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+		Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 		defer cancel()
 
-		client.api.SessionAPI.ReportSessionEnded(ctx).Execute()
+		client.api.SessionAPI.ReportSessionEnded(Ctx).Execute()
 	}
 
 	delete(j.clients, key)
-	j.secrets.DeleteSecret(key)
+	j.app.Secrets.DeleteSecret(key)
 
-	if err := j.settings.RemoveSource(serverId); err != nil {
+	if err := j.app.Settings.RemoveSource(serverId); err != nil {
 		return err
 	}
 
-	if err := j.db.RemoveTracksFromSource(j.ctx, serverId); err != nil {
+	if err := j.app.DB.RemoveTracksFromSource(j.app.Ctx, serverId); err != nil {
 		return err
 	}
-	if err := j.db.RemoveAlbumsFromSource(j.ctx, serverId); err != nil {
+	if err := j.app.DB.RemoveAlbumsFromSource(j.app.Ctx, serverId); err != nil {
 		return err
 	}
 
-	return j.db.RemoveArtists(j.ctx)
+	return j.app.DB.RemoveArtists(j.app.Ctx)
 }
 
 func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
@@ -199,10 +186,10 @@ func (j *JellyfinProvider) GetJellyfinServerStatus(serverId string) bool {
 		return false
 	}
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
-	if _, _, err := client.api.UserAPI.GetCurrentUser(ctx).Execute(); err != nil {
+	if _, _, err := client.api.UserAPI.GetCurrentUser(Ctx).Execute(); err != nil {
 		return false
 	}
 
@@ -215,10 +202,10 @@ func (j *JellyfinProvider) getJellyfinServerStats(serverId string) (*player.Sour
 		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
-	counts, _, err := client.api.LibraryAPI.GetItemCounts(ctx).Execute()
+	counts, _, err := client.api.LibraryAPI.GetItemCounts(Ctx).Execute()
 	if err != nil {
 		return nil, err
 	}
@@ -230,10 +217,10 @@ func (j *JellyfinProvider) getJellyfinServerStats(serverId string) (*player.Sour
 }
 
 func getJellyfinServerAlbums(client *jellyfinClient, appCtx context.Context) ([]jellyfin.BaseItemDto, error) {
-	ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
 	defer cancel()
 
-	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+	res, _, err := client.api.LibraryAPI.GetItems(Ctx).
 		UserId(client.userId).
 		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_MUSIC_ALBUM}).
 		Recursive(true).
@@ -248,10 +235,10 @@ func getJellyfinServerAlbums(client *jellyfinClient, appCtx context.Context) ([]
 }
 
 func getJellyfinServerAlbumTrack(client *jellyfinClient, appCtx context.Context, albumId string) ([]jellyfin.BaseItemDto, error) {
-	ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
 	defer cancel()
 
-	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+	res, _, err := client.api.LibraryAPI.GetItems(Ctx).
 		UserId(client.userId).
 		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_AUDIO}).
 		ParentId(albumId).
@@ -266,10 +253,10 @@ func getJellyfinServerAlbumTrack(client *jellyfinClient, appCtx context.Context,
 }
 
 func getJellyfinServerArtist(client *jellyfinClient, appCtx context.Context, artistId string) (*jellyfin.BaseItemDto, error) {
-	ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
 	defer cancel()
 
-	res, _, err := client.api.LibraryAPI.GetItem(ctx, artistId).
+	res, _, err := client.api.LibraryAPI.GetItem(Ctx, artistId).
 		UserId(client.userId).
 		Execute()
 
@@ -281,10 +268,10 @@ func getJellyfinServerArtist(client *jellyfinClient, appCtx context.Context, art
 }
 
 func getJellyfinLyrics(client *jellyfinClient, appCtx context.Context, trackId string) (*jellyfin.LyricDto, error) {
-	ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(appCtx, 5*time.Second)
 	defer cancel()
 
-	res, _, err := client.api.LyricAPI.GetLyrics(ctx, trackId).Execute()
+	res, _, err := client.api.LyricAPI.GetLyrics(Ctx, trackId).Execute()
 	if err != nil {
 		return nil, err
 	}
@@ -298,7 +285,7 @@ func (j *JellyfinProvider) getArtists(client *jellyfinClient, base []jellyfin.Na
 			continue
 		}
 
-		artist, err := getJellyfinServerArtist(client, j.ctx, ref.GetId())
+		artist, err := getJellyfinServerArtist(client, j.app.Ctx, ref.GetId())
 		if err != nil {
 			continue
 		}
@@ -317,7 +304,7 @@ func (j *JellyfinProvider) SyncJellyfin(serverId, name string) error {
 		return err
 	}
 
-	jellyfinAlbums, err := getJellyfinServerAlbums(client, j.ctx)
+	jellyfinAlbums, err := getJellyfinServerAlbums(client, j.app.Ctx)
 	if err != nil {
 		return fmt.Errorf("failed to fetch jellyfin albums: %w", err)
 	}
@@ -325,15 +312,15 @@ func (j *JellyfinProvider) SyncJellyfin(serverId, name string) error {
 	artists := make(map[string]jellyfin.BaseItemDto)
 
 	// TODO not safe with more than one worker, create a cache servcie that is conccurency safe ? maybe overkill
-	tasks := j.task.NewTaskGroup(utils.UuidV7(), fmt.Sprintf("Indexing %s jellyfin server", name), 1)
-	j.task.Start(tasks)
+	Tasks := j.app.Task.NewTaskGroup(utils.UuidV7(), fmt.Sprintf("Indexing %s jellyfin server", name), 1)
+	j.app.Task.Start(Tasks)
 
 	for _, a := range jellyfinAlbums {
-		task := &Task{
+		Task := &Task{
 			Id:    utils.UuidV7(),
 			Label: fmt.Sprintf("Indexing album %s", a.GetName()),
 			Fn: func() error {
-				jellyfinTracks, err := getJellyfinServerAlbumTrack(client, j.ctx, a.GetId())
+				jellyfinTracks, err := getJellyfinServerAlbumTrack(client, j.app.Ctx, a.GetId())
 				if err != nil {
 					return err
 				}
@@ -355,7 +342,7 @@ func (j *JellyfinProvider) SyncJellyfin(serverId, name string) error {
 					track := jellyfinSource.ToTrack(serverId, baseUrl, t, artists)
 
 					if hasLyrics, ok := t.GetHasLyricsOk(); !ok || hasLyrics == nil || *hasLyrics {
-						if lyrics, err := getJellyfinLyrics(client, j.ctx, t.GetId()); err == nil {
+						if lyrics, err := getJellyfinLyrics(client, j.app.Ctx, t.GetId()); err == nil {
 							track.Lyrics.Plain, track.Lyrics.Synced = jellyfinSource.BuildLyricsStrings(lyrics.GetLyrics())
 						}
 					}
@@ -369,13 +356,13 @@ func (j *JellyfinProvider) SyncJellyfin(serverId, name string) error {
 				return nil
 			},
 		}
-		j.task.QueueTask(tasks, task)
+		j.app.Task.QueueTask(Tasks, Task)
 	}
-	j.task.Close(tasks)
+	j.app.Task.Close(Tasks)
 
 	go func() {
-		tasks.wg.Wait()
-		j.app.Event.Emit("indexing:jellyfin:ended", serverId)
+		Tasks.wg.Wait()
+		j.app.Core.Event.Emit("indexing:jellyfin:ended", serverId)
 		// j.notifications.CreateNotification("scan", "Scan Finished", fmt.Sprintf("Scan of folder %s ended", folderPath))
 	}()
 
@@ -383,12 +370,12 @@ func (j *JellyfinProvider) SyncJellyfin(serverId, name string) error {
 }
 
 func (j *JellyfinProvider) saveAlbumToDb(data *library.AlbumData) error {
-	id, err := db.UpsertAlbum(j.db, j.ctx, data)
+	id, err := db.UpsertAlbum(j.app.DB, j.app.Ctx, data)
 	if err != nil {
 		return err
 	}
 
-	return db.UpsertTracks(j.db, j.ctx, id, data.Tracks)
+	return db.UpsertTracks(j.app.DB, j.app.Ctx, id, data.Tracks)
 }
 
 func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*player.JellyfinItems, error) {
@@ -409,10 +396,10 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 		Token:    client.token,
 	}
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
-	res, _, err := client.api.LibraryAPI.GetItems(ctx).
+	res, _, err := client.api.LibraryAPI.GetItems(Ctx).
 		UserId(client.userId).
 		Recursive(true).
 		IncludeItemTypes([]jellyfin.BaseItemKind{jellyfin.BASEITEMKIND_AUDIO}).
@@ -430,7 +417,7 @@ func (j *JellyfinProvider) GetJellyfinServerMostPlayedTracks(serverId string) (*
 	return tracks, nil
 }
 
-func (j *JellyfinProvider) getAudioStream(ctx context.Context, serverId, trackId, rangeHdr, ifRange string) (*http.Response, error) {
+func (j *JellyfinProvider) getAudioStream(Ctx context.Context, serverId, trackId, rangeHdr, ifRange string) (*http.Response, error) {
 	client, err := j.getClient(serverId)
 	if err != nil {
 		return nil, err
@@ -447,7 +434,7 @@ func (j *JellyfinProvider) getAudioStream(ctx context.Context, serverId, trackId
 	url := utils.ItemUrl(baseUrl, client.token, *item)
 	httpClient := &http.Client{}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(Ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -503,7 +490,7 @@ func (j *JellyfinProvider) ReportPlaybackStart(data JellyfinPlaybackData) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
 	startInfo := jellyfin.NewPlaybackStartInfo()
@@ -516,7 +503,7 @@ func (j *JellyfinProvider) ReportPlaybackStart(data JellyfinPlaybackData) {
 	startInfo.SetIsMuted(false)
 	startInfo.SetPlayMethod(jellyfin.PLAYMETHOD_DIRECT_STREAM)
 
-	client.api.SessionAPI.ReportPlaybackStart(ctx).PlaybackStartInfo(*startInfo).Execute()
+	client.api.SessionAPI.ReportPlaybackStart(Ctx).PlaybackStartInfo(*startInfo).Execute()
 }
 
 func (j *JellyfinProvider) ReportPlaybackProgress(data JellyfinPlaybackData) {
@@ -525,7 +512,7 @@ func (j *JellyfinProvider) ReportPlaybackProgress(data JellyfinPlaybackData) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
 	playbackInfo := jellyfin.NewPlaybackProgressInfo()
@@ -540,7 +527,7 @@ func (j *JellyfinProvider) ReportPlaybackProgress(data JellyfinPlaybackData) {
 		playbackInfo.SetPositionTicks(int64(*data.Progress * 10_000_000))
 	}
 
-	client.api.SessionAPI.ReportPlaybackProgress(ctx).PlaybackProgressInfo(*playbackInfo).Execute()
+	client.api.SessionAPI.ReportPlaybackProgress(Ctx).PlaybackProgressInfo(*playbackInfo).Execute()
 }
 
 func (j *JellyfinProvider) ReportPlaybackStopped(data JellyfinPlaybackData) {
@@ -549,7 +536,7 @@ func (j *JellyfinProvider) ReportPlaybackStopped(data JellyfinPlaybackData) {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(j.ctx, 5*time.Second)
+	Ctx, cancel := context.WithTimeout(j.app.Ctx, 5*time.Second)
 	defer cancel()
 
 	stopInfo := jellyfin.NewPlaybackStopInfo()
@@ -560,5 +547,5 @@ func (j *JellyfinProvider) ReportPlaybackStopped(data JellyfinPlaybackData) {
 		stopInfo.SetPositionTicks(int64(*data.Progress * 10_000_000))
 	}
 
-	client.api.SessionAPI.ReportPlaybackStopped(ctx).PlaybackStopInfo(*stopInfo).Execute()
+	client.api.SessionAPI.ReportPlaybackStopped(Ctx).PlaybackStopInfo(*stopInfo).Execute()
 }

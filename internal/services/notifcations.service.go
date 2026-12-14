@@ -1,7 +1,6 @@
 package services
 
 import (
-	"context"
 	"trackfm/db/generated"
 	"trackfm/internal/utils"
 
@@ -10,61 +9,55 @@ import (
 )
 
 type NotificationsService struct {
-	app *application.App
-	db  *generated.Queries
-
-	ctx context.Context
+	app *App
 }
 
 func RegisterNotificationsEvents() {
 	application.RegisterEvent[application.Void]("notifications:new")
 }
 
-func NewNotificationsService(app *application.App, db *generated.Queries, ctx context.Context) *NotificationsService {
-	beeep.AppName = app.Config().Name
+func NewNotificationsService(app *App) *NotificationsService {
+	beeep.AppName = app.Core.Config().Name
 
 	return &NotificationsService{
 		app,
-		db,
-
-		ctx,
 	}
 }
 
 func (n *NotificationsService) CreateNotification(notifType, title, description string) error {
-	err := n.db.CreateNotification(n.ctx, generated.CreateNotificationParams{
+	err := n.app.DB.CreateNotification(n.app.Ctx, generated.CreateNotificationParams{
 		ID:          utils.UuidV7(),
 		Type:        notifType,
 		Title:       title,
 		Description: description,
 	})
 
-	beeep.Notify(title, description, n.app.Config().Icon)
+	beeep.Notify(title, description, n.app.Core.Config().Icon)
 
 	if err != nil {
 		return err
 	}
 
-	n.app.Event.Emit("notifications:new")
+	n.app.Core.Event.Emit("notifications:new")
 	return nil
 }
 
 func (n *NotificationsService) GetNotifications() ([]generated.Notification, error) {
-	return n.db.GetNotifications(n.ctx, -1)
+	return n.app.DB.GetNotifications(n.app.Ctx, -1)
 }
 
 func (n *NotificationsService) RemoveNotification(id string) error {
-	return n.db.RemoveNotificationsById(n.ctx, id)
+	return n.app.DB.RemoveNotificationsById(n.app.Ctx, id)
 }
 
 func (n *NotificationsService) RemoveAllNotifications() error {
-	return n.db.RemoveAllNotifications(n.ctx)
+	return n.app.DB.RemoveAllNotifications(n.app.Ctx)
 }
 
 func (n *NotificationsService) ReadNotification(id string) error {
-	return n.db.ReadNotification(n.ctx, id)
+	return n.app.DB.ReadNotification(n.app.Ctx, id)
 }
 
 func (n *NotificationsService) ReadAllNotification() error {
-	return n.db.ReadAllNotifications(n.ctx)
+	return n.app.DB.ReadAllNotifications(n.app.Ctx)
 }

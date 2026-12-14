@@ -22,9 +22,9 @@ declare module "@wailsio/runtime" {
             "metadata:folder:error": services$0.FolderScanErrorEventData;
             "metadata:folder:start": string;
             "notifications:new": void;
-            "player:jellyfin-progress": services$0.JellyfinPlaybackData;
-            "player:jellyfin-start": services$0.JellyfinPlaybackData;
-            "player:jellyfin-stop": services$0.JellyfinPlaybackData;
+            "player:Jellyfin-progress": services$0.JellyfinPlaybackData;
+            "player:Jellyfin-start": services$0.JellyfinPlaybackData;
+            "player:Jellyfin-stop": services$0.JellyfinPlaybackData;
             "player:next": void;
             "player:previous": void;
             "player:seek": number;

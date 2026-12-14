@@ -20,25 +20,19 @@ func RegisterAuthServiceEvents() {
 }
 
 type AuthService struct {
-	app     *application.App
-	secrets *SecretsService
+	app *App
 
 	state        string
 	codeVerifier string
 }
 
-func NewAuthService(app *application.App, secrets *SecretsService) *AuthService {
-	return &AuthService{
-		app,
-		secrets,
-		"",
-		"",
-	}
+func NewAuthService(app *App) *AuthService {
+	return &AuthService{app: app}
 }
 
 func (a *AuthService) GenerateAuthUrl() (string, error) {
 	hostname, _ := os.Hostname()
-	osName := a.app.Env.Info().OS
+	osName := a.app.Core.Env.Info().OS
 
 	state := rand.Text()
 	verifier, challenge := newCode()
@@ -123,17 +117,17 @@ func (a *AuthService) HandleAuthCallback(url *url.URL) error {
 		return errors.New("failed to retrieve session token")
 	}
 
-	if err := a.secrets.SetSecret("auth:token", body.Token); err != nil {
+	if err := a.app.Secrets.SetSecret("auth:token", body.Token); err != nil {
 		return errors.New("failed to save auth token")
 	}
 
-	a.app.Event.Emit("auth:success", true)
+	a.app.Core.Event.Emit("auth:success", true)
 
 	return nil
 }
 
 func (a *AuthService) GetAuthToken() string {
-	token, _ := a.secrets.GetSecret("auth:token")
+	token, _ := a.app.Secrets.GetSecret("auth:token")
 
 	return token
 }

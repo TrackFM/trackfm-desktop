@@ -54,25 +54,22 @@ type TaskGroup struct {
 	taskQueued chan struct{}
 	taskEnded  chan TaskStatus
 
-	ctx context.Context
+	Ctx context.Context
 	wg  sync.WaitGroup
 	mu  sync.Mutex
 }
 
 type TaskService struct {
-	app *application.App
+	app *App
 
 	tasks map[string]*TaskGroup
 	mu    sync.Mutex
-
-	ctx context.Context
 }
 
-func NewTaskService(app *application.App, ctx context.Context) *TaskService {
+func NewTaskService(app *App) *TaskService {
 	return &TaskService{
 		app:   app,
 		tasks: make(map[string]*TaskGroup),
-		ctx:   ctx,
 	}
 }
 
@@ -92,14 +89,14 @@ func (t *TaskService) NewTaskGroup(id, label string, concurrent int) *TaskGroup 
 		taskQueued: make(chan struct{}, 100),
 		taskEnded:  make(chan TaskStatus, concurrent),
 
-		ctx: t.ctx,
+		Ctx: t.app.Ctx,
 	}
 
 	t.mu.Lock()
 	t.tasks[group.Id] = group
 	t.mu.Unlock()
 
-	t.app.Event.Emit("task:group:create", GroupEventData{
+	t.app.Core.Event.Emit("task:group:create", GroupEventData{
 		Id:    group.Id,
 		Label: group.Label,
 	})
@@ -117,7 +114,7 @@ func (t *TaskService) QueueTask(group *TaskGroup, task *Task) {
 	group.wg.Add(1)
 	group.mu.Unlock()
 
-	t.app.Event.Emit("task:queued", TaskEventData{
+	t.app.Core.Event.Emit("task:queued", TaskEventData{
 		Group: GroupEventData{
 			Id:    group.Id,
 			Label: group.Label,
@@ -152,7 +149,7 @@ func (t *TaskService) Start(group *TaskGroup) {
 			select {
 			case endedTask := <-group.taskEnded:
 				if endedTask.Err != nil {
-					t.app.Event.Emit("task:error", TaskEventData{
+					t.app.Core.Event.Emit("task:error", TaskEventData{
 						Group: GroupEventData{
 							Id:    group.Id,
 							Label: group.Label,
@@ -162,7 +159,7 @@ func (t *TaskService) Start(group *TaskGroup) {
 						Err:   endedTask.Err.Error(),
 					})
 				} else {
-					t.app.Event.Emit("task:end", TaskEventData{
+					t.app.Core.Event.Emit("task:end", TaskEventData{
 						Group: GroupEventData{
 							Id:    group.Id,
 							Label: group.Label,
@@ -178,14 +175,14 @@ func (t *TaskService) Start(group *TaskGroup) {
 
 			case <-group.taskQueued:
 
-			case <-t.ctx.Done():
+			case <-t.app.Ctx.Done():
 				return
 			}
 
 			t.NextTask(group)
 
 			if group.closed && len(group.queued) == 0 && len(group.running) == 0 {
-				t.app.Event.Emit("task:group:ended", GroupEventData{
+				t.app.Core.Event.Emit("task:group:ended", GroupEventData{
 					Id:    group.Id,
 					Label: group.Label,
 				})
@@ -216,8 +213,8 @@ func (t *TaskService) NextTask(group *TaskGroup) {
 
 	group.running[nextTask.Id] = nextTask
 
-	go group.Run(t.ctx, nextTask)
-	t.app.Event.Emit("task:start", TaskEventData{
+	go group.Run(nextTask, t.app.Ctx)
+	t.app.Core.Event.Emit("task:start", TaskEventData{
 		Group: GroupEventData{Id: group.Id, Label: group.Label},
 		Id:    nextTask.Id,
 		Label: nextTask.Label,
@@ -225,15 +222,15 @@ func (t *TaskService) NextTask(group *TaskGroup) {
 
 }
 
-func (t *TaskGroup) Run(ctx context.Context, task *Task) {
+func (t *TaskGroup) Run(task *Task, Ctx context.Context) {
 	defer t.wg.Done()
 
 	select {
-	case <-ctx.Done():
+	case <-Ctx.Done():
 		t.taskEnded <- TaskStatus{
 			Id:    task.Id,
 			Label: task.Label,
-			Err:   ctx.Err(),
+			Err:   Ctx.Err(),
 		}
 	default:
 		err := task.Fn()

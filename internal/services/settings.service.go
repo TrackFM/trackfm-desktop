@@ -56,7 +56,8 @@ var defautlSettings = &SettingsData{
 }
 
 type SettingsService struct {
-	app          *application.App
+	app *App
+
 	dir          string
 	settingsFile string
 	cacheDir     string
@@ -64,7 +65,7 @@ type SettingsService struct {
 	settingsData *SettingsData
 }
 
-func NewSettingsService(app *application.App) *SettingsService {
+func NewSettingsService(app *App) *SettingsService {
 	configDir, _ := os.UserConfigDir()
 	userCacheDir, _ := os.UserCacheDir()
 
@@ -151,7 +152,7 @@ func (s *SettingsService) SetSettings(settings SettingsData) error {
 
 	s.settingsData = &settings
 
-	s.app.Event.Emit("settings:updated", settings)
+	s.app.Core.Event.Emit("settings:updated", settings)
 	return nil
 }
 
@@ -180,7 +181,7 @@ type SelectFolderData struct {
 }
 
 func (s *SettingsService) SelectFolder(title string) (*SelectFolderData, error) {
-	path, err := s.app.Dialog.OpenFile().
+	path, err := s.app.Core.Dialog.OpenFile().
 		CanChooseDirectories(true).
 		CanChooseFiles(false).
 		SetTitle(title).

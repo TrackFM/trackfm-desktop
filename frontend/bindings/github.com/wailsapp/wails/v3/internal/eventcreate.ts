@@ -14,9 +14,9 @@ function configure() {
     Object.freeze(Object.assign($Create.Events, {
         "files:dropped": $$createType0,
         "metadata:folder:error": $$createType1,
-        "player:jellyfin-progress": $$createType2,
-        "player:jellyfin-start": $$createType2,
-        "player:jellyfin-stop": $$createType2,
+        "player:Jellyfin-progress": $$createType2,
+        "player:Jellyfin-start": $$createType2,
+        "player:Jellyfin-stop": $$createType2,
         "settings:updated": $$createType3,
         "task:end": $$createType4,
         "task:error": $$createType4,
